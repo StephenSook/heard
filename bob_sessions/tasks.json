@@ -255,5 +255,13 @@
     "receipt_slugs": [
       "15-safety"
     ]
+  },
+  "B18": {
+    "plan_step": "Step 5 (web core loop)",
+    "prompt_file": "18-web-core.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "18-web-core"
+    ]
   }
 }
