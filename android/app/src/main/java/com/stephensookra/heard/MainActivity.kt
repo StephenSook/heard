@@ -44,8 +44,6 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.Abs
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 import kotlinx.coroutines.launch
-import kotlin.math.floor
-
 private val VIDEO_ID_RE = Regex("^[A-Za-z0-9_-]{11}$")
 
 class MainActivity : ComponentActivity() {
@@ -350,9 +348,20 @@ private fun PlayView(state: ScreenState.PlayState, onRetry: () -> Unit) {
                         object : AbstractYouTubePlayerListener() {
                             override fun onReady(youTubePlayer: YouTubePlayer) {
                                 playerRef = youTubePlayer
-                                val startAt = (clip.start_second - 0.7).toFloat()
-                                    .coerceAtLeast(0f)
-                                youTubePlayer.loadVideo(clip.video_id, startAt)
+                                youTubePlayer.loadVideo(
+                                    clip.video_id,
+                                    startAt(clip.start_second)
+                                )
+                            }
+
+                            override fun onCurrentSecond(
+                                youTubePlayer: YouTubePlayer,
+                                second: Float
+                            ) {
+                                if (pastEnd(second, clip.end_second)) {
+                                    youTubePlayer.pause()
+                                    youTubePlayer.seekTo(startAt(clip.start_second))
+                                }
                             }
 
                             override fun onError(
@@ -407,7 +416,7 @@ private fun PlayView(state: ScreenState.PlayState, onRetry: () -> Unit) {
     Spacer(modifier = Modifier.height(4.dp))
 
     if (validVideoId) {
-        val ytUrl = "https://www.youtube.com/watch?v=${clip.video_id}&t=${floor(clip.start_second).toInt()}s"
+        val ytUrl = "https://www.youtube.com/watch?v=${clip.video_id}&t=${clip.start_second.toInt()}s"
         TextButton(onClick = {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ytUrl)))
         }) {
