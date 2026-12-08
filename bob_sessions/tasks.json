@@ -215,5 +215,13 @@
     "receipt_slugs": [
       "14b-withhold"
     ]
+  },
+  "B14c": {
+    "plan_step": "Step 4 (withhold titles)",
+    "prompt_file": "14c-honorifics.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "14c-honorifics"
+    ]
   }
 }
