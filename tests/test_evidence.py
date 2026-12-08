@@ -29,7 +29,8 @@ def test_committed_bundle_recomputes_and_matches():
     assert set(dev["systems"]) == {"engine", "keyword", "never"}
     published = json.loads((BUNDLE / "dev.json").read_text())["summary"]
     assert dev["systems"] == published["systems"] and dev["mcnemar"] == published["mcnemar"]
-    assert dev["check_offline"].startswith("python -m evals.verify data/evidence/")
+    assert dev["check_offline"] == "python -m evals.verify data/evidence/dev.json data/evidence/dev-labels.tsv data/evidence/dev-questions.tsv"
+    assert dev["problems"] == [] and dev["excluded"] == {"not_indexed": 27, "unlabeled": 0, "disputed": 2}
 
 
 def _copy_root(tmp_path: Path) -> Path:
@@ -38,7 +39,7 @@ def _copy_root(tmp_path: Path) -> Path:
     return root
 
 
-@pytest.mark.parametrize("target", ["dev.json", "dev-labels.tsv", "score.py", "verify.py"])
+@pytest.mark.parametrize("target", ["dev.json", "dev-labels.tsv", "dev-questions.tsv", "score.py", "verify.py"])
 def test_one_changed_byte_is_refused(tmp_path, target):
     root = _copy_root(tmp_path)
     path = root / "data/evidence" / target
@@ -60,7 +61,8 @@ def test_a_rehashed_but_wrong_outcome_reports_no_match(tmp_path):
     manifest = json.loads((ev / "manifest.json").read_text())
     manifest["splits"]["dev"]["report"]["sha256"] = hashlib.sha256((ev / "dev.json").read_bytes()).hexdigest()
     (ev / "manifest.json").write_text(json.dumps(manifest))
-    assert load_evidence(root)["splits"]["dev"]["recomputed_matches"] is False
+    out = load_evidence(root)["splits"]["dev"]
+    assert out["recomputed_matches"] is False and out["problems"]
 
 
 def _client(evidence_factory):

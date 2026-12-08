@@ -6,7 +6,7 @@ bundled scorer (data/evidence/score.py, a byte copy of evals/score.py) and the
 bundled verifier, and re-scores every question of every published split from its
 stored clip range and the labels. Anyone can run the same check from a clone:
 
-    python -m evals.verify data/evidence/<split>.json data/evidence/<split>-labels.tsv
+    python -m evals.verify data/evidence/<split>.json data/evidence/<split>-labels.tsv data/evidence/<split>-questions.tsv
 """
 
 from __future__ import annotations
@@ -50,10 +50,11 @@ def load_evidence(root: Path) -> dict:
     for name, entry in sorted(manifest["splits"].items()):
         report_path = _checked(base, entry["report"])
         labels_path = _checked(base, entry["labels"])
+        questions_path = _checked(base, entry["questions"])
         report = json.loads(report_path.read_text())
-        if _sha256(labels_path) != report["config"]["labels_sha256"]:
-            raise ValueError(f"labels do not match the {name} report")
-        result = verify.rescore(report, score.load_gold(labels_path), score)
+        result = verify.verify(report, labels_path, questions_path, score)
+        if result["summary"] is None:
+            raise ValueError(f"{name}: " + "; ".join(result["errors"]))
         summary = result["summary"]
         splits[name] = {
             "split": report["config"]["split"],
@@ -61,15 +62,14 @@ def load_evidence(root: Path) -> dict:
             "systems": summary["systems"],
             "mcnemar": summary.get("mcnemar"),
             "excluded": {kind: len(ids) for kind, ids in report["excluded"].items()},
-            "recomputed_matches": result["rows_match"] and result["summary_match"],
+            "recomputed_matches": result["ok"],
+            "problems": result["errors"],
             "files": {
-                "report": {"path": f"{EVIDENCE_DIR}/{entry['report']['path']}", "sha256": entry["report"]["sha256"]},
-                "labels": {"path": f"{EVIDENCE_DIR}/{entry['labels']['path']}", "sha256": entry["labels"]["sha256"]},
-                "scorer": {"path": f"{EVIDENCE_DIR}/score.py", "sha256": manifest["scorer_sha256"]},
-            },
-            "check_offline": (
-                f"python -m evals.verify {EVIDENCE_DIR}/{entry['report']['path']} "
-                f"{EVIDENCE_DIR}/{entry['labels']['path']}"
+                kind: {"path": f"{EVIDENCE_DIR}/{entry[kind]['path']}", "sha256": entry[kind]["sha256"]}
+                for kind in ("report", "labels", "questions")
+            } | {"scorer": {"path": f"{EVIDENCE_DIR}/score.py", "sha256": manifest["scorer_sha256"]}},
+            "check_offline": "python -m evals.verify " + " ".join(
+                f"{EVIDENCE_DIR}/{entry[kind]['path']}" for kind in ("report", "labels", "questions")
             ),
         }
     return {"status": "ok", "splits": splits}
