@@ -38,13 +38,14 @@ PROMPTS_DIR = REPO_ROOT / "bob_sessions" / "prompts"
 OUT_FILE = REPO_ROOT / "docs" / "BOB-TASKS.md"
 
 # Ordered task list for consistent output
-TASK_ORDER = ["B00", "B01", "B02", "B03"]
+TASK_ORDER = ["B00", "B01", "B02", "B03", "B04"]
 
 TASK_META = {
     "B00": {"plan_step": "(smoke)", "prompt_file": ""},
     "B01": {"plan_step": "Step 1 (plan)", "prompt_file": "01-plan.md"},
     "B02": {"plan_step": "Step 1 (plan fixes)", "prompt_file": "02-plan-fixes.md"},
     "B03": {"plan_step": "Step 1", "prompt_file": "03-step1.md"},
+    "B04": {"plan_step": "Step 1 (fixes)", "prompt_file": "04-step1-fixes.md"},
 }
 
 FILENAME_TO_TASK = {
@@ -53,6 +54,7 @@ FILENAME_TO_TASK = {
     "01-plan": "B01",
     "02-plan-fixes": "B02",
     "03-step1": "B03",
+    "04-step1-fixes": "B04",
 }
 
 
@@ -72,6 +74,7 @@ def _infer_mode(result: dict) -> str:
         "B01": "Plan",
         "B02": "Plan",
         "B03": "Agent",
+        "B04": "Agent",
     }
     return task_id_map.get(result.get("_task"), "unknown")
 

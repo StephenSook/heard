@@ -45,6 +45,7 @@ def _task_has_receipt(task_id: str) -> bool:
         "B01": ["01-plan"],
         "B02": ["02-plan-fixes"],
         "B03": ["03-step1"],
+        "B04": ["04-step1-fixes"],
     }
     slugs = slug_map.get(task_id, [task_id.lower()])
     for path in RECEIPTS_DIR.glob("*.*"):
@@ -91,15 +92,25 @@ def test_guarded_commits_have_bob_task_receipt():
 # (b) No token-like strings in receipts or prompts
 # ---------------------------------------------------------------------------
 
+# JSON keys whose values are expected to be long hex strings (checksums, not tokens).
+_CHECKSUM_KEYS = {"sha256", "sha512", "md5", "hash", "checksum"}
+# Match both plain JSON and escaped JSON (within JSONL receipts).
+# Plain:   "sha256": "hexvalue"
+# Escaped: sha256\": \"hexvalue\"
+_CHECKSUM_FIELD_RE = re.compile(
+    r'(?:"|\b)(?:' + "|".join(_CHECKSUM_KEYS) + r')(?:")?\\?"?\s*:\s*\\?"?([0-9a-fA-F]{32,})\\?"?',
+    re.IGNORECASE,
+)
+
+
 def _scan_file_for_tokens(path: Path) -> list[str]:
     """Return list of suspicious matches found in file."""
     text = path.read_text(errors="replace")
+    # Collect known-safe hex strings (file checksums in JSON metadata).
+    safe_hashes = set(_CHECKSUM_FIELD_RE.findall(text))
     matches = _TOKEN_RE.findall(text)
-    # Allow known non-secret hex strings: SHA-256 hashes in vectors.json metadata,
-    # git SHAs, and task_ids (which are UUIDs/hex). Filter by context -- we only
-    # block strings that look like API keys (not surrounded by JSON keys).
-    # For simplicity: flag only matches longer than 40 chars (API key length).
-    return [m for m in matches if len(m) >= 40]
+    # Flag only matches >= 40 chars that are not known checksums.
+    return [m for m in matches if len(m) >= 40 and m not in safe_hashes]
 
 
 @pytest.mark.parametrize(
