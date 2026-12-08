@@ -143,5 +143,13 @@
     "receipt_slugs": [
       "12-step3-offsets"
     ]
+  },
+  "B12b": {
+    "plan_step": "Step 3 (offsets fixes)",
+    "prompt_file": "12b-offsets-fixes.md",
+    "receipt_slugs": [
+      "12b-offsets-fixes"
+    ],
+    "mode": "Agent"
   }
 }
