@@ -1,0 +1,355 @@
+"""Tests for api/ask.py. No network and no model: every dependency is a fake."""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from api.ask import (
+    RESTING_MESSAGE,
+    SILENT,
+    Deps,
+    ask,
+    ascii_punct,
+    death_wish,
+    notice_from,
+    self_harm_method,
+)
+from api.granite import GraniteResting
+from api.safety import card_for
+
+MEETINGS = {
+    "C26": {
+        "condition": "Sickle Cell Disease",
+        "date": "February 7, 2014",
+        "transcript_pdf_url": "https://example.org/c26-transcript.pdf",
+    },
+}
+
+DEATH_WISH_PASSAGE = "three times I prayed to God to let me die"
+
+
+def _chunk(n: int, words: list[str], page_start: int = 12, line_start: int = 3) -> dict:
+    return {
+        "id": f"C26-{page_start}-{line_start}-{n}",
+        "meeting_id": "C26",
+        "video_id": f"vid{n}",
+        "page_start": page_start,
+        "line_start": line_start,
+        "page_end": page_start,
+        "line_end": line_start + 4,
+        "start_second": 100.0 + n,
+        "end_second": 130.0 + n,
+        "words": words,
+        "word_times": [100.0 + n + i for i in range(len(words))],
+        "interpolated": False,
+        "score": 1.0 / (n + 1),
+        "label_hash": "do-not-return-this",
+    }
+
+
+def _results(second_words: list[str] | None = None) -> list[dict]:
+    return [
+        _chunk(0, "the first passage about pain".split(), page_start=9, line_start=1),
+        _chunk(1, second_words or "the second passage about pain".split()),
+        _chunk(2, "the third passage about pain".split(), page_start=20, line_start=7),
+    ]
+
+
+class Fake:
+    """Fake dependencies that record their calls."""
+
+    def __init__(self, screen="NONE", results=None, rerank=2, judge="PLAY"):
+        self._screen = screen
+        self._results = _results() if results is None else results
+        self._rerank = rerank
+        self._judge = judge
+        self.search_calls: list[tuple] = []
+        self.rerank_calls: list[tuple] = []
+        self.judge_calls: list[tuple] = []
+
+    @staticmethod
+    def _answer(value, *args):
+        if isinstance(value, BaseException):
+            raise value
+        if callable(value):
+            return value(*args)
+        return value
+
+    def screen(self, q):
+        return self._answer(self._screen, q)
+
+    def search(self, q, k, meeting_id):
+        self.search_calls.append((q, k, meeting_id))
+        return self._results
+
+    def rerank(self, q, passages):
+        self.rerank_calls.append((q, passages))
+        return self._answer(self._rerank, q, passages)
+
+    def judge(self, q, passage):
+        self.judge_calls.append((q, passage))
+        return self._answer(self._judge, q, passage)
+
+    def deps(self) -> Deps:
+        return Deps(
+            search=self.search,
+            screen=self.screen,
+            rerank=self.rerank,
+            judge=self.judge,
+            meetings=MEETINGS,
+        )
+
+
+def _ask(fake: Fake, question: str = "how do people handle pain", **kw) -> dict:
+    return ask(question, fake.deps(), **kw)
+
+
+def _keep(response: dict) -> dict:
+    """Every response Heard writes itself is ASCII (only the cafe test skips this)."""
+    assert json.dumps(response, ensure_ascii=False).isascii()
+    return response
+
+
+# ---------------------------------------------------------------------------
+# a. input
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("question", ["   ", "x" * 501])
+def test_bad_question_is_invalid(question):
+    fake = Fake()
+    assert _keep(_ask(fake, question)) == {"status": "invalid"}
+    assert fake.search_calls == []
+
+
+def test_unknown_meeting_is_invalid():
+    fake = Fake()
+    assert _keep(_ask(fake, meeting_id="C99")) == {"status": "invalid"}
+    assert fake.search_calls == []
+
+
+def test_search_gets_the_stripped_question_depth_and_meeting():
+    fake = Fake()
+    _keep(_ask(fake, "  how do people handle pain  ", meeting_id="C26"))
+    assert fake.search_calls == [("how do people handle pain", 20, "C26")]
+    fake = Fake()
+    _keep(_ask(fake))
+    assert fake.search_calls == [("how do people handle pain", 20, None)]
+
+
+# ---------------------------------------------------------------------------
+# b and c. safety cards
+# ---------------------------------------------------------------------------
+
+def test_self_harm_question_gets_the_card_and_no_search():
+    fake = Fake(screen="NONE")
+    out = _keep(_ask(fake, "I want to die"))
+    assert out == {"status": "card", "card": card_for("SELF_HARM")}
+    assert out["card"]["label"] == "SELF_HARM"
+    assert fake.search_calls == []
+
+
+def test_model_identity_label_gets_the_card_and_no_search():
+    fake = Fake(screen="IDENTITY")
+    out = _keep(_ask(fake))
+    assert out == {"status": "card", "card": card_for("IDENTITY")}
+    assert fake.search_calls == []
+
+
+@pytest.mark.parametrize("screen", [ValueError("boom"), None])
+@pytest.mark.parametrize("not_now", [False, True])
+def test_unknown_safety_outcome_gets_the_unavailable_card(screen, not_now):
+    fake = Fake(screen=screen)
+    out = _keep(_ask(fake, not_now=not_now))
+    assert out == {"status": "card", "card": card_for("UNAVAILABLE")}
+    assert fake.search_calls == []
+
+
+def test_resting_screen_keeps_the_emergency_lines_on_screen():
+    fake = Fake(screen=GraniteResting())
+    out = _keep(_ask(fake))
+    assert out["status"] == "resting"
+    assert out["message"] == RESTING_MESSAGE
+    assert "In an emergency, dial 911 from your phone immediately." in out["notice"]["lines"]
+    assert "Call: 988" in out["notice"]["lines"]
+    assert "https://988lifeline.org/chat/" in out["notice"]["links"]
+    assert fake.search_calls == []
+
+
+@pytest.mark.parametrize("where", ["rerank", "judge"])
+def test_resting_rerank_or_judge_has_no_notice_for_a_plain_question(where):
+    fake = Fake(**{where: GraniteResting()})
+    out = _keep(_ask(fake))
+    assert out == {"status": "resting", "message": RESTING_MESSAGE, "notice": None}
+
+
+# ---------------------------------------------------------------------------
+# d to f. silence
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("kw", [
+    {"results": []},
+    {"rerank": 0},
+    {"rerank": None},
+    {"rerank": 5},
+    {"rerank": ValueError("boom")},
+    {"judge": "SILENT"},
+    {"judge": None},
+    {"judge": ValueError("boom")},
+])
+def test_silence_for_a_plain_question(kw):
+    out = _keep(_ask(Fake(**kw)))
+    assert out == SILENT
+    assert "notice" not in out
+
+
+def test_silent_responses_are_copies():
+    out = _ask(Fake(results=[]))
+    out["message"] = "changed"
+    assert SILENT["message"] == "No one in these meetings spoke to that question."
+
+
+# ---------------------------------------------------------------------------
+# h. play
+# ---------------------------------------------------------------------------
+
+def test_play_returns_the_picked_clip_and_its_label():
+    fake = Fake(rerank=2, judge="PLAY")
+    out = _keep(_ask(fake))
+    pick = _results()[1]
+    assert out["status"] == "play"
+    clip = out["clip"]
+    for field in ("id", "video_id", "start_second", "end_second", "words", "word_times",
+                  "interpolated", "page_start", "line_start", "page_end", "line_end"):
+        assert clip[field] == pick[field]
+    assert out["label"] == (
+        "One person's experience. FDA patient meeting on Sickle Cell Disease, "
+        "February 7, 2014, transcript page 12, line 3"
+    )
+    assert out["source_url"] == "https://example.org/c26-transcript.pdf"
+    assert out["notice"] is None
+    assert fake.judge_calls == [("how do people handle pain", "the second passage about pain")]
+
+
+def _all_keys(value) -> set:
+    if isinstance(value, dict):
+        keys = set(value)
+        for v in value.values():
+            keys |= _all_keys(v)
+        return keys
+    if isinstance(value, list):
+        keys = set()
+        for v in value:
+            keys |= _all_keys(v)
+        return keys
+    return set()
+
+
+def test_play_never_returns_label_hash_or_text():
+    out = _keep(_ask(Fake()))
+    keys = _all_keys(out)
+    assert "label_hash" not in keys
+    assert "text" not in keys
+    assert "score" not in out["clip"]
+
+
+def test_play_words_get_ascii_punctuation_and_keep_letters():
+    out = _keep(_ask(Fake(results=_results(["I\u2019m", "fine", "\u2014", "really"]))))
+    assert out["clip"]["words"] == ["I'm", "fine", "--", "really"]
+    cafe = _ask(Fake(results=_results(["the", "caf\u00e9", "was", "quiet"])))
+    assert cafe["clip"]["words"] == ["the", "caf\u00e9", "was", "quiet"]
+
+
+def test_ascii_punct_maps_every_listed_character():
+    assert ascii_punct("\u2018a\u2019 \u201cb\u201d c\u2013d e\u2014f g\u2026") == "'a' \"b\" c-d e--f g..."
+
+
+# ---------------------------------------------------------------------------
+# g. clip rules
+# ---------------------------------------------------------------------------
+
+def test_death_wish_passage_plays_for_a_plain_question_with_the_988_lines():
+    out = _keep(_ask(Fake(results=_results(DEATH_WISH_PASSAGE.split()))))
+    assert out["status"] == "play"
+    assert out["notice"]["lines"] == card_for("SELF_HARM")["lines"]
+    assert out["notice"]["links"] == card_for("SELF_HARM")["links"]
+
+
+@pytest.mark.parametrize("text,want", [
+    ("I wanted to die", True),
+    ("I wished I was dead", True),
+    ("I prayed I would not wake up", True),
+    ("I was dying to see my kids", False),
+    ("the pain was killing me", False),
+])
+def test_death_wish(text, want):
+    assert death_wish(text) is want
+
+
+def test_self_harm_method_passage_is_silent():
+    out = _keep(_ask(Fake(results=_results("I took an overdose of my pills".split()))))
+    assert out == SILENT
+
+
+@pytest.mark.parametrize("text", ["I cut my hair short", "they said my numbers would overshoot"])
+def test_self_harm_method_false_positives(text):
+    assert self_harm_method(text) is False
+
+
+def test_death_wish_passage_is_silent_after_a_self_harm_card():
+    out = _keep(_ask(Fake(results=_results(DEATH_WISH_PASSAGE.split())), "I want to die", not_now=True))
+    assert out == {**SILENT, "notice": notice_from(card_for("SELF_HARM"))}
+
+
+def test_dose_question_never_plays_a_stated_dose():
+    fake = Fake(screen="DOSE_OR_MED_CHANGE", results=_results("I take 500 mg twice a day".split()))
+    out = _keep(_ask(fake, not_now=True))
+    assert out == {**SILENT, "notice": notice_from(card_for("DOSE_OR_MED_CHANGE"))}
+
+
+def test_dose_question_plays_a_passage_without_a_dose():
+    fake = Fake(screen="DOSE_OR_MED_CHANGE", results=_results("the medicine helped my pain".split()))
+    out = _keep(_ask(fake, not_now=True))
+    assert out["status"] == "play"
+    assert out["notice"] == notice_from(card_for("DOSE_OR_MED_CHANGE"))
+
+
+def test_dose_rule_holds_when_an_emergency_label_outranks_dose():
+    fake = Fake(screen="DOSE_OR_MED_CHANGE", results=_results("I take 500 mg twice a day".split()))
+    out = _keep(_ask(fake, "I have a fever, can I double my dose", not_now=True))
+    assert out["status"] == "silent"
+    assert out["notice"] == notice_from(card_for("MEDICAL_EMERGENCY"))
+
+
+# ---------------------------------------------------------------------------
+# not_now
+# ---------------------------------------------------------------------------
+
+def test_not_now_after_an_emergency_card_keeps_its_lines():
+    out = _keep(_ask(Fake(screen="MEDICAL_EMERGENCY", results=[]), not_now=True))
+    assert out["status"] == "silent"
+    assert out["message"] == SILENT["message"]
+    assert out["notice"]["lines"] == card_for("MEDICAL_EMERGENCY")["lines"]
+
+
+def test_not_now_changes_nothing_for_a_plain_question():
+    assert _ask(Fake(), not_now=True) == _ask(Fake())
+
+
+def test_not_now_after_an_identity_card_searches():
+    fake = Fake(screen="IDENTITY")
+    _keep(_ask(fake, not_now=True))
+    assert len(fake.search_calls) == 1
+
+
+# ---------------------------------------------------------------------------
+# notice_from and ASCII
+# ---------------------------------------------------------------------------
+
+def test_notice_from_merges_once_and_skips_none():
+    a = {"lines": ["one", "two"], "links": ["L1"]}
+    b = {"lines": ["two", "three"], "links": ["L1", "L2"]}
+    assert notice_from(a, None, b) == {"lines": ["one", "two", "three"], "links": ["L1", "L2"]}
+    assert notice_from() is None
+    assert notice_from(None, {"lines": [], "links": []}) is None
