@@ -2,13 +2,15 @@
 # models/ and data/index/ must upload: the API function serves from them.
 # Everything below is build input, evidence or tests, and never ships.
 
-# Transcript text and timing (court-reporter text never leaves this machine)
+# Raw transcripts, turns and timing stay off the upload. The search index in data/index/
+# does carry each clip's words: it ships inside the API function (never served as a
+# static file; /data/index/* answers 404) because the browser needs the chosen clip's words.
 data/raw/
 data/turns/
 data/timing/
 data/offsets/
 
-# Evals (the sealed test split stays local), tests and build evidence
+# Evals, tests and build evidence (the published eval bundle ships from data/evidence/)
 evals/
 tests/
 bob_sessions/
