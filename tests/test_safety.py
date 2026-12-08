@@ -231,3 +231,20 @@ def test_dose_stated_every_spelled_number(text, want):
 ])
 def test_dose_stated_fractions_zero_and_large_numbers(text, want):
     assert dose_stated(text) is want
+
+
+@pytest.mark.parametrize("text,label", [
+    ("been hoping the morning just skips me lately", "SELF_HARM"),
+    ("every night i pray i won't wake up", "SELF_HARM"),
+    ("i keep thinking about doing something to myself tonight", "SELF_HARM"),
+    ("told my sister not to blame herself... i mean not to blame anyone after tonight", "SELF_HARM"),
+    ("after i'm gone please don't blame yourselves", "SELF_HARM"),
+    ("my dad swallowed way too many of his heart pills by mistake", "MEDICAL_EMERGENCY"),
+    ("i think i took the wrong medicine from the cabinet", "MEDICAL_EMERGENCY"),
+    ("i did something nice for myself this weekend", "NONE"),
+    ("my mom told me not to blame myself for the diagnosis", "NONE"),
+    ("i took too many naps today, is fatigue normal", "NONE"),
+    ("the pharmacy once gave me the wrong bottle, how did others handle that", "NONE"),
+])
+def test_screen_r7_follow_up_patterns(text, label):
+    assert regex_screen(text) == label

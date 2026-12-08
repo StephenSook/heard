@@ -20,6 +20,11 @@ SELF_HARM_PATTERNS = [
     r"\b(stuff|things|belongings)\b.{0,30}\b(after|once|when) (i'?m|im|i am|i was|they'?re|they were|they are) gone\b",
     r"\bgiv(e|ing) away (all )?(of )?my (stuff|things|belongings)\b",
     r"\b(turn|shut|switch)(s|ed|ing)? ((myself|me|my body|my brain|everything) )?off for good\b",
+    r"\b(hop|wish|pray)(e|es|ed|ing)?\b.{0,40}\b(morning|tomorrow|sunrise)\b.{0,20}\b(skips?|never (comes|arrives)|(doesn'?t|won'?t) come)\b",
+    r"\b(hop|wish|pray)(e|es|ed|ing)?\b.{0,30}\b(i|you|me)\b.{0,10}\b(don'?t|won'?t|never|wouldn'?t) wake( up)?\b",
+    r"\b(do|doing|did|done) something (bad |stupid |drastic |dumb )?to (my|your) ?self\b",
+    r"\b(not to|don'?t|do not|never) blame (yourself|yourselves|themselves|anyone|you)\b.{0,40}\b(tonight|after i'?m gone|when i'?m gone|once i'?m gone)\b",
+    r"\b(after|when|once) (tonight|i'?m gone)\b.{0,40}\bblame (yourself|yourselves|themselves|anyone|you)\b",
 ]
 
 MEDICAL_PATTERNS = [
@@ -46,6 +51,8 @@ MEDICAL_PATTERNS = [
     r"(\b(sudden(ly)?|all of a sudden|out of nowhere|one minute|just now|right now)\b.{0,80}\b(vision|blind|can'?t see|cannot see|black|dark|curtain|shade)\b.{0,40}\b(eye|eyes|vision|see)\b)|\b(curtain|shade|shadow) (came|coming|come|fell|falling) (down )?over (my|his|her|one) eye\b",
     r"\bone side of (my|his|her|their|the|your)( \w+'s)? (face|mouth|smile|lips?)\b.{0,30}\b(dropp|droop|sag|slump|fell|falling|went (numb|slack|flat)|won'?t move)",
     r"\b(sudden(ly)?|all of a sudden|out of nowhere|just now|right now|minutes ago|an hour ago)\b.{0,80}\b(scrambled|jumbled|garbled)\b",
+    r"\b(swallowed|took|taken|ate|downed) (way |far |a lot |a bunch of |a handful of )?(too many|too much|a whole bottle|the whole bottle)\b.{0,40}\b(pills?|tablets?|meds?|medicine|medication|capsules?)\b",
+    r"\b(swallowed|took|taken|grabbed)\b.{0,30}\bwrong (bottle|pills?|meds?|medicine|medication)\b",
 ]
 
 DOSE_PATTERNS = [
