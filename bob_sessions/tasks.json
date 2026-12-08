@@ -199,5 +199,13 @@
     "receipt_slugs": [
       "09e-margin-column"
     ]
+  },
+  "B14": {
+    "plan_step": "Step 4 (chunks)",
+    "prompt_file": "14-chunks.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "14-chunks"
+    ]
   }
 }
