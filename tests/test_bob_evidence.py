@@ -1,7 +1,7 @@
 """tests/test_bob_evidence.py
 
 Checks three Bob evidence invariants:
-  (a) Every commit that touches pipeline/, api/, web/, or mcp/ carries a
+  (a) Every commit that touches pipeline/, api/, web/, mcp/ or heard_mcp/ carries a
       Bob-Task: <id> trailer whose task id has at least one receipt in
       bob_sessions/receipts/.
   (b) No receipt (.json/.jsonl) or prompt (.md) file contains a token-like
@@ -30,7 +30,7 @@ EXPORT_SCRIPT = REPO / "scripts" / "export_bob_evidence.py"
 VECTORS_JSON = REPO / "tests" / "vectors.json"
 
 # Directories whose changes require a Bob-Task trailer.
-GUARDED_DIRS = {"pipeline/", "api/", "web/", "mcp/"}
+GUARDED_DIRS = {"pipeline/", "api/", "web/", "mcp/", "heard_mcp/"}
 
 # Regex for token-like strings: 32+ hex chars or JWT (three base64url segments).
 _TOKEN_RE = re.compile(
