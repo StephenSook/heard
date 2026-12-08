@@ -239,5 +239,13 @@
     "receipt_slugs": [
       "12e-n-words"
     ]
+  },
+  "B14e": {
+    "plan_step": "Step 4 (withhold greetings)",
+    "prompt_file": "14e-greetings.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "14e-greetings"
+    ]
   }
 }
