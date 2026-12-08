@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { percent, systemRows, splitTitle } from "../../lib/evidence.mjs";
+import { systemRows, splitTitle, formatP, excludedLabel } from "../../lib/evidence.mjs";
 
 // ---------------------------------------------------------------------------
 // Types matching GET /api/evidence response
@@ -93,17 +93,14 @@ function SplitSection({ name, split }: { name: string; split: SplitData }) {
 
       {split.mcnemar && (
         <p>
-          Heard versus keyword search, exact McNemar test: p ={" "}
-          {split.mcnemar.p.toFixed(3)}.
+          Heard versus keyword search, exact McNemar test: {formatP(split.mcnemar.p)}.
         </p>
       )}
 
       {excludedEntries.length > 0 && (
         <ul className="ev-excluded">
           {excludedEntries.map(([kind, count]) => (
-            <li key={kind}>
-              Left out: {kind} {count}
-            </li>
+            <li key={kind}>{excludedLabel(kind, count)}</li>
           ))}
         </ul>
       )}
@@ -112,7 +109,7 @@ function SplitSection({ name, split }: { name: string; split: SplitData }) {
         {split.recomputed_matches ? (
           <>
             <span className="ev-match" aria-label="match">
-              <span className="ev-checkmark" aria-hidden="true" />
+              <span className="ev-checkmark" aria-hidden="true" style={{ marginRight: "0.25em" }} />
               MATCH
             </span>{" "}
             Re-scored from the published files on the server: same numbers.
@@ -178,11 +175,11 @@ export default function EvidencePage() {
   const splits = data.splits;
   const hasTest = "test" in splits;
   const hasDev = "dev" in splits;
-  const devSplit = hasDev ? splits["dev"] : null;
 
-  // Collect file entries from dev split (or first available)
-  const anyKey = hasTest ? "test" : hasDev ? "dev" : null;
-  const fileSplit = anyKey ? splits[anyKey] : null;
+  // Collect splits in a stable order: test first, then dev
+  const splitOrder: Array<[string, SplitData]> = [];
+  if (hasTest) splitOrder.push(["test", splits["test"]]);
+  if (hasDev) splitOrder.push(["dev", splits["dev"]]);
 
   return (
     <div className="stage">
@@ -195,41 +192,47 @@ export default function EvidencePage() {
           {hasTest && <SplitSection name="test" split={splits["test"]} />}
           {hasDev && <SplitSection name="dev" split={splits["dev"]} />}
 
-          {devSplit && (
+          {splitOrder.length > 0 && (
             <section className="ev-section">
               <h2>Check it yourself</h2>
               <p>From a clone of the source code, run:</p>
-              <pre className="ev-pre">
-                <code>{devSplit.check_offline}</code>
-              </pre>
-              <ul className="ev-files">
-                {Object.values(devSplit.files).map((f) => (
-                  <li key={f.path}>
-                    <code>{f.path}</code>{" "}
-                    <code className="ev-sha">{f.sha256}</code>
-                  </li>
-                ))}
-              </ul>
+              {splitOrder.map(([sname, split]) => (
+                <div key={sname}>
+                  <p style={{ margin: "0.5em 0 0.2em" }}>{splitTitle(sname)}:</p>
+                  <pre className="ev-pre">
+                    <code>{split.check_offline}</code>
+                  </pre>
+                  <ul className="ev-files">
+                    {Object.values(split.files).map((f) => (
+                      <li key={f.path}>
+                        <code>{f.path}</code>{" "}
+                        <code className="ev-sha">{f.sha256}</code>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </section>
           )}
 
-          {!devSplit && fileSplit && (
-            <section className="ev-section">
-              <h2>Check it yourself</h2>
-              <p>From a clone of the source code, run:</p>
-              <pre className="ev-pre">
-                <code>{fileSplit.check_offline}</code>
-              </pre>
-              <ul className="ev-files">
-                {Object.values(fileSplit.files).map((f) => (
-                  <li key={f.path}>
-                    <code>{f.path}</code>{" "}
-                    <code className="ev-sha">{f.sha256}</code>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          <section className="ev-section">
+            <h2>How the labels were made</h2>
+            <p>
+              Two AI readers from different model families (Claude and Codex) labeled every question on their own,
+              blind to Heard&apos;s answers and to each other.
+            </p>
+            <p>
+              Where they disagreed, a third AI model family (Gemini), blind to which reader was which, settled it:
+              15 questions.
+            </p>
+            <p>
+              The same third model checked 30 questions where the readers agreed: it confirmed 18, called 7 wrong
+              and was unsure on 5. That check changed no label.
+            </p>
+            <p>
+              No human checked these labels. The raw labels from both readers are in the source code.
+            </p>
+          </section>
 
           <p>
             <a href="/">Back to Heard</a>
