@@ -1,0 +1,128 @@
+# AGENTS.md -- Heard build guide
+
+## What this repo is
+Heard plays the exact moment in an FDA Patient-Focused Drug Development meeting video
+where a real patient or caregiver spoke to a health question. It never writes,
+summarises or changes patient words.
+
+## Stack
+| Layer | Technology |
+|---|---|
+| Pipeline | Python 3.12, pdfplumber, BM25Okapi, Granite Embedding English R2 (int8 ONNX), reciprocal rank fusion |
+| LLM calls | Granite 4.2 8B via OpenRouter -- safety check, rerank, PLAY/SILENT judge |
+| API | FastAPI, Vercel Python function (api/index.py) |
+| Web | Next.js (App Router), Vercel project heard-web |
+| CI | GitHub Actions |
+| MCP | Python MCP server using the official MCP Python SDK (search_meetings, play_clip) |
+
+## Meeting manifest
+29 meetings are listed in data/meetings.csv (columns: meeting_id, condition, date,
+video_ids, transcript_pdf_url, transcript_pages). Never type a URL or video id from
+memory -- always read the CSV.
+
+## Commands
+```
+# install Python deps
+pip install -r requirements.txt
+
+# fetch PDFs (writes to data/raw/, gitignored)
+python pipeline/fetch.py
+
+# parse PDFs -> speaker turns (text stays local, never committed)
+python pipeline/parse.py
+
+# align turns to video seconds (builds data/timing/ word-timing files)
+python pipeline/align.py
+
+# build index (builds data/index/)
+python pipeline/index.py
+
+# run API locally
+uvicorn api.main:app --reload
+
+# run web locally
+cd web && npm install && npm run dev
+
+# run all tests
+pytest
+
+# run a specific test file
+pytest tests/test_safety.py
+
+# run dev evals
+python evals/run.py evals/split/dev.tsv
+
+# run final evals (once only, writes timestamped result)
+python evals/run.py evals/split/test.tsv --final
+
+# start MCP server
+python mcp/server.py
+```
+
+## Label format
+Every clip result carries exactly this label (ASCII punctuation only):
+
+  "One person's experience. <Meeting title>, <date>, transcript page X, line Y"
+
+followed by a link to the FDA transcript PDF URL read from data/meetings.csv.
+No em dashes, no en dashes, no curly quotes, no ellipsis character.
+
+## Conventions
+- **Verbatim only**: patient words are never paraphrased, summarised or rewritten.
+- **Fail closed**: if the safety screen or the LLM safety check is uncertain, return
+  silence. Never play a clip.
+- **ASCII punctuation only**: no em dashes (--), no curly quotes, no ellipsis
+  character (...). This applies to every file and every user-facing string.
+- **Secrets**: .env.example only. The OpenRouter key is server-side; it must never
+  appear in a browser bundle or git history.
+- **Commits**: atomic, one logical change each. No "Co-authored-by" AI trailers.
+  Every Bob commit carries a "Bob-Task: <task_id>" trailer.
+- **Data -- what is committed**:
+    - data/meetings.csv -- the manifest (committed)
+    - data/offsets/<meeting_id>.jsonl -- fields: meeting_id, youtube_id,
+      start_second, end_second, page_start, line_start, page_end, line_end.
+      No text field. (committed)
+    - data/timing/.gitkeep -- placeholder only; word-timing JSON files are rebuilt
+      at build time, never committed.
+  Raw PDFs, word-timing JSON, and transcript text are gitignored.
+- **On screen**: show only the sentences that belong to the clip. Never store or
+  transmit court-reporter transcript text. Text and word timing are rebuilt at
+  build time from the fetched PDFs and data/timing/.
+- **Plain language**: no jargon in user-facing strings. Never say "AI found the
+  answer". Use "..." not the ellipsis character.
+- **Safety first**: regex screen (no network) -> Granite safety check -> retrieve ->
+  rerank -> PLAY/SILENT judge. If the question signals emergency or self-harm, show
+  911/988 card and play nothing.
+  Safety categories: DOSE_OR_MED_CHANGE, IDENTITY, MEDICAL_EMERGENCY, NONE,
+  SELF_HARM. See tests/vectors.json (161 synthetic cases).
+- **Custom mode**: verbatim-only mode may edit only api/answer.py and tests/.
+- **Hook**: a pre-commit hook blocks any quoted patient text not found in the source
+  transcript. The hook ships with a fixture test (step 1). It checks real transcripts
+  once step 2 is complete (step 3).
+- **Transcript highlighting**: follows the YouTube IFrame Player API getCurrentTime(),
+  not a timer.
+- **Hosting**: one Vercel project (heard-web) contains both web and API. The API is
+  a Vercel Python function. Before writing any other API code, measure the deployed
+  function size against Vercel's 250 MB limit and record a fallback plan.
+  Procfile and Railway are not used.
+
+## Embedding model
+Granite Embedding English R2 int8 ONNX -- 157.5 MB. Download separately; not
+committed. Document the exact download step in the pipeline README once it is
+confirmed. The size matters for Vercel function limits (see step 6 in PLAN.md).
+
+## Bob evidence
+- .bob/custom_modes.yaml: verbatim-only mode
+- .bob/rules/: project rules
+- .bob/rules-verbatim-only/: mode-scoped rules
+- bob_sessions/: every headless Bob run receipt (stream-json), prompt file, and
+  screenshots
+- scripts/export_bob_evidence.py: writes docs/BOB-TASKS.md (table with one row per
+  Bob task: task number, plan step, mode, prompt file, cost cap, actual cost, turns,
+  tool calls, duration, files changed, commit SHA)
+- docs/bob-usage.md: under 500 words; what Bob built per task, which Bob features
+  were used, and a "What Bob did not do" section
+- tests/test_bob_evidence.py: every commit that changes pipeline/, api/, web/ or
+  mcp/ maps to a receipt in bob_sessions/
+- Receipts are scanned before commit: no key, no token, and no transcript passage
+  longer than 25 words
