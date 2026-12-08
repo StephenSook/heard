@@ -4,7 +4,9 @@ GET /api/evidence needs no key, no model and no network. It reads
 data/evidence/manifest.json, checks the sha256 of every file it names, loads the
 bundled scorer (data/evidence/score.py, a byte copy of evals/score.py) and the
 bundled verifier, and re-scores every question of every published split from its
-stored clip range and the labels. Anyone can run the same check from a clone:
+stored clip range and the labels. It also checks that the bundled gate report is
+the data/gates.json that ships with the app. Anyone can run the same check from a
+clone:
 
     python -m evals.verify data/evidence/<split>.json data/evidence/<split>-labels.tsv \
         data/evidence/<split>-questions.tsv data/evidence/<split>-gates.json
@@ -53,10 +55,14 @@ def load_evidence(root: Path) -> dict:
         labels_path = _checked(base, entry["labels"])
         questions_path = _checked(base, entry["questions"])
         gates_path = _checked(base, entry["gates"])
-        report = json.loads(report_path.read_text())
+        report = verify.load_json(report_path)  # refuses duplicate keys
         result = verify.verify(report, labels_path, questions_path, gates_path, score)
         if result["summary"] is None:
             raise ValueError(f"{name}: " + "; ".join(result["errors"]))
+        live_gates = root / "data/gates.json"
+        if live_gates.exists() and verify.load_json(gates_path) != verify.load_json(live_gates):
+            result["ok"] = False
+            result["errors"] = result["errors"] + ["the bundled gate report differs from data/gates.json"]
         summary = result["summary"]
         splits[name] = {
             "split": report["config"]["split"],

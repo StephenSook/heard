@@ -65,6 +65,32 @@ def test_a_rehashed_but_wrong_outcome_reports_no_match(tmp_path):
     assert out["recomputed_matches"] is False and out["problems"]
 
 
+def test_bundled_gates_must_match_the_shipped_gate_report(tmp_path):
+    root = _copy_root(tmp_path)
+    live = json.loads((ROOT / "data/gates.json").read_text())
+    (root / "data/gates.json").write_text(json.dumps(live))
+    assert load_evidence(root)["splits"]["dev"]["recomputed_matches"] is True
+    failed = next(k for k, v in live.items() if not v["passed"])
+    live[failed]["passed"] = True  # a meeting that failed a gate is now said to pass
+    (root / "data/gates.json").write_text(json.dumps(live))
+    out = load_evidence(root)["splits"]["dev"]
+    assert out["recomputed_matches"] is False
+    assert "differs from data/gates.json" in " ".join(out["problems"])
+
+
+def test_a_duplicate_key_in_the_report_is_refused(tmp_path):
+    import hashlib
+    root = _copy_root(tmp_path)
+    ev = root / "data/evidence"
+    text = (ev / "dev.json").read_text()
+    (ev / "dev.json").write_text(text.replace('"split": "dev"', '"split": "some words", "split": "dev"', 1))
+    manifest = json.loads((ev / "manifest.json").read_text())
+    manifest["splits"]["dev"]["report"]["sha256"] = hashlib.sha256((ev / "dev.json").read_bytes()).hexdigest()
+    (ev / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="duplicate key"):
+        load_evidence(root)
+
+
 def _client(evidence_factory):
     return TestClient(create_app(lambda: None, lambda: [], evidence_factory=evidence_factory))
 
