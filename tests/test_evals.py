@@ -242,3 +242,65 @@ def test_final_refuses_wrong_file_and_second_run(tmp_path, monkeypatch):
     done.write_text("{}")
     assert R.main(["--final", "--questions", str(q), "--labels", str(q), "--out", str(done)]) == 2
     assert done.read_text() == "{}"
+
+
+# --- verify ---------------------------------------------------------------
+
+def _verified_report(tmp_path):
+    from evals.run import sha256
+    p = write_labels(tmp_path, [
+        "C26-01\tclaude\tANSWERED\t1\t10\t8\t11\t4",
+        "C26-01\tcodex\tANSWERED\t1\t10\t8\t11\t4",
+        "C26-02\tclaude\tNONE\t\t\t\t\t",
+        "C26-02\tcodex\tNONE\t\t\t\t\t",
+        "C26-04\tclaude\tANSWERED\t1\t20\t1\t20\t9",
+        "C26-04\tcodex\tANSWERED\t1\t20\t2\t20\t9",
+    ])
+    questions = [{"id": i, "question": i, "meeting_id": "C26"} for i in ("C26-01", "C26-02", "C26-04")]
+    answers = {"C26-01": play(10, 9), "C26-02": play(30, 1), "C26-04": play(20, 3, url="https://example.org/other.pdf")}
+    rep = R.score_split(questions, load_gold(p), MEET, {"C26"},
+                        {"engine": lambda q, m: answers[q], "never": lambda q, m: {"status": "silent"}})
+    rep["config"] = {"systems": ["engine", "never"], "labels_sha256": sha256(p)}
+    return json.loads(json.dumps(rep)), p
+
+
+def test_verify_matches_a_real_report(tmp_path):
+    from evals.verify import rescore
+    rep, p = _verified_report(tmp_path)
+    by = {r["id"]: r["engine"] for r in rep["rows"]}
+    assert by == {"C26-01": "right_clip", "C26-02": "wrong_clip", "C26-04": "wrong_clip"}
+    res = rescore(rep, load_gold(p))
+    assert res["rows_match"] and res["summary_match"] and res["mismatches"] == []
+
+
+@pytest.mark.parametrize("plant", ["outcome", "clip", "meeting", "summary"])
+def test_verify_catches_a_planted_change(tmp_path, plant):
+    from evals.verify import rescore
+    rep, p = _verified_report(tmp_path)
+    row = rep["rows"][0]
+    if plant == "outcome":
+        row["engine"] = "wrong_clip"
+    elif plant == "clip":
+        row["engine_clip"] = [40, 1, 40, 2]
+    elif plant == "meeting":
+        row["engine_same_meeting"] = False
+    else:
+        rep["summary"]["systems"]["engine"]["right"] += 1
+    res = rescore(rep, load_gold(p))
+    assert not (res["rows_match"] and res["summary_match"])
+
+
+def test_verify_main_exit_codes(tmp_path, capsys):
+    from evals.verify import main
+    rep, p = _verified_report(tmp_path)
+    good = tmp_path / "report.json"
+    good.write_text(json.dumps(rep))
+    assert main([str(good), str(p)]) == 0
+    assert capsys.readouterr().out.strip().endswith("MATCH")
+    rep["rows"][1]["engine"] = "honest_silence"
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps(rep))
+    assert main([str(bad), str(p)]) == 1
+    other = tmp_path / "other.tsv"
+    other.write_text(p.read_text() + "C26-09\tclaude\tNONE\t\t\t\t\t\n")
+    assert main([str(good), str(other)]) == 1
