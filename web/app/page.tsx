@@ -63,6 +63,7 @@ declare global {
         opts: {
           width: number;
           height: number;
+          host?: string;
           events?: {
             onReady?: (e: { target: YTPlayer }) => void;
             onError?: (e: { data: number }) => void;
@@ -172,6 +173,7 @@ function YouTubePlayer({ clip, onPlayerReady, onFail, onState }: PlayerProps) {
       player = new window.YT.Player(divRef.current, {
         width: 960,
         height: 540,
+        host: "https://www.youtube-nocookie.com",
         events: {
           onReady: (e) => {
             clearTimeout(readyTimer);
@@ -318,10 +320,10 @@ export default function Home() {
     tuningTimersRef.current = [];
   }
 
-  // Loader state: 3 jobs (meetings fetch, fonts, YT API)
+  // Loader state: 2 jobs (meetings fetch, fonts)
   const [loaderDone, setLoaderDone] = useState(0);
   const [loaderGone, setLoaderGone] = useState(false);
-  const loaderJobsRef = useRef({ meetings: false, fonts: false, yt: false });
+  const loaderJobsRef = useRef({ meetings: false, fonts: false });
 
   function bumpLoader(job: keyof typeof loaderJobsRef.current) {
     if (loaderJobsRef.current[job]) return;
@@ -346,11 +348,6 @@ export default function Home() {
   // document.fonts.ready job
   useEffect(() => {
     document.fonts.ready.then(() => bumpLoader("fonts"));
-  }, []);
-
-  // loadYTApi job (call on mount so the script starts loading immediately)
-  useEffect(() => {
-    loadYTApi().then(() => bumpLoader("yt"));
   }, []);
 
   // Scroll word window to keep the active word in the middle line
@@ -455,6 +452,7 @@ export default function Home() {
 
   const sendRequest = useCallback(
     async (req: { question: string; meeting_id: string | null; not_now: boolean }, cardNotice?: Notice | null) => {
+      loadYTApi();
       // Cancel any in-progress tuning phase
       clearTuningTimers();
       setAnswerPhase(null);
@@ -745,7 +743,7 @@ export default function Home() {
       {!loaderGone && (
         <Loader
           done={loaderDone}
-          total={3}
+          total={2}
           onDone={() => setLoaderGone(true)}
         />
       )}
