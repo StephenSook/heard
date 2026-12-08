@@ -12,7 +12,14 @@ data/timing/*.json
 data/index/
 
 # Secrets
-.env
+.env.*
+!.env.example
+
+# Test artifacts
+.pytest_cache/
+*.log
+evals/split/test.tsv
+evals/labels/test*
 
 # PDFs
 *.pdf
