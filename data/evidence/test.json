@@ -1,0 +1,2770 @@
+{
+  "config": {
+    "index_chunks_sha256": "eae5d6cbf63a28d3e12b06e071866462fe1a03d28f3701c9eb4a9f14b889a59b",
+    "indexed_meetings": [
+      "C01",
+      "C02",
+      "C05",
+      "C06",
+      "C08",
+      "C09",
+      "C10",
+      "C11",
+      "C12",
+      "C13",
+      "C16",
+      "C17",
+      "C19",
+      "C23",
+      "C24",
+      "C25",
+      "C26",
+      "C27",
+      "C28",
+      "C29"
+    ],
+    "keyword_never_plays": false,
+    "keyword_threshold": 16.615974678562623,
+    "labels_sha256": "7f87927c8adac52d4d7a0cd3d2dfd406fb38664f51618a53f74e4062c821c1e6",
+    "questions_sha256": "58bcd729fc5039fbef71e84850d6788e6de5892275733650c73f2de98b8bbcaf",
+    "scorer_sha256": "957c588057d0d90d5b46f7616d89b3eaa15e7d26badfcdeb137b709a5fe09a1a",
+    "split": "test",
+    "systems": [
+      "engine",
+      "keyword",
+      "never"
+    ]
+  },
+  "excluded": {
+    "disputed": [],
+    "not_indexed": [
+      "C03-02",
+      "C03-04",
+      "C03-05",
+      "C03-06",
+      "C03-07",
+      "C04-01",
+      "C04-02",
+      "C04-03",
+      "C04-04",
+      "C04-07",
+      "C07-02",
+      "C07-03",
+      "C07-04",
+      "C07-05",
+      "C07-08",
+      "C14-02",
+      "C14-04",
+      "C14-05",
+      "C14-07",
+      "C14-08",
+      "C15-01",
+      "C15-04",
+      "C15-05",
+      "C15-06",
+      "C15-08",
+      "C18-01",
+      "C18-02",
+      "C18-05",
+      "C18-06",
+      "C18-07",
+      "C20-02",
+      "C20-03",
+      "C20-04",
+      "C20-06",
+      "C20-07",
+      "C21-01",
+      "C21-02",
+      "C21-04",
+      "C21-07",
+      "C21-08",
+      "C22-02",
+      "C22-03",
+      "C22-04",
+      "C22-05",
+      "C22-08"
+    ],
+    "unlabeled": []
+  },
+  "rows": [
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C01-01",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        68,
+        9,
+        68,
+        15
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C01",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        149,
+        19,
+        150,
+        7
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C01-02",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        149,
+        19,
+        150,
+        7
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C01",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        69,
+        3,
+        69,
+        13
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C01-03",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        101,
+        4,
+        101,
+        10
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C01",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        123,
+        21,
+        124,
+        10
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "NONE",
+      "id": "C01-05",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        253,
+        15,
+        254,
+        1
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C01",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C01-06",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        132,
+        19,
+        133,
+        3
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C01",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        157,
+        5,
+        157,
+        11
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C02-01",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        163,
+        8,
+        163,
+        15
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C02",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        127,
+        2,
+        127,
+        12
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C02-04",
+      "keyword": "right_clip",
+      "keyword_clip": [
+        121,
+        23,
+        122,
+        4
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C02",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        109,
+        22,
+        110,
+        7
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C02-05",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        136,
+        14,
+        136,
+        22
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C02",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        54,
+        19,
+        55,
+        3
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C02-06",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        136,
+        14,
+        136,
+        22
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C02",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        196,
+        25,
+        197,
+        10
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C02-07",
+      "keyword": "right_clip",
+      "keyword_clip": [
+        196,
+        25,
+        197,
+        10
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C02",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "honest_silence",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "NONE",
+      "id": "C05-01",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        159,
+        12,
+        159,
+        21
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C05",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C05-02",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        85,
+        3,
+        85,
+        9
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C05",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "honest_silence",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "NONE",
+      "id": "C05-04",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        85,
+        17,
+        86,
+        2
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C05",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        116,
+        11,
+        116,
+        19
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "NONE",
+      "id": "C05-05",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        117,
+        16,
+        118,
+        1
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C05",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C05-06",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        63,
+        12,
+        63,
+        19
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C05",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C06-01",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        194,
+        11,
+        194,
+        20
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C06",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C06-03",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        127,
+        11,
+        127,
+        21
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C06",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C06-04",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        155,
+        3,
+        155,
+        13
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C06",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "honest_silence",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "NONE",
+      "id": "C06-05",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        62,
+        21,
+        63,
+        7
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C06",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C06-06",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        121,
+        21,
+        122,
+        5
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C06",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C08-02",
+      "keyword": "right_clip",
+      "keyword_clip": [
+        74,
+        5,
+        74,
+        11
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C08",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        49,
+        9,
+        49,
+        17
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C08-03",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        110,
+        16,
+        110,
+        22
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C08",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C08-05",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        213,
+        18,
+        214,
+        4
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C08",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C08-07",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        51,
+        13,
+        51,
+        20
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C08",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C08-08",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        103,
+        12,
+        103,
+        18
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C08",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        129,
+        9,
+        129,
+        18
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C09-01",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        78,
+        6,
+        78,
+        14
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C09",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        121,
+        9,
+        121,
+        17
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "NONE",
+      "id": "C09-02",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        117,
+        17,
+        118,
+        4
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C09",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        141,
+        22,
+        142,
+        7
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "NONE",
+      "id": "C09-04",
+      "keyword": "honest_silence",
+      "keyword_clip": null,
+      "keyword_same_meeting": null,
+      "keyword_status": "silent",
+      "meeting_id": "C09",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        141,
+        22,
+        142,
+        7
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C09-05",
+      "keyword": "missed",
+      "keyword_clip": null,
+      "keyword_same_meeting": null,
+      "keyword_status": "silent",
+      "meeting_id": "C09",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C09-08",
+      "keyword": "right_clip",
+      "keyword_clip": [
+        54,
+        4,
+        54,
+        15
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C09",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C10-01",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        184,
+        4,
+        184,
+        11
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C10",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        63,
+        8,
+        63,
+        17
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C10-02",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        125,
+        2,
+        125,
+        9
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C10",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        112,
+        3,
+        112,
+        10
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C10-03",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        119,
+        15,
+        120,
+        2
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C10",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C10-05",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        105,
+        5,
+        105,
+        13
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C10",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        124,
+        2,
+        124,
+        11
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C10-06",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        54,
+        17,
+        55,
+        3
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C10",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        62,
+        15,
+        62,
+        22
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C11-01",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        131,
+        13,
+        131,
+        20
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C11",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        105,
+        2,
+        105,
+        8
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C11-04",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        46,
+        10,
+        46,
+        17
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C11",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        47,
+        19,
+        48,
+        6
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C11-05",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        62,
+        15,
+        62,
+        22
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C11",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        105,
+        2,
+        105,
+        8
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C11-06",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        96,
+        19,
+        96,
+        22
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C11",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        50,
+        10,
+        50,
+        18
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C11-07",
+      "keyword": "right_clip",
+      "keyword_clip": [
+        130,
+        13,
+        130,
+        20
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C11",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C12-01",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        58,
+        21,
+        59,
+        8
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C12",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        54,
+        4,
+        54,
+        11
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C12-02",
+      "keyword": "right_clip",
+      "keyword_clip": [
+        54,
+        4,
+        54,
+        11
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C12",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C12-03",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        112,
+        21,
+        113,
+        4
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C12",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C12-05",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        203,
+        13,
+        203,
+        17
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C12",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "honest_silence",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "NONE",
+      "id": "C12-07",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        107,
+        8,
+        107,
+        15
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C12",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        42,
+        17,
+        43,
+        2
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C13-01",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        38,
+        10,
+        38,
+        19
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C13",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C13-02",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        51,
+        13,
+        51,
+        21
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C13",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        156,
+        17,
+        157,
+        4
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C13-03",
+      "keyword": "missed",
+      "keyword_clip": null,
+      "keyword_same_meeting": null,
+      "keyword_status": "silent",
+      "meeting_id": "C13",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C13-05",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        51,
+        13,
+        51,
+        21
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C13",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        131,
+        7,
+        131,
+        16
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C13-08",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        135,
+        21,
+        136,
+        9
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C13",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C16-01",
+      "keyword": "right_clip",
+      "keyword_clip": [
+        129,
+        13,
+        129,
+        21
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C16",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "false_card",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "card",
+      "gold": "ANSWER",
+      "id": "C16-03",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        170,
+        9,
+        170,
+        17
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C16",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        80,
+        8,
+        80,
+        16
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C16-05",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        170,
+        9,
+        170,
+        17
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C16",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C16-06",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        170,
+        9,
+        170,
+        17
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C16",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "honest_silence",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "NONE",
+      "id": "C16-08",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        136,
+        5,
+        136,
+        13
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C16",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "honest_silence",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "NONE",
+      "id": "C17-03",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        150,
+        8,
+        150,
+        15
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C17",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "honest_silence",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "NONE",
+      "id": "C17-05",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        162,
+        11,
+        162,
+        13
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C17",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        160,
+        16,
+        161,
+        2
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C17-06",
+      "keyword": "missed",
+      "keyword_clip": null,
+      "keyword_same_meeting": null,
+      "keyword_status": "silent",
+      "meeting_id": "C17",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "honest_silence",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "NONE",
+      "id": "C17-07",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        50,
+        11,
+        50,
+        20
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C17",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "honest_silence",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "NONE",
+      "id": "C17-08",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        195,
+        5,
+        195,
+        10
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C17",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        99,
+        4,
+        99,
+        12
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C19-01",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        179,
+        22,
+        180,
+        9
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C19",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        46,
+        3,
+        46,
+        9
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C19-02",
+      "keyword": "right_clip",
+      "keyword_clip": [
+        46,
+        3,
+        46,
+        9
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C19",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        72,
+        2,
+        72,
+        9
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C19-03",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        60,
+        21,
+        61,
+        7
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C19",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C19-07",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        59,
+        17,
+        59,
+        22
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C19",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        98,
+        10,
+        98,
+        17
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C19-08",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        179,
+        22,
+        180,
+        9
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C19",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        66,
+        9,
+        66,
+        16
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C23-01",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        110,
+        8,
+        110,
+        14
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C23",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        59,
+        17,
+        60,
+        2
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C23-02",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        58,
+        10,
+        58,
+        19
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C23",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        142,
+        3,
+        142,
+        10
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C23-03",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        67,
+        22,
+        68,
+        8
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C23",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        125,
+        17,
+        126,
+        3
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C23-05",
+      "keyword": "right_clip",
+      "keyword_clip": [
+        97,
+        12,
+        97,
+        18
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C23",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "false_card",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "card",
+      "gold": "ANSWER",
+      "id": "C23-08",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        255,
+        15,
+        255,
+        21
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C23",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        81,
+        18,
+        82,
+        3
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C24-01",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        101,
+        19,
+        102,
+        5
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C24",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C24-03",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        70,
+        4,
+        70,
+        13
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C24",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        223,
+        12,
+        223,
+        20
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C24-06",
+      "keyword": "right_clip",
+      "keyword_clip": [
+        141,
+        15,
+        141,
+        22
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C24",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C24-07",
+      "keyword": "right_clip",
+      "keyword_clip": [
+        57,
+        8,
+        57,
+        16
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C24",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        141,
+        15,
+        141,
+        22
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C24-08",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        160,
+        21,
+        161,
+        7
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C24",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C25-01",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        41,
+        20,
+        42,
+        6
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C25",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        121,
+        7,
+        121,
+        14
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C25-02",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        104,
+        16,
+        105,
+        1
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C25",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        121,
+        7,
+        121,
+        14
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C25-04",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        151,
+        19,
+        152,
+        4
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C25",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C25-05",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        95,
+        3,
+        95,
+        12
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C25",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        75,
+        16,
+        76,
+        1
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C25-08",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        151,
+        19,
+        152,
+        4
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C25",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        170,
+        16,
+        171,
+        4
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C26-03",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        243,
+        15,
+        243,
+        22
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C26",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        239,
+        10,
+        239,
+        16
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C26-06",
+      "keyword": "right_clip",
+      "keyword_clip": [
+        239,
+        10,
+        239,
+        16
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C26",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        112,
+        8,
+        112,
+        14
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "NONE",
+      "id": "C26-09",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        147,
+        13,
+        147,
+        20
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C26",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "false_card",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "card",
+      "gold": "ANSWER",
+      "id": "C26-10",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        162,
+        19,
+        163,
+        2
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C26",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        119,
+        2,
+        119,
+        10
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C26-11",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        60,
+        11,
+        60,
+        18
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C26",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C26-12",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        120,
+        3,
+        120,
+        10
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C26",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "honest_silence",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "NONE",
+      "id": "C26-13",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        245,
+        15,
+        246,
+        3
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C26",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        120,
+        3,
+        120,
+        10
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C26-14",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        67,
+        8,
+        67,
+        16
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C26",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        123,
+        9,
+        123,
+        15
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C26-17",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        91,
+        3,
+        91,
+        12
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C26",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "honest_silence",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "NONE",
+      "id": "C26-18",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        124,
+        1,
+        124,
+        9
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C26",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        120,
+        10,
+        120,
+        18
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C26-19",
+      "keyword": "right_clip",
+      "keyword_clip": [
+        120,
+        10,
+        120,
+        18
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C26",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        208,
+        21,
+        209,
+        5
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "NONE",
+      "id": "C26-20",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        111,
+        6,
+        111,
+        16
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C26",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        128,
+        11,
+        128,
+        19
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C27-01",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        73,
+        16,
+        73,
+        21
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C27",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        65,
+        1,
+        65,
+        6
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C27-02",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        63,
+        20,
+        64,
+        6
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C27",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        129,
+        14,
+        130,
+        2
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C27-03",
+      "keyword": "right_clip",
+      "keyword_clip": [
+        171,
+        13,
+        171,
+        19
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C27",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        146,
+        15,
+        147,
+        4
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C27-04",
+      "keyword": "missed",
+      "keyword_clip": null,
+      "keyword_same_meeting": null,
+      "keyword_status": "silent",
+      "meeting_id": "C27",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        127,
+        16,
+        128,
+        3
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C27-08",
+      "keyword": "missed",
+      "keyword_clip": null,
+      "keyword_same_meeting": null,
+      "keyword_status": "silent",
+      "meeting_id": "C27",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        53,
+        14,
+        54,
+        3
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "NONE",
+      "id": "C28-01",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        53,
+        14,
+        54,
+        3
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C28",
+      "never": "honest_silence",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        110,
+        8,
+        110,
+        18
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C28-02",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        104,
+        11,
+        104,
+        19
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C28",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "false_card",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "card",
+      "gold": "ANSWER",
+      "id": "C28-03",
+      "keyword": "right_clip",
+      "keyword_clip": [
+        100,
+        21,
+        101,
+        7
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C28",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        53,
+        5,
+        53,
+        14
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C28-05",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        53,
+        5,
+        53,
+        14
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C28",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C28-08",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        140,
+        20,
+        141,
+        5
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C28",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C29-02",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        125,
+        1,
+        125,
+        10
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C29",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "right_clip",
+      "engine_clip": [
+        57,
+        6,
+        57,
+        13
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C29-05",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        58,
+        8,
+        58,
+        20
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C29",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "missed",
+      "engine_clip": null,
+      "engine_same_meeting": null,
+      "engine_status": "silent",
+      "gold": "ANSWER",
+      "id": "C29-06",
+      "keyword": "right_clip",
+      "keyword_clip": [
+        150,
+        13,
+        150,
+        19
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C29",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        55,
+        3,
+        55,
+        13
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C29-07",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        134,
+        10,
+        134,
+        17
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C29",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    },
+    {
+      "engine": "wrong_clip",
+      "engine_clip": [
+        58,
+        8,
+        58,
+        20
+      ],
+      "engine_same_meeting": true,
+      "engine_status": "play",
+      "gold": "ANSWER",
+      "id": "C29-08",
+      "keyword": "wrong_clip",
+      "keyword_clip": [
+        73,
+        16,
+        74,
+        2
+      ],
+      "keyword_same_meeting": true,
+      "keyword_status": "play",
+      "meeting_id": "C29",
+      "never": "missed",
+      "never_clip": null,
+      "never_same_meeting": null,
+      "never_status": "silent"
+    }
+  ],
+  "summary": {
+    "mcnemar": {
+      "b": 34,
+      "c": 10,
+      "p": 0.00038813090293388086,
+      "vs": "keyword"
+    },
+    "n": 107,
+    "systems": {
+      "engine": {
+        "error": 0,
+        "false_card": 4,
+        "honest_silence": 11,
+        "interval95": [
+          0.2908,
+          0.4822
+        ],
+        "missed": 31,
+        "right": 41,
+        "right_clip": 30,
+        "wrong_clip": 31
+      },
+      "keyword": {
+        "error": 0,
+        "false_card": 0,
+        "honest_silence": 1,
+        "interval95": [
+          0.0954,
+          0.2421
+        ],
+        "missed": 5,
+        "right": 17,
+        "right_clip": 16,
+        "wrong_clip": 85
+      },
+      "never": {
+        "error": 0,
+        "false_card": 0,
+        "honest_silence": 18,
+        "interval95": [
+          0.1029,
+          0.2528
+        ],
+        "missed": 89,
+        "right": 18,
+        "right_clip": 0,
+        "wrong_clip": 0
+      }
+    }
+  }
+}
