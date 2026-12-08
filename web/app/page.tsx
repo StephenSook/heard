@@ -5,6 +5,7 @@ import { activeWordIndex, mergeNotice } from "../lib/highlight.mjs";
 import { makeLatest } from "../lib/latest.mjs";
 import { formatTimecode } from "../lib/timecode.mjs";
 import { meetingIdOf, yearOf } from "../lib/meeting.mjs";
+import { CHANNEL_FRAMES } from "../lib/channel.mjs";
 import Loader from "./Loader";
 import Deck from "./Deck";
 
@@ -191,6 +192,28 @@ function srMessageFor(r: AskResponse): string {
 // Main page
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Channel change component
+// ---------------------------------------------------------------------------
+
+function ChannelChange() {
+  return (
+    <div className="player channel-change" aria-hidden="true">
+      <svg
+        className="channel-static"
+        width="100%"
+        height="100%"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <filter id="static-noise">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" />
+        </filter>
+        <rect width="100%" height="100%" filter="url(#static-noise)" opacity="0.08" />
+      </svg>
+    </div>
+  );
+}
+
 export default function Home() {
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [meetingId, setMeetingId] = useState<string | null>(null);
@@ -205,6 +228,34 @@ export default function Home() {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastRequestRef = useRef<{ question: string; meeting_id: string | null; not_now: boolean } | null>(null);
   const latestRef = useRef(makeLatest());
+
+  // Answer moment state
+  // phase: null | "tuning" | "channel" | "play"
+  const [spinTo, setSpinTo] = useState<string | null>(null);
+  const [answerPhase, setAnswerPhase] = useState<null | "tuning" | "channel" | "play">(null);
+  const tuningTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const latestAnswerRef = useRef(0);
+
+  // Reduced motion detection (for channel change skip)
+  const reducedMotionRef = useRef(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    reducedMotionRef.current = mq.matches;
+    const handler = (e: MediaQueryListEvent) => { reducedMotionRef.current = e.matches; };
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+
+  function isReducedEffects() {
+    if (reducedMotionRef.current) return true;
+    if (typeof document !== "undefined" && document.documentElement.classList.contains("reduce-effects")) return true;
+    return false;
+  }
+
+  function clearTuningTimers() {
+    for (const t of tuningTimersRef.current) clearTimeout(t);
+    tuningTimersRef.current = [];
+  }
 
   // Loader state: 3 jobs (meetings fetch, fonts, YT API)
   const [loaderDone, setLoaderDone] = useState(0);
@@ -290,12 +341,17 @@ export default function Home() {
 
   const sendRequest = useCallback(
     async (req: { question: string; meeting_id: string | null; not_now: boolean }, cardNotice?: Notice | null) => {
+      // Cancel any in-progress tuning phase
+      clearTuningTimers();
+      setAnswerPhase(null);
+      setSpinTo(null);
       destroyPlayer();
       setResult(null);
       setPendingNotice(null);
       setWaiting(true);
       lastRequestRef.current = req;
       const n = latestRef.current.next();
+      const answerId = ++latestAnswerRef.current;
       try {
         const r = await fetch("/api/ask", {
           method: "POST",
@@ -310,6 +366,26 @@ export default function Home() {
           const merged = mergeNotice(cardNotice, data.notice);
           setPendingNotice(merged);
         }
+        // Answer moment: trigger tuning phase for "play" results
+        if (data.status === "play") {
+          const mid = meetingIdOf(data.clip.id);
+          setSpinTo(mid);
+          if (isReducedEffects()) {
+            setAnswerPhase("play");
+          } else {
+            setAnswerPhase("tuning");
+            const t1 = setTimeout(() => {
+              if (latestAnswerRef.current !== answerId) return;
+              setAnswerPhase("channel");
+              const t2 = setTimeout(() => {
+                if (latestAnswerRef.current !== answerId) return;
+                setAnswerPhase("play");
+              }, 450);
+              tuningTimersRef.current.push(t2);
+            }, 600);
+            tuningTimersRef.current.push(t1);
+          }
+        }
       } catch (_) {
         if (!latestRef.current.isLatest(n)) return;
         setResult({ status: "silent", message: "Something went wrong. Please try again." });
@@ -319,6 +395,7 @@ export default function Home() {
         setWaiting(false);
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [destroyPlayer]
   );
 
@@ -331,8 +408,9 @@ export default function Home() {
   // Derived display values
   // ---------------------------------------------------------------------------
 
-  const isPlaying = result?.status === "play";
-  const playClip = isPlaying ? (result as Extract<AskResponse, { status: "play" }>).clip : null;
+  const isPlaying = result?.status === "play" && answerPhase === "play";
+  const playClip = result?.status === "play" ? (result as Extract<AskResponse, { status: "play" }>).clip : null;
+  const playingMeetingId = isPlaying && playClip ? meetingIdOf(playClip.id) : null;
 
   const timecodeStr = isPlaying && currentTime !== null
     ? formatTimecode(currentTime)
@@ -424,12 +502,15 @@ export default function Home() {
       return (
         <>
           {displayNotice && <NoticeView notice={displayNotice} />}
+          {answerPhase === "channel" && <ChannelChange />}
+          {answerPhase === "play" && (
           <div className="player">
             <YouTubePlayer
               clip={clip}
               onPlayerReady={(p) => setPlayerRef(p)}
             />
           </div>
+          )}
           <p className="words">
             {clip.words.map((word, i) => {
               const isActive = i === highlightIndex;
@@ -489,6 +570,8 @@ export default function Home() {
             meetings={meetings}
             selectedId={meetingId}
             onSelect={(id) => setMeetingId(id)}
+            spinTo={spinTo}
+            playingId={playingMeetingId}
           />
 
           <form onSubmit={handleSubmit}>

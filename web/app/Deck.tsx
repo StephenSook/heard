@@ -15,6 +15,8 @@ interface DeckProps {
   meetings: Meeting[];
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  spinTo?: string | null;
+  playingId?: string | null;
 }
 
 interface TapeItem {
@@ -25,7 +27,7 @@ interface TapeItem {
   count?: number;
 }
 
-export default function Deck({ meetings, selectedId, onSelect }: DeckProps) {
+export default function Deck({ meetings, selectedId, onSelect, spinTo, playingId }: DeckProps) {
   // Build tape list: "All meetings" first, then one per meeting
   const tapes: TapeItem[] = [
     { id: null, label: "ALL MEETINGS", condition: "ALL MEETINGS", year: "", count: meetings.length },
@@ -130,6 +132,16 @@ export default function Deck({ meetings, selectedId, onSelect }: DeckProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, reducedMotion]);
 
+  // spinTo: when spinTo changes to a meeting id, move target to that tape without calling onSelect
+  useEffect(() => {
+    if (!spinTo) return;
+    const idx = tapes.findIndex((t) => t.id === spinTo);
+    if (idx !== -1) {
+      setTarget(idx);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spinTo]);
+
   // Live region announcement on target change
   useEffect(() => {
     if (!liveAnnounceRef.current) return;
@@ -211,15 +223,17 @@ export default function Deck({ meetings, selectedId, onSelect }: DeckProps) {
           const pose = tapePose(offset, spacing);
           const isHidden = pose.hidden || Math.abs(rawOffset) > visibleCutoff;
           const isSelected = tape.id === selectedId || (tape.id === null && selectedId === null);
+          const isPlaying = tape.id !== null && tape.id === playingId;
+          const liftPx = isPlaying ? `calc(${pose.drop}px - calc(24 * var(--u)))` : `${pose.drop}px`;
           return (
             <div
               key={tape.id ?? "all"}
               id={i === centredIndex ? centredTapeId : `deck-tape-${i}`}
               role="option"
               aria-selected={isSelected}
-              className={"deck-tape" + (isSelected ? " deck-tape--selected" : "")}
+              className={"deck-tape" + (isSelected ? " deck-tape--selected" : "") + (isPlaying ? " deck-tape--playing" : "")}
               style={{
-                transform: `translate(${pose.x}px, ${pose.drop}px) rotate(${pose.rotate * 0.5}rad)`,
+                transform: `translate(${pose.x}px, ${liftPx}) rotate(${pose.rotate * 0.5}rad)`,
                 visibility: isHidden ? "hidden" : "visible",
               }}
               onClick={() => {
@@ -238,7 +252,8 @@ export default function Deck({ meetings, selectedId, onSelect }: DeckProps) {
                   </span>
                   {tape.year && <span className="deck-tape-year">{tape.year}</span>}
                   <span className="deck-tape-pm">PATIENT MEETING</span>
-                  {isSelected && <span className="deck-tape-selected-badge">SELECTED</span>}
+                  {isPlaying && <span className="deck-tape-playing-badge">PLAYING</span>}
+                  {!isPlaying && isSelected && <span className="deck-tape-selected-badge">SELECTED</span>}
                 </div>
               </div>
             </div>
