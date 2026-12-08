@@ -272,17 +272,25 @@ struct ContentView: View {
 
     @ViewBuilder
     private func playView(clip: ClipData, label: String, sourceURL: String) -> some View {
+        // A clip with a bad video_id or out-of-range timing is treated the
+        // same as a player error: show the full quote but no embedded player
+        // and no YouTube link (the URL cannot be trusted).
+        let unsafeClip = !clipIsPlayable(clip)
         VStack(alignment: .leading, spacing: 12) {
 
-            if playerError {
-                // Fallback when YouTube player fails
-                let ytURL = "https://www.youtube.com/watch?v=\(clip.video_id)&t=\(Int(clip.start_second))s"
+            if playerError || unsafeClip {
+                // Fallback: show message and, only for safe clips, a YouTube link
                 VStack(alignment: .leading, spacing: 8) {
                     Text("The video did not load here.")
                         .font(.body)
-                    Link("Open on YouTube at this second",
-                         destination: URL(string: ytURL)!)
-                        .font(.body)
+                    if !unsafeClip {
+                        let ytURL = "https://www.youtube.com/watch?v=\(clip.video_id)&t=\(Int(clip.start_second))s"
+                        if let url = URL(string: ytURL) {
+                            Link("Open on YouTube at this second",
+                                 destination: url)
+                                .font(.body)
+                        }
+                    }
                 }
                 .padding(.bottom, 4)
             } else {
@@ -320,11 +328,13 @@ struct ContentView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            // YouTube link
-            let ytURL = "https://www.youtube.com/watch?v=\(clip.video_id)&t=\(Int(clip.start_second))s"
-            if let url = URL(string: ytURL) {
-                Link("Open on YouTube at this second", destination: url)
-                    .font(.caption)
+            // YouTube link -- only when clip passed validation
+            if !unsafeClip {
+                let ytURL = "https://www.youtube.com/watch?v=\(clip.video_id)&t=\(Int(clip.start_second))s"
+                if let url = URL(string: ytURL) {
+                    Link("Open on YouTube at this second", destination: url)
+                        .font(.caption)
+                }
             }
         }
         .padding(.top, 8)
