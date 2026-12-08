@@ -724,3 +724,147 @@ html.safety .deck-wrapper::before {
   text-transform: none;
   letter-spacing: normal;
 }
+
+/* ---------------------------------------------------------------------------
+   Evidence page (/evidence)
+   ---------------------------------------------------------------------------
+   The page reuses .stage, .tv, .screen. The screen gets an extra class
+   .ev-screen so it can scroll freely and use a sensible font size.
+*/
+
+.ev-screen {
+  font-size: max(14px, calc(16 * var(--u, 1px)));
+  overflow-y: auto;
+}
+
+.ev-screen h1,
+.ev-screen h2 {
+  font-family: var(--font-mono), monospace;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+  margin: 0 0 0.5em;
+  color: var(--text-primary);
+}
+
+.ev-screen h1 {
+  font-size: max(16px, calc(22 * var(--u, 1px)));
+}
+
+.ev-screen h2 {
+  font-size: max(14px, calc(18 * var(--u, 1px)));
+}
+
+.ev-screen p,
+.ev-screen ul,
+.ev-screen pre {
+  margin: 0 0 0.5em;
+}
+
+.ev-section {
+  border-top: 1px solid var(--text-tertiary);
+  padding-top: 0.75em;
+  margin-top: 0.75em;
+}
+
+.ev-table-wrap {
+  overflow-x: auto;
+}
+
+.ev-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: max(12px, calc(14 * var(--u, 1px)));
+}
+
+.ev-table th,
+.ev-table td {
+  text-align: left;
+  padding: 0.3em 0.6em;
+  border: 1px solid var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.ev-table th {
+  color: var(--text-secondary);
+  font-family: var(--font-mono), monospace;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+}
+
+.ev-excluded,
+.ev-problems {
+  list-style: none;
+  padding: 0;
+  margin: 0.4em 0;
+  color: var(--text-secondary);
+  font-size: max(12px, calc(13 * var(--u, 1px)));
+}
+
+.ev-check {
+  margin-top: 0.5em;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4em;
+  flex-wrap: wrap;
+}
+
+.ev-match {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  color: var(--text-accent);
+  font-family: var(--font-mono), monospace;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* CSS check mark -- drawn with borders, no image, no colour alone */
+.ev-checkmark {
+  display: inline-block;
+  width: 0.6em;
+  height: 1em;
+  border-right: 0.18em solid var(--text-accent);
+  border-bottom: 0.18em solid var(--text-accent);
+  transform: rotate(45deg) translateY(-0.2em);
+  flex-shrink: 0;
+}
+
+.ev-mismatch {
+  font-family: var(--font-mono), monospace;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.ev-pre {
+  background: #0a0a0a;
+  border: 1px solid var(--text-tertiary);
+  padding: 0.5em 0.75em;
+  overflow-x: auto;
+  font-size: max(11px, calc(13 * var(--u, 1px)));
+}
+
+.ev-pre code {
+  font-family: var(--font-mono), monospace;
+  color: var(--text-primary);
+}
+
+.ev-files {
+  list-style: none;
+  padding: 0;
+  margin: 0.4em 0;
+  font-size: max(10px, calc(12 * var(--u, 1px)));
+}
+
+.ev-files code {
+  font-family: var(--font-mono), monospace;
+  color: var(--text-secondary);
+  word-break: break-all;
+}
+
+.ev-sha {
+  color: var(--text-tertiary);
+}
