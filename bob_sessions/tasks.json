@@ -551,5 +551,13 @@
     "receipt_slugs": [
       "30-tap-to-play-and-loader"
     ]
+  },
+  "B32": {
+    "plan_step": "Step 5 (ask chain)",
+    "prompt_file": "32-route-then-scope.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "32-route-then-scope"
+    ]
   }
 }
