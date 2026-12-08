@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+*.egg-info/
+
+# Data -- raw and rebuilt files (never committed)
+data/raw/
+data/turns/
+data/timing/*.json
+data/index/
+
+# Secrets
+.env
+
+# PDFs
+*.pdf
+
+# Node
+node_modules/
+.next/
+web/.next/
+web/node_modules/
+
+# OS
+.DS_Store
