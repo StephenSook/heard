@@ -282,3 +282,147 @@ form label {
     animation-duration: 0s !important;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Tape deck
+   ---------------------------------------------------------------------------
+   The deck is never an ancestor of .player. No filter, transform, mask,
+   clip-path, opacity below 1, or blend mode is applied to .player or any
+   element containing it.
+*/
+
+.deck-wrapper {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.deck-heading {
+  font-family: var(--font-mono), monospace;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+  font-size: max(12px, calc(14 * var(--u)));
+  color: var(--text-secondary);
+  margin: 0 0 calc(8 * var(--u)) 0;
+}
+
+.deck-track {
+  position: relative;
+  height: calc(140 * var(--u));
+  overflow: visible;
+  outline: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.deck-track:focus-visible {
+  outline: 2px solid var(--text-accent);
+  outline-offset: 2px;
+}
+
+/* Each tape card */
+.deck-tape {
+  position: absolute;
+  width: calc(192 * var(--u));
+  height: calc(120 * var(--u));
+  cursor: pointer;
+  transform-origin: center center;
+  user-select: none;
+}
+
+.deck-tape-body {
+  width: 100%;
+  height: 100%;
+  background: #1b1b1b;
+  border-radius: calc(4 * var(--u));
+  box-sizing: border-box;
+  border: 2px solid transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: calc(6 * var(--u));
+  position: relative;
+}
+
+.deck-tape--selected .deck-tape-body {
+  border-color: var(--text-accent);
+}
+
+/* Reel circles */
+.deck-tape-reel {
+  position: absolute;
+  top: calc(10 * var(--u));
+  width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
+  border-radius: 50%;
+  background: #2e2e2e;
+  border: 2px solid #3a3a3a;
+}
+
+.deck-tape-reel--left  { left: calc(28 * var(--u)); }
+.deck-tape-reel--right { right: calc(28 * var(--u)); }
+
+/* Paper label */
+.deck-tape-label {
+  background: #ece9e1;
+  color: #111111;
+  border-radius: calc(2 * var(--u));
+  padding: calc(4 * var(--u)) calc(6 * var(--u));
+  width: calc(160 * var(--u));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(2 * var(--u));
+  min-height: calc(60 * var(--u));
+}
+
+.deck-tape-condition {
+  font-family: var(--font-mono), monospace;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  font-size: max(8px, calc(11 * var(--u)));
+  color: #111111;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.deck-tape-count {
+  font-family: var(--font-mono), monospace;
+  font-size: max(7px, calc(9 * var(--u)));
+  color: #444444;
+  text-transform: none;
+  font-weight: 400;
+}
+
+.deck-tape-year {
+  font-family: var(--font-pixel), monospace;
+  font-size: max(10px, calc(14 * var(--u)));
+  color: #333333;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.deck-tape-pm {
+  font-family: var(--font-mono), monospace;
+  font-size: max(6px, calc(8 * var(--u)));
+  color: #666666;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.deck-tape-selected-badge {
+  font-family: var(--font-mono), monospace;
+  font-size: max(6px, calc(8 * var(--u)));
+  color: var(--text-accent);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 600;
+}

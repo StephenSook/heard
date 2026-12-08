@@ -1,0 +1,237 @@
+"use client";
+
+import { useEffect, useRef, useState, useCallback } from "react";
+import { wrapIndex, loopOffset, tapePose } from "../lib/deck.mjs";
+import { yearOf } from "../lib/meeting.mjs";
+import { springStep } from "../lib/spring.mjs";
+
+interface Meeting {
+  meeting_id: string;
+  condition: string;
+  date: string;
+}
+
+interface DeckProps {
+  meetings: Meeting[];
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+}
+
+interface TapeItem {
+  id: string | null;
+  label: string;
+  year: string;
+  count?: number;
+}
+
+export default function Deck({ meetings, selectedId, onSelect }: DeckProps) {
+  // Build tape list: "All meetings" first, then one per meeting
+  const tapes: TapeItem[] = [
+    { id: null, label: "ALL MEETINGS", year: "", count: meetings.length },
+    ...meetings.map((m) => ({
+      id: m.meeting_id,
+      label: m.condition.toUpperCase(),
+      year: yearOf(m.date),
+    })),
+  ];
+  const n = tapes.length;
+
+  // Index of the currently selected tape
+  const selectedIndex = selectedId === null ? 0 : Math.max(0, tapes.findIndex((t) => t.id === selectedId));
+
+  const [target, setTarget] = useState(selectedIndex);
+  const [centre, setCentre] = useState(selectedIndex);
+  const velRef = useRef(0);
+  const animRef = useRef<number | null>(null);
+  const lastTimeRef = useRef<number | null>(null);
+  const liveAnnounceRef = useRef<HTMLDivElement>(null);
+  const probeRef = useRef<HTMLDivElement>(null);
+  const listboxRef = useRef<HTMLDivElement>(null);
+  const [spacing, setSpacing] = useState(200);
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  // Detect prefers-reduced-motion
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+
+  // Measure spacing from probe element
+  const measureSpacing = useCallback(() => {
+    if (probeRef.current) {
+      setSpacing(probeRef.current.offsetWidth || 200);
+    }
+  }, []);
+
+  useEffect(() => {
+    measureSpacing();
+    window.addEventListener("resize", measureSpacing);
+    return () => window.removeEventListener("resize", measureSpacing);
+  }, [measureSpacing]);
+
+  // Spring animation loop
+  useEffect(() => {
+    if (animRef.current !== null) {
+      cancelAnimationFrame(animRef.current);
+      animRef.current = null;
+    }
+
+    if (reducedMotion) {
+      setCentre(target);
+      velRef.current = 0;
+      return;
+    }
+
+    const step = (ts: number) => {
+      const dt = lastTimeRef.current === null ? 1 / 60 : (ts - lastTimeRef.current) / 1000;
+      lastTimeRef.current = ts;
+
+      const [nx, nv] = springStep(centre, velRef.current, target, dt);
+      velRef.current = nv;
+      setCentre(nx);
+
+      if (Math.abs(nx - target) > 0.001 || Math.abs(nv) > 0.001) {
+        animRef.current = requestAnimationFrame(step);
+      } else {
+        setCentre(target);
+        velRef.current = 0;
+        animRef.current = null;
+        lastTimeRef.current = null;
+      }
+    };
+
+    animRef.current = requestAnimationFrame(step);
+    return () => {
+      if (animRef.current !== null) {
+        cancelAnimationFrame(animRef.current);
+        animRef.current = null;
+        lastTimeRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, reducedMotion]);
+
+  // Live region announcement on target change
+  useEffect(() => {
+    if (!liveAnnounceRef.current) return;
+    const tape = tapes[wrapIndex(target, n)];
+    if (!tape) return;
+    const text = tape.id === null
+      ? "All meetings"
+      : tape.year
+        ? tape.label.charAt(0) + tape.label.slice(1).toLowerCase() + ", " + tape.year
+        : tape.label.charAt(0) + tape.label.slice(1).toLowerCase();
+    liveAnnounceRef.current.textContent = text;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target]);
+
+  // Wheel handler (passive: false to allow preventDefault)
+  const wheelCooldownRef = useRef(false);
+  useEffect(() => {
+    const el = listboxRef.current;
+    if (!el) return;
+    const handler = (e: WheelEvent) => {
+      e.preventDefault();
+      if (wheelCooldownRef.current) return;
+      wheelCooldownRef.current = true;
+      setTimeout(() => { wheelCooldownRef.current = false; }, 120);
+      const dir = e.deltaY > 0 ? 1 : -1;
+      setTarget((prev) => wrapIndex(prev + dir, n));
+    };
+    el.addEventListener("wheel", handler, { passive: false });
+    return () => el.removeEventListener("wheel", handler);
+  }, [n]);
+
+  // Keyboard handler
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      setTarget((prev) => wrapIndex(prev - 1, n));
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      setTarget((prev) => wrapIndex(prev + 1, n));
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setTarget(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      setTarget(n - 1);
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      const tape = tapes[wrapIndex(target, n)];
+      if (tape) onSelect(tape.id);
+    }
+  };
+
+  const centredIndex = wrapIndex(Math.round(centre), n);
+  const centredTapeId = `deck-tape-${centredIndex}`;
+  const headingId = "deck-heading";
+
+  return (
+    <div className="deck-wrapper">
+      <div
+        ref={probeRef}
+        className="deck-spacing-probe"
+        aria-hidden="true"
+        style={{ width: "calc(200 * var(--u))", position: "absolute", visibility: "hidden", pointerEvents: "none" }}
+      />
+      <p id={headingId} className="deck-heading">Condition</p>
+      <div
+        ref={listboxRef}
+        role="listbox"
+        aria-labelledby={headingId}
+        aria-activedescendant={centredTapeId}
+        tabIndex={0}
+        className="deck-track"
+        onKeyDown={handleKeyDown}
+      >
+        {tapes.map((tape, i) => {
+          const offset = loopOffset(i, centre, n) * spacing;
+          const pose = tapePose(offset, spacing);
+          const isSelected = tape.id === selectedId || (tape.id === null && selectedId === null);
+          const isCentred = i === centredIndex;
+          return (
+            <div
+              key={tape.id ?? "all"}
+              id={i === centredIndex ? centredTapeId : `deck-tape-${i}`}
+              role="option"
+              aria-selected={isSelected}
+              className={"deck-tape" + (isSelected ? " deck-tape--selected" : "")}
+              style={{
+                transform: `translate(${pose.x}px, ${pose.drop}px) rotate(${pose.rotate}rad)`,
+                visibility: pose.hidden ? "hidden" : "visible",
+              }}
+              onClick={() => {
+                setTarget(i);
+                onSelect(tape.id);
+              }}
+            >
+              <div className="deck-tape-body">
+                <div className="deck-tape-reel deck-tape-reel--left" aria-hidden="true" />
+                <div className="deck-tape-reel deck-tape-reel--right" aria-hidden="true" />
+                <div className="deck-tape-label">
+                  <span className="deck-tape-condition">
+                    {tape.id === null
+                      ? <>ALL MEETINGS<br /><span className="deck-tape-count">{tape.count} meetings</span></>
+                      : tape.label}
+                  </span>
+                  {tape.year && <span className="deck-tape-year">{tape.year}</span>}
+                  <span className="deck-tape-pm">PATIENT MEETING</span>
+                  {isSelected && isCentred && <span className="deck-tape-selected-badge">SELECTED</span>}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div
+        ref={liveAnnounceRef}
+        aria-live="polite"
+        className="sr-only"
+      />
+    </div>
+  );
+}

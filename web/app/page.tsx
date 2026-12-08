@@ -6,6 +6,7 @@ import { makeLatest } from "../lib/latest.mjs";
 import { formatTimecode } from "../lib/timecode.mjs";
 import { meetingIdOf, yearOf } from "../lib/meeting.mjs";
 import Loader from "./Loader";
+import Deck from "./Deck";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -484,23 +485,13 @@ export default function Home() {
 
           <p>Ask a health question. Hear a patient who answered it at an FDA meeting.</p>
 
-          <form onSubmit={handleSubmit}>
-            <div>
-              <label htmlFor="condition-select">Condition</label>
-              <select
-                id="condition-select"
-                value={meetingId ?? ""}
-                onChange={(e) => setMeetingId(e.target.value || null)}
-              >
-                <option value="">All meetings</option>
-                {meetings.map((m) => (
-                  <option key={m.meeting_id} value={m.meeting_id}>
-                    {m.condition}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <Deck
+            meetings={meetings}
+            selectedId={meetingId}
+            onSelect={(id) => setMeetingId(id)}
+          />
 
+          <form onSubmit={handleSubmit}>
             <div className="question-row">
               <label htmlFor="question-input">Your question</label>
               <input
