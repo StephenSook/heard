@@ -1,5 +1,5 @@
 """api/app.py -- the web API: GET /api/health, GET /api/meetings, GET /api/evidence,
-POST /api/ask.
+POST /api/ask, and the MCP endpoint at /api/mcp.
 
 The search index, the embedding model and the Granite client load lazily on the
 first request that needs them, so /api/health answers without loading anything.
@@ -12,6 +12,7 @@ import csv
 import json
 import os
 import threading
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Callable, Mapping
 
@@ -122,14 +123,41 @@ def _json(content: dict) -> JSONResponse:
 def create_app(
     deps_factory: Callable[[], Deps],
     meetings_factory: Callable[[], list[dict]],
+    allowed_hosts: list[str] | None = None,
     *,
     evidence_factory: Callable[[], dict] | None = None,
 ) -> FastAPI:
     """Build the FastAPI app around injected factories."""
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    from heard_mcp.server import allowed_hosts_from_env, build_server
+
+    if allowed_hosts is None:
+        allowed_hosts = allowed_hosts_from_env(os.environ)
+
     deps = _Lazy(deps_factory)
     meetings = _Lazy(meetings_factory)
     evidence = _Lazy(evidence_factory or (lambda: load_evidence(ROOT)))
+
+    def _answer(question: str, meeting_id: str | None) -> dict:
+        try:
+            loaded = deps.get()
+        except Exception:
+            return {"status": "card", "card": card_for("UNAVAILABLE")}
+        try:
+            return ask(question, loaded, meeting_id, False)
+        except Exception:
+            return {"status": "card", "card": card_for("UNAVAILABLE")}
+
+    def _meetings_list() -> list[dict]:
+        return meetings.get()
+
+    mcp_server = build_server(_answer, _meetings_list, allowed_hosts)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        async with mcp_server.session_manager.run():
+            yield
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
     @app.get("/api/health")
     def health() -> JSONResponse:
@@ -164,7 +192,7 @@ def create_app(
         if not isinstance(not_now, bool):
             return _json({"status": "invalid"})
 
-        def _answer() -> dict:
+        def _ask_body() -> dict:
             try:
                 loaded = deps.get()
             except Exception:
@@ -174,9 +202,49 @@ def create_app(
             except Exception:
                 return {"status": "card", "card": card_for("UNAVAILABLE")}
 
-        return _json(await run_in_threadpool(_answer))
+        return _json(await run_in_threadpool(_ask_body))
+
+    app.mount("/api", mcp_server.streamable_http_app())
 
     return app
 
 
-app = create_app(lambda: build_deps(ROOT, os.environ), lambda: index_meetings(ROOT))
+def _answer_fn() -> Callable[[str, str | None], dict]:
+    """Return the answer callable backed by the module-level lazy deps.
+
+    Used by heard_mcp.server.__main__ so the stdio runner reuses the same
+    loaders without duplicating them.
+    """
+    return lambda question, meeting_id: _module_answer(question, meeting_id)
+
+
+def _meetings_fn() -> Callable[[], list[dict]]:
+    """Return the meetings callable backed by the module-level lazy index.
+
+    Used by heard_mcp.server.__main__.
+    """
+    return _module_meetings
+
+
+def _module_answer(question: str, meeting_id: str | None) -> dict:
+    try:
+        loaded = _module_deps.get()
+    except Exception:
+        return {"status": "card", "card": card_for("UNAVAILABLE")}
+    try:
+        return ask(question, loaded, meeting_id, False)
+    except Exception:
+        return {"status": "card", "card": card_for("UNAVAILABLE")}
+
+
+def _module_meetings() -> list[dict]:
+    return _module_meetings_cache.get()
+
+
+_module_deps = _Lazy(lambda: build_deps(ROOT, os.environ))
+_module_meetings_cache = _Lazy(lambda: index_meetings(ROOT))
+
+app = create_app(
+    lambda: _module_deps.get(),
+    lambda: _module_meetings_cache.get(),
+)
