@@ -41,21 +41,24 @@ to run when that file or a published test bundle already exists.
 ## Check the published numbers yourself (no key)
 
 `data/evidence/` ships with the app: each published report (page and line numbers
-only), its labels and questions files, and byte copies of `score.py` and `verify.py`,
-with their sha256 in `manifest.json`. From a clone:
+only), its labels and questions files, a copy of the ingest gate report
+(`data/gates.json`, numbers only), and byte copies of `score.py` and `verify.py`, with
+their sha256 in `manifest.json`. From a clone:
 
 ```
-python -m evals.verify data/evidence/dev.json data/evidence/dev-labels.tsv data/evidence/dev-questions.tsv
+python -m evals.verify data/evidence/dev.json data/evidence/dev-labels.tsv data/evidence/dev-questions.tsv data/evidence/dev-gates.json
 ```
 
-It checks the file hashes, that each file holds only the expected fields, that every
+It checks the file hashes, that each file holds only the expected fields, that the
+meetings counted as indexed are exactly the ones that pass every ingest gate, that every
 question appears once (as a scored row or under the one exclusion it earns), and that
 every outcome and the summary come out the same when scored again. It prints MATCH or
 MISMATCH. The live app runs the same check at `GET /api/evidence`.
 
 `python -m evals.publish REPORT LABELS QUESTIONS --name dev|test` adds a verified
 report to the bundle. It accepts only the frozen dev and test questions files (by
-sha256), and the test report only from the single final run.
+sha256), a report run on the index that is present, and the test report only from the
+single final run.
 
 ## Deviations from the pre-registration
 
