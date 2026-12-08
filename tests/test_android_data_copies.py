@@ -21,6 +21,6 @@ def test_regex_labels_copy():
         / "Resources"
         / "regex_labels.json"
     )
-    dst = ROOT / "android" / "app" / "src" / "test" / "resources" / "regex_labels.json"
+    dst = ROOT / "android" / "app" / "src" / "androidTest" / "assets" / "regex_labels.json"
     assert dst.exists(), f"missing: {dst}"
     assert src.read_bytes() == dst.read_bytes(), "regex_labels.json copy differs from source"

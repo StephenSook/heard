@@ -3,7 +3,7 @@
 set -euo pipefail
 
 DEST_SAFETY="android/app/src/main/assets/safety_rules.json"
-DEST_LABELS="android/app/src/test/resources/regex_labels.json"
+DEST_LABELS="android/app/src/androidTest/assets/regex_labels.json"
 
 cp data/safety_rules.json "$DEST_SAFETY"
 echo "Copied data/safety_rules.json -> $DEST_SAFETY"
