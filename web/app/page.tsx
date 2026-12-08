@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { activeWordIndex, mergeNotice } from "../lib/highlight.mjs";
+import { STORAGE_KEY, reduceEffectsFrom } from "../lib/effects.mjs";
 import { makeLatest } from "../lib/latest.mjs";
 import { formatTimecode } from "../lib/timecode.mjs";
 import { meetingIdOf, yearOf } from "../lib/meeting.mjs";
@@ -216,6 +217,7 @@ function ChannelChange() {
 }
 
 export default function Home() {
+  const [reduceEffects, setReduceEffects] = useState(false);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
@@ -238,15 +240,32 @@ export default function Home() {
   const tuningTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const latestAnswerRef = useRef(0);
 
-  // Reduced motion detection (for channel change skip)
+  // Reduced motion / reduce-effects state
   const reducedMotionRef = useRef(false);
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     reducedMotionRef.current = mq.matches;
-    const handler = (e: MediaQueryListEvent) => { reducedMotionRef.current = e.matches; };
+    const stored = localStorage.getItem(STORAGE_KEY);
+    const initial = reduceEffectsFrom(stored, mq.matches);
+    setReduceEffects(initial);
+    if (initial) document.documentElement.classList.add("reduce-effects");
+    const handler = (e: MediaQueryListEvent) => {
+      reducedMotionRef.current = e.matches;
+      const s = localStorage.getItem(STORAGE_KEY);
+      const next = reduceEffectsFrom(s, e.matches);
+      setReduceEffects(next);
+      document.documentElement.classList.toggle("reduce-effects", next);
+    };
     mq.addEventListener("change", handler);
     return () => mq.removeEventListener("change", handler);
   }, []);
+
+  function toggleReduceEffects() {
+    const next = !reduceEffects;
+    setReduceEffects(next);
+    localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
+    document.documentElement.classList.toggle("reduce-effects", next);
+  }
 
   function isReducedEffects() {
     if (reducedMotionRef.current) return true;
@@ -533,7 +552,7 @@ export default function Home() {
             />
           </div>
           )}
-          <p className="words" ref={wordsRef}>
+          <p className="words crt" ref={wordsRef}>
             {clip.words.map((word, i) => {
               const isActive = i === highlightIndex;
               return isActive ? (
@@ -543,7 +562,7 @@ export default function Home() {
               );
             })}
           </p>
-          <div className="chrome-bottom">
+          <div className="chrome-bottom crt">
             <span>{label}</span>
             <span>
               <a href={source_url}>Read the FDA transcript</a>
@@ -578,15 +597,24 @@ export default function Home() {
     <div className="stage">
       <div className="tv">
         <div className="screen">
-          <div className="chrome-top">
+          <div className="chrome-top crt">
             <span className="brand">HEARD</span>
             <div className="timecode-block">
               <span className="timecode">{timecodeStr}</span>
               {meetingYear && <span className="year">{meetingYear}</span>}
             </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={reduceEffects}
+              className="reduce-effects-switch"
+              onClick={toggleReduceEffects}
+            >
+              Reduce effects <span aria-hidden="true">{reduceEffects ? "On" : "Off"}</span>
+            </button>
           </div>
 
-          <p>Ask a health question. Hear a patient who answered it at an FDA meeting.</p>
+          <p className="crt">Ask a health question. Hear a patient who answered it at an FDA meeting.</p>
 
           <Deck
             meetings={meetings}
@@ -596,7 +624,7 @@ export default function Home() {
             playingId={playingMeetingId}
           />
 
-          <form onSubmit={handleSubmit}>
+          <form className="crt" onSubmit={handleSubmit}>
             <div className="question-row">
               <label htmlFor="question-input">Your question</label>
               <input
