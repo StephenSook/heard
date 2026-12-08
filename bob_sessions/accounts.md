@@ -21,8 +21,14 @@ Heard was built with IBM Bob Shell in headless runs. Each run's receipt is in
     (web page), B20 and B20b (MCP server and its tests), B21a (design tokens) and
     B21b (page footer and newest-answer guard).
 
-## Account 2: trial
+## Account 2: trial, United States (East)
 
 - Started on 2026-12-08 when account 1 ran out of Bobcoins, as the challenge
   organizers allow ("you can activate a new trial with a different email", BeMyApp
   admin, 2026-11-06). Used for the tasks after B21b.
+- Bobcoins at the start: 0 of the 50-Bobcoin trial budget spent, read on the
+  account's Subscription page on 2026-12-08 at about 1:30 PM EST. The trial ends
+  on 2027-01-07.
+- API key: `heard-build-3` (Inference scope, team default, expires 2026-12-31),
+  created 2026-12-08 at about 1:31 PM EST. A one-turn key check at 1:32 PM EST
+  answered OK.
