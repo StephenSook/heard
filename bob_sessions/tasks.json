@@ -647,5 +647,13 @@
     "receipt_slugs": [
       "41-android-safety-scaffold"
     ]
+  },
+  "B41b": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "41b-android-art-vectors-and-screen.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "41b-android-art-vectors-and-screen"
+    ]
   }
 }
