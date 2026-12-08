@@ -7,7 +7,7 @@
       "entrypoint": "main:app",
       "functions": {
         "main.py": {
-          "excludeFiles": "{web/**,tests/**,evals/**,research/**,bob_sessions/**,docs/**,plans/**,scripts/**,hooks/**,data/raw/**,data/turns/**,data/timing/**,data/offsets/**,.venv/**}"
+          "excludeFiles": "{web/**,ios/**,android/**,tests/**,evals/**,research/**,bob_sessions/**,docs/**,plans/**,scripts/**,hooks/**,data/raw/**,data/turns/**,data/timing/**,data/offsets/**,.venv/**}"
         }
       }
     }

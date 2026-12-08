@@ -36,3 +36,7 @@ web/node_modules/
 web/.next/
 .vercel/
 .playwright-mcp/
+
+# Native apps: built with Xcode and Gradle, never part of the web or API deploy
+ios/
+android/
