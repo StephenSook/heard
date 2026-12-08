@@ -36,3 +36,13 @@ and missed answers, plus an exact McNemar test against the keyword baseline.
 The keyword threshold is tuned on dev and saved next to the report. The final run
 takes `--final --questions <test.tsv> --labels <test labels>`, checks the test file's
 hash, reuses the dev threshold and refuses to run twice.
+
+## Deviations from the pre-registration
+
+- 2026-12-08 05:52 EST, logged the same minute it was noticed: while checking three
+  draft safety-screen patterns for false hits, a scan ran over the question text of
+  all 244 sourced questions, which includes the 152 sealed test questions. It printed
+  one count (0 of 244 matched any draft pattern). No question text, id or label was
+  printed, no test label was opened, and no pattern changed because of the result.
+  The safety screen is part of the engine, so this breaks the "no engine part sees a
+  test question" rule in letter. Since then, false-hit scans use `split/dev.tsv` only.
