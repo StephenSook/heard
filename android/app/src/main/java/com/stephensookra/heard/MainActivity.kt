@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -30,6 +31,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -60,7 +63,17 @@ class MainActivity : ComponentActivity() {
         val rulesJson = assets.open("safety_rules.json").readBytes().toString(Charsets.UTF_8)
         safetyScreen = SafetyScreen(rulesJson)
         setContent {
-            MaterialTheme {
+            MaterialTheme(
+                colorScheme = darkColorScheme(
+                    background = Color(0xFF111111),
+                    surface = Color(0xFF111111),
+                    onBackground = Color(0xFFECE9E1),
+                    onSurface = Color(0xFFECE9E1),
+                    onSurfaceVariant = Color(0xFFB2AEAB),
+                    primary = Color(0xFFF2B84B),
+                    onPrimary = Color(0xFF111111)
+                )
+            ) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     HeardScreen(safetyScreen)
                 }
@@ -406,11 +419,14 @@ private fun PlayView(state: ScreenState.PlayState, onRetry: () -> Unit) {
 
     Spacer(modifier = Modifier.height(4.dp))
 
-    TextButton(onClick = {
-        context.startActivity(
-            Intent(Intent.ACTION_VIEW, Uri.parse(state.result.source_url))
-        )
-    }) {
+    TextButton(
+        onClick = {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(state.result.source_url))
+            )
+        },
+        colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF78A9FF))
+    ) {
         Text("Read the FDA transcript")
     }
 
@@ -423,9 +439,12 @@ private fun PlayView(state: ScreenState.PlayState, onRetry: () -> Unit) {
 
     if (validVideoId) {
         val ytUrl = "https://www.youtube.com/watch?v=${clip.video_id}&t=${clip.start_second.toInt()}s"
-        TextButton(onClick = {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ytUrl)))
-        }) {
+        TextButton(
+            onClick = {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ytUrl)))
+            },
+            colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF78A9FF))
+        ) {
             Text("Open on YouTube at this second")
         }
     }
