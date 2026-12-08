@@ -464,6 +464,14 @@
       "25c-ask-off-event-loop"
     ]
   },
+  "B25d": {
+    "plan_step": "Step 6 (deploy hardening)",
+    "prompt_file": "25d-limiter-order-and-fallback.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "25d-limiter-order-and-fallback"
+    ]
+  },
   "B26": {
     "plan_step": "Step 8 (tape deck)",
     "prompt_file": "26-scope-line.md",
