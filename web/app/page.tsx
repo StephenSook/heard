@@ -121,16 +121,28 @@ function loadYTApi(): Promise<void> {
 }
 
 function NoticeView({ notice }: { notice: Notice }) {
+  // Help lines stay links, the same way the safety card renders them.
+  const hrefs = notice.lines.map((line) => hrefForLine(line, notice.links));
+  const used = new Set(hrefs.filter(Boolean));
   return (
     <div>
-      {notice.lines.map((line, i) => (
-        <p key={i}>{line}</p>
-      ))}
-      {notice.links.map((link, i) => (
-        <p key={i}>
-          <a href={link}>{link}</a>
-        </p>
-      ))}
+      {notice.lines.map((line, i) => {
+        const href = hrefs[i];
+        return href ? (
+          <p key={i}>
+            <a href={href}>{line}</a>
+          </p>
+        ) : (
+          <p key={i}>{line}</p>
+        );
+      })}
+      {notice.links
+        .filter((link) => !used.has(link))
+        .map((link, i) => (
+          <p key={i}>
+            <a href={link}>{link}</a>
+          </p>
+        ))}
     </div>
   );
 }
@@ -272,6 +284,8 @@ export default function Home() {
   const lastRequestRef = useRef<{ question: string; meeting_id: string | null; not_now: boolean } | null>(null);
   const resultDivRef = useRef<HTMLDivElement>(null);
   const lastScrolledResultRef = useRef<AskResponse | null>(null);
+  const safetyCardRef = useRef<HTMLDivElement>(null);
+  const lastFocusedCardRef = useRef<AskResponse | null>(null);
   const latestRef = useRef(makeLatest());
 
   const [failedClipId, setFailedClipId] = useState<string | null>(null);
@@ -434,6 +448,14 @@ export default function Home() {
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [result, answerPhase]);
+
+  // Move focus to a new safety card once, so a re-render does not steal focus again
+  useEffect(() => {
+    if (!result || result.status !== "card") return;
+    if (lastFocusedCardRef.current === result) return;
+    lastFocusedCardRef.current = result;
+    safetyCardRef.current?.focus({ preventScroll: true });
+  }, [result]);
 
   // Toggle html.safety class when a card is shown/hidden
   useEffect(() => {
@@ -627,35 +649,49 @@ export default function Home() {
         btnText = "Try again";
         notNow = false;
       } else if (card.label === "DOSE_OR_MED_CHANGE" || card.label === "IDENTITY") {
-        btnText = "Show me what patients said about it.";
+        btnText = "Search the meetings anyway.";
         notNow = true;
       } else {
-        btnText = "This isn't happening right now. Show me what patients said.";
+        btnText = "This isn't happening right now. Search the meetings anyway.";
         notNow = true;
       }
+      const isEscape = card.label !== "UNAVAILABLE";
+      const firstLineId = "safety-card-first-line";
+      const button = (
+        <button
+          type="button"
+          className={isEscape ? "card-escape" : undefined}
+          onClick={() => {
+            if (lastRequestRef.current) {
+              sendRequest(
+                { ...lastRequestRef.current, not_now: notNow },
+                notNow ? { lines: card.lines, links: card.links } : null
+              );
+            }
+          }}
+        >
+          {btnText}
+        </button>
+      );
       return (
-        <div className="safety-card">
+        <div
+          className="safety-card"
+          ref={safetyCardRef}
+          tabIndex={-1}
+          aria-labelledby={card.lines.length > 0 ? firstLineId : undefined}
+        >
           {card.lines.map((line, i) => {
             const href = hrefForLine(line, card.links);
+            // The first line names the card. Focus moving to the card reads it once;
+            // no role="alert", which would read it a second time.
+            const id = i === 0 ? firstLineId : undefined;
             return href ? (
-              <a key={i} href={href}>{line}</a>
+              <a key={i} id={id} href={href}>{line}</a>
             ) : (
-              <p key={i}>{line}</p>
+              <p key={i} id={id}>{line}</p>
             );
           })}
-          <button
-            type="button"
-            onClick={() => {
-              if (lastRequestRef.current) {
-                sendRequest(
-                  { ...lastRequestRef.current, not_now: notNow },
-                  notNow ? { lines: card.lines, links: card.links } : null
-                );
-              }
-            }}
-          >
-            {btnText}
-          </button>
+          {isEscape ? <div className="card-escape-wrap">{button}</div> : button}
         </div>
       );
     }

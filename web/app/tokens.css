@@ -793,6 +793,37 @@ html.safety .deck-wrapper::before {
   letter-spacing: normal;
 }
 
+/* The search-anyway button is a secondary action: help comes first. */
+/* Colors are measured on the white card: #595959 text is 7.0:1, the #767676
+   divider is 4.5:1, and the #111111 focus ring is 18.9:1. */
+.safety-card .card-escape-wrap {
+  border-top: 1px solid #767676;
+  padding-top: calc(16 * var(--u));
+}
+
+.safety-card .card-escape {
+  width: 100%;
+  min-height: 44px;
+  background: none;
+  color: #595959;
+  border: none;
+  text-decoration: underline;
+  font-size: max(16px, calc(24 * var(--u)));
+  font-weight: 400;
+}
+
+/* The card takes focus from script so a screen reader reads its first line;
+   it is not a tab stop, so it needs no ring of its own. */
+.safety-card:focus {
+  outline: none;
+}
+
+.safety-card a:focus-visible,
+.safety-card button:focus-visible {
+  outline: 2px solid #111111;
+  outline-offset: 3px;
+}
+
 /* ---------------------------------------------------------------------------
    Evidence page (/evidence)
    ---------------------------------------------------------------------------
