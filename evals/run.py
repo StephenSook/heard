@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 from typing import Callable
 
-from evals.score import load_gold, outcome, summarize
+from evals.score import clip_range, load_gold, outcome, summarize
 
 ROOT = Path(__file__).resolve().parent.parent
 TEST_SHA256 = "58bcd729fc5039fbef71e84850d6788e6de5892275733650c73f2de98b8bbcaf"
@@ -149,6 +149,10 @@ def score_split(
                 resp = {"status": "exception", "error": type(exc).__name__}
             row[name] = outcome(g, resp, url)
             row[name + "_status"] = resp.get("status")
+            played = resp.get("status") == "play"
+            rng = clip_range(resp) if played else None
+            row[name + "_clip"] = list(rng) if rng is not None else None
+            row[name + "_same_meeting"] = (resp.get("source_url") == url) if played else None
         rows.append(row)
     return {
         "rows": rows,

@@ -201,6 +201,10 @@ def test_score_split_excludes_and_scores(tmp_path):
     assert by["C26-01"]["engine"] == "right_clip" and by["C26-01"]["never"] == "missed"
     assert by["C26-02"]["engine"] == "error" and by["C26-02"]["engine_status"] == "exception"
     assert by["C26-02"]["never"] == "honest_silence"
+    assert by["C26-01"]["engine_clip"] == [10, 9, 10, 9]
+    assert by["C26-01"]["engine_same_meeting"] is True
+    assert by["C26-01"]["never_clip"] is None and by["C26-01"]["never_same_meeting"] is None
+    assert by["C26-02"]["engine_clip"] is None
     assert "words" not in json.dumps(rep)
 
 
