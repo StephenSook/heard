@@ -126,7 +126,16 @@ def _load_receipt(path: Path, slug_to_task: dict[str, str]) -> dict:
         elif stopped_reason:
             result["status"] = stopped_reason
         else:
-            result["status"] = "empty (stopped)"
+            # A session cut off by the service has no result line. Its stderr
+            # file, committed beside the receipt, says why.
+            err = path.with_suffix(".err")
+            first = err.read_text().strip().splitlines()[0] if err.exists() and err.read_text().strip() else ""
+            if first:
+                result["status"] = "aborted: " + first.replace("|", "/")[:80]
+                result["tool_calls"] = tool_call_count
+                result["turns"] = turn_count
+            else:
+                result["status"] = "empty (stopped)"
 
     return result
 
