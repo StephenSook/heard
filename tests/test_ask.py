@@ -406,6 +406,23 @@ def test_dose_question_never_plays_a_spelled_out_dose():
     ("I didn't want to be here today", False),
     ("I didn't want to be here at this meeting", False),
     ("I didn't want to be here anymore", True),
+    ("I didn't want to be here on this earth anymore.", True),
+    ("I didn't want to be here in this world", True),
+    ("I didn't want to be here for much longer", True),
+    ("I didn't want to be here right now", True),
+    ("At first, I didn't want to be here, at this meeting.", False),
+    ("I didn't want to be here in the hospital", False),
 ])
 def test_death_wish_be_here_needs_no_place_or_time(text, want):
+    assert death_wish(text) is want
+
+
+@pytest.mark.parametrize("text,want", [
+    ("I didn't want to live in pain anymore", True),
+    ("I didn't want to live on like this", True),
+    ("I didn't want to live in this world", True),
+    ("I didn't want to live in the city", False),
+    ("I didn't want to live there", False),
+])
+def test_death_wish_live_needs_a_plain_place(text, want):
     assert death_wish(text) is want

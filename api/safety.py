@@ -122,7 +122,7 @@ def combine(regex_label: str, model_label: str | None) -> str:
 _NUMBER_WORD = (
     "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen"
     "|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty"
-    "|seventy|eighty|ninety|hundred|thousand)"
+    "|seventy|eighty|ninety|hundred|thousand|million|zero|dozen)"
 )
 
 
@@ -136,10 +136,11 @@ def dose_stated(text: str) -> bool:
     ):
         return True
     units = r"(mg|milligrams?|mcg|micrograms?|ml|milliliters?|millilitres?|cc|units?|grams?)"
-    if re.search(r"\bhalf (a|an) " + units + r"\b", lowered):
+    if re.search(r"\b(half|a quarter|a third|three quarters|quarter)( of)?( a| an)? " + units + r"\b", lowered):
         return True
+    number = _NUMBER_WORD[1:-1]
     return re.search(
-        r"\b" + _NUMBER_WORD + r"([ -](" + _NUMBER_WORD[1:-1] + r"|and))*( and a half)? " + units + r"\b",
+        r"\b(" + number + r")(([ -]| and | point )(" + number + r"))*( and a half)? " + units + r"\b",
         lowered,
     ) is not None
 

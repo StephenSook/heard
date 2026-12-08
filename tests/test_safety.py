@@ -213,3 +213,17 @@ def test_last_thing_pattern_skips_routines(text, label):
 ])
 def test_dose_stated_every_spelled_number(text, want):
     assert dose_stated(text) is want
+
+
+@pytest.mark.parametrize("text,want", [
+    ("On weekends I took zero milligrams", True),
+    ("The injection was one million units", True),
+    ("I took a quarter of a milligram each morning", True),
+    ("zero point five milligrams", True),
+    ("one hundred and fifty milligrams", True),
+    ("a dozen units", True),
+    ("I was thirteen and units of insulin were still a mystery to me.", False),
+    ("we had a quarter of the meeting left", False),
+])
+def test_dose_stated_fractions_zero_and_large_numbers(text, want):
+    assert dose_stated(text) is want
