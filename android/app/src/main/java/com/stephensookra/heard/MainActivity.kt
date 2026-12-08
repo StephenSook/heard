@@ -143,8 +143,13 @@ private fun HeardScreen(safetyScreen: SafetyScreen) {
         val ticket = latestOnly.next()
         val job = scope.launch {
             screenState = ScreenState.Loading
-            val result = Api.ask(q, mid, notNow, ackLabel)
+            val rawResult = Api.ask(q, mid, notNow, ackLabel)
             if (!latestOnly.isLatest(ticket)) return@launch
+            // Fill crisis lines on network failures so dial 911/988 is always visible.
+            val unavailableCard = safetyScreen.card("UNAVAILABLE")
+            val result = if (unavailableCard != null) {
+                withCrisisNotice(rawResult, CardWire("UNAVAILABLE", false, unavailableCard.lines, unavailableCard.links))
+            } else rawResult
             screenState = when (result) {
                 is AskResult.Play -> {
                     if (keepCard != null) {

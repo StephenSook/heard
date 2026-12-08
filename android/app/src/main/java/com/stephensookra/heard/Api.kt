@@ -92,6 +92,22 @@ sealed class AskResult {
 }
 
 // ---------------------------------------------------------------------------
+// Crisis notice helper
+// ---------------------------------------------------------------------------
+
+/**
+ * If [result] is a [AskResult.Resting] with a null notice, return a copy with
+ * the UNAVAILABLE card's lines and links as its notice.
+ * All other results (or a resting result that already has a notice) are
+ * returned unchanged.
+ */
+fun withCrisisNotice(result: AskResult, unavailable: CardWire): AskResult {
+    if (result !is AskResult.Resting) return result
+    if (result.notice != null) return result
+    return result.copy(notice = NoticeWire(unavailable.lines, unavailable.links))
+}
+
+// ---------------------------------------------------------------------------
 // API client
 // ---------------------------------------------------------------------------
 
