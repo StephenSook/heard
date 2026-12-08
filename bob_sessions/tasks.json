@@ -495,5 +495,13 @@
     "receipt_slugs": [
       "27b-answer-scroll-timing"
     ]
+  },
+  "B28": {
+    "plan_step": "Step 5 (ask chain)",
+    "prompt_file": "28-failure-is-not-silence.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "28-failure-is-not-silence"
+    ]
   }
 }
