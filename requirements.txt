@@ -7,4 +7,4 @@ httpx==0.28.0
 pytest==8.3.4
 mcp==1.9.4
 numpy==2.2.6
-tokenizers==0.21.1
+tokenizers==0.23.3
