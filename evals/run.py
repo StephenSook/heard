@@ -27,6 +27,7 @@ from evals.score import clip_range, load_gold, outcome, summarize
 
 ROOT = Path(__file__).resolve().parent.parent
 TEST_SHA256 = "58bcd729fc5039fbef71e84850d6788e6de5892275733650c73f2de98b8bbcaf"
+DEV_SHA256 = "e69ce8a640397d5fd3fbf10b569bb3f95c49adc42be28fce359e0543c737d60f"
 SILENT = {"status": "silent"}
 
 Answer = Callable[[str, str], dict]
@@ -189,10 +190,14 @@ def main(argv: list[str] | None = None) -> int:
         if sha256(args.questions) != TEST_SHA256:
             print("refusing: questions file is not the frozen test split", file=sys.stderr)
             return 2
-        out = args.out or results / "final.json"
-        if out.exists():
-            print(f"refusing: {out} exists; the final run happens once", file=sys.stderr)
+        if args.out is not None:
+            print("refusing: the final run always writes evals/results/final.json", file=sys.stderr)
             return 2
+        out = results / "final.json"
+        for done in (out, ROOT / "data/evidence/test.json"):
+            if done.exists():
+                print(f"refusing: {done} exists; the final run happens once", file=sys.stderr)
+                return 2
         saved = json.loads((results / "dev-keyword-threshold.json").read_text())["threshold"]
         tuned = float("inf") if saved is None else float(saved)
         questions_path, labels_path = args.questions, args.labels
@@ -241,6 +246,8 @@ def main(argv: list[str] | None = None) -> int:
         "keyword_threshold": None if tuned == float("inf") else tuned,
         "keyword_never_plays": tuned == float("inf"),
         "systems": list(systems),
+        "indexed_meetings": sorted(indexed),
+        "scorer_sha256": sha256(ROOT / "evals/score.py"),
     }
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n")

@@ -1,14 +1,16 @@
 """evals/publish.py -- copy one verified eval report into the shipped evidence bundle.
 
-    python -m evals.publish REPORT LABELS --name dev
+    python -m evals.publish REPORT LABELS QUESTIONS --name dev|test
 
-Writes data/evidence/<name>.json, data/evidence/<name>-labels.tsv, byte copies of
-evals/score.py and evals/verify.py, and data/evidence/manifest.json with the
-sha256 of each file. Refuses unless evals.verify matches the report and labels.
-The report holds page and line numbers only, never transcript words.
+Writes data/evidence/<name>.json, <name>-labels.tsv, <name>-questions.tsv, byte
+copies of evals/score.py and evals/verify.py, and data/evidence/manifest.json with
+the sha256 of each file. Refuses unless evals.verify passes all four checks.
 
-PREREG: the name "test" is only for the report of the single --final run; its
-labels go public at the same time (rule 5).
+PREREG: "dev" must be the frozen dev questions file and "test" the frozen test
+questions file (by sha256, not by any field in the report), and the test report
+must be evals/results/final.json from the single --final run. The test labels
+and questions go public at the same time (rule 5). The bundle never holds a
+second scorer: evals/score.py is frozen.
 """
 
 from __future__ import annotations
@@ -20,35 +22,45 @@ import sys
 from pathlib import Path
 
 from evals import score
-from evals.verify import rescore, sha256
+from evals.run import DEV_SHA256, TEST_SHA256
+from evals.verify import sha256, verify
 
 ROOT = Path(__file__).resolve().parent.parent
 EVIDENCE = ROOT / "data/evidence"
+FROZEN = {"dev": DEV_SHA256, "test": TEST_SHA256}
 
 
-def publish(report_path: Path, labels_path: Path, name: str, out_dir: Path = EVIDENCE) -> dict:
+def publish(report_path: Path, labels_path: Path, questions_path: Path, name: str, out_dir: Path = EVIDENCE) -> dict:
     """Verify, copy and hash. Returns the new manifest. Raises ValueError on refusal."""
-    if not name.isalnum():
-        raise ValueError("name must be letters and digits")
+    if name not in FROZEN:
+        raise ValueError("name must be dev or test")
+    if sha256(questions_path) != FROZEN[name]:
+        raise ValueError(f"questions file is not the frozen {name} split")
+    if name == "test" and Path(report_path).resolve() != (ROOT / "evals/results/final.json").resolve():
+        raise ValueError("the test report must be evals/results/final.json from the single --final run")
     report = json.loads(Path(report_path).read_text())
-    if sha256(labels_path) != report["config"]["labels_sha256"]:
-        raise ValueError("labels file is not the one this report was scored with")
-    if name == "test" and report["config"].get("split") != "test":
-        raise ValueError("only the --final report may be published as test")
-    result = rescore(report, score.load_gold(Path(labels_path)), score)
-    if not (result["rows_match"] and result["summary_match"]):
-        raise ValueError("report does not re-score to its stored outcomes")
+    if report.get("config", {}).get("split") != name:
+        raise ValueError(f"report says it is not the {name} split")
+    result = verify(report, Path(labels_path), Path(questions_path), score)
+    if not result["ok"]:
+        raise ValueError("verify failed: " + "; ".join(result["errors"]))
     out_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(report_path, out_dir / f"{name}.json")
-    shutil.copyfile(labels_path, out_dir / f"{name}-labels.tsv")
+    for mod in ("score.py", "verify.py"):
+        bundled = out_dir / mod
+        if mod == "score.py" and bundled.exists() and bundled.read_bytes() != (ROOT / "evals" / mod).read_bytes():
+            raise ValueError("the bundle already holds a different scorer")
+    files = {
+        "report": (report_path, f"{name}.json"),
+        "labels": (labels_path, f"{name}-labels.tsv"),
+        "questions": (questions_path, f"{name}-questions.tsv"),
+    }
+    for src, dest in files.values():
+        shutil.copyfile(src, out_dir / dest)
     for mod in ("score.py", "verify.py"):
         shutil.copyfile(ROOT / "evals" / mod, out_dir / mod)
     manifest_path = out_dir / "manifest.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {"splits": {}}
-    manifest["splits"][name] = {
-        "report": {"path": f"{name}.json", "sha256": sha256(out_dir / f"{name}.json")},
-        "labels": {"path": f"{name}-labels.tsv", "sha256": sha256(out_dir / f"{name}-labels.tsv")},
-    }
+    manifest["splits"][name] = {kind: {"path": dest, "sha256": sha256(out_dir / dest)} for kind, (_, dest) in files.items()}
     manifest["scorer_sha256"] = sha256(out_dir / "score.py")
     manifest["verify_sha256"] = sha256(out_dir / "verify.py")
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
@@ -59,10 +71,11 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("report", type=Path)
     ap.add_argument("labels", type=Path)
-    ap.add_argument("--name", required=True)
+    ap.add_argument("questions", type=Path)
+    ap.add_argument("--name", required=True, choices=sorted(FROZEN))
     args = ap.parse_args(argv)
     try:
-        manifest = publish(args.report, args.labels, args.name)
+        manifest = publish(args.report, args.labels, args.questions, args.name)
     except ValueError as exc:
         print(f"refusing: {exc}", file=sys.stderr)
         return 2
