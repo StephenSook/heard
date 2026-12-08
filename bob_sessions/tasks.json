@@ -567,5 +567,13 @@
     "receipt_slugs": [
       "30b-youtube-on-first-ask"
     ]
+  },
+  "B31": {
+    "plan_step": "Step 12 (judge's door)",
+    "prompt_file": "31-judge-page-and-prefill.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "31-judge-page-and-prefill"
+    ]
   }
 }
