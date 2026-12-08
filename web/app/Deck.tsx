@@ -52,12 +52,22 @@ export default function Deck({ meetings, selectedId, onSelect }: DeckProps) {
   const listboxRef = useRef<HTMLDivElement>(null);
   const [spacing, setSpacing] = useState(200);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [narrow, setNarrow] = useState(false);
 
   // Detect prefers-reduced-motion
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReducedMotion(mq.matches);
     const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+
+  // Detect narrow viewport
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 700px)");
+    setNarrow(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setNarrow(e.matches);
     mq.addEventListener("change", handler);
     return () => mq.removeEventListener("change", handler);
   }, []);
@@ -182,7 +192,7 @@ export default function Deck({ meetings, selectedId, onSelect }: DeckProps) {
         ref={probeRef}
         className="deck-spacing-probe"
         aria-hidden="true"
-        style={{ width: "calc(200 * var(--u))", position: "absolute", visibility: "hidden", pointerEvents: "none" }}
+        style={{ width: "max(150px, calc(260 * var(--u)))", position: "absolute", visibility: "hidden", pointerEvents: "none" }}
       />
       <p id={headingId} className="deck-heading">Condition</p>
       <div
@@ -195,10 +205,12 @@ export default function Deck({ meetings, selectedId, onSelect }: DeckProps) {
         onKeyDown={handleKeyDown}
       >
         {tapes.map((tape, i) => {
-          const offset = loopOffset(i, centre, n) * spacing;
+          const rawOffset = loopOffset(i, centre, n);
+          const visibleCutoff = narrow ? 1 : 3;
+          const offset = rawOffset * spacing;
           const pose = tapePose(offset, spacing);
+          const isHidden = pose.hidden || Math.abs(rawOffset) > visibleCutoff;
           const isSelected = tape.id === selectedId || (tape.id === null && selectedId === null);
-          const isCentred = i === centredIndex;
           return (
             <div
               key={tape.id ?? "all"}
@@ -207,8 +219,8 @@ export default function Deck({ meetings, selectedId, onSelect }: DeckProps) {
               aria-selected={isSelected}
               className={"deck-tape" + (isSelected ? " deck-tape--selected" : "")}
               style={{
-                transform: `translate(${pose.x}px, ${pose.drop}px) rotate(${pose.rotate}rad)`,
-                visibility: pose.hidden ? "hidden" : "visible",
+                transform: `translate(${pose.x}px, ${pose.drop}px) rotate(${pose.rotate * 0.5}rad)`,
+                visibility: isHidden ? "hidden" : "visible",
               }}
               onClick={() => {
                 setTarget(i);

@@ -308,12 +308,10 @@ form label {
 
 .deck-track {
   position: relative;
-  height: calc(140 * var(--u));
-  overflow: visible;
+  height: max(150px, calc(230 * var(--u)));
+  min-height: 150px;
+  overflow: hidden;
   outline: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 
 .deck-track:focus-visible {
@@ -324,10 +322,13 @@ form label {
 /* Each tape card */
 .deck-tape {
   position: absolute;
-  width: calc(192 * var(--u));
-  height: calc(120 * var(--u));
+  top: 0;
+  left: 50%;
+  width: max(150px, calc(260 * var(--u)));
+  height: max(92px, calc(160 * var(--u)));
+  margin-left: calc(max(150px, calc(260 * var(--u))) / -2);
   cursor: pointer;
-  transform-origin: center center;
+  transform-origin: center top;
   user-select: none;
 }
 
@@ -384,7 +385,7 @@ form label {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: -0.02em;
-  font-size: max(8px, calc(11 * var(--u)));
+  font-size: max(11px, calc(18 * var(--u)));
   color: #111111;
   line-height: 1.2;
   display: -webkit-box;
@@ -404,7 +405,7 @@ form label {
 
 .deck-tape-year {
   font-family: var(--font-pixel), monospace;
-  font-size: max(10px, calc(14 * var(--u)));
+  font-size: max(14px, calc(26 * var(--u)));
   color: #333333;
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -412,7 +413,7 @@ form label {
 
 .deck-tape-pm {
   font-family: var(--font-mono), monospace;
-  font-size: max(6px, calc(8 * var(--u)));
+  font-size: max(9px, calc(11 * var(--u)));
   color: #666666;
   text-transform: uppercase;
   letter-spacing: 0.04em;
