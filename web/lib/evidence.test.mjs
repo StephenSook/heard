@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { percent, systemRows, splitTitle } from "./evidence.mjs";
+import { percent, systemRows, splitTitle, formatP, excludedLabel } from "./evidence.mjs";
 
 test("percent(0.2615) rounds to 26%", () => {
   assert.equal(percent(0.2615), "26%");
@@ -49,4 +49,36 @@ test("splitTitle test", () => {
 
 test("splitTitle unknown passes through", () => {
   assert.equal(splitTitle("other"), "other");
+});
+
+test("formatP 0.000388 -> p = 0.0004", () => {
+  assert.equal(formatP(0.000388), "p = 0.0004");
+});
+
+test("formatP 0.00003 -> p < 0.0001", () => {
+  assert.equal(formatP(0.00003), "p < 0.0001");
+});
+
+test("formatP 0.0347 -> p = 0.035", () => {
+  assert.equal(formatP(0.0347), "p = 0.035");
+});
+
+test("formatP 0.5 -> p = 0.500", () => {
+  assert.equal(formatP(0.5), "p = 0.500");
+});
+
+test("excludedLabel disputed", () => {
+  assert.equal(excludedLabel("disputed", 3), "Labels still disputed: 3");
+});
+
+test("excludedLabel not_indexed", () => {
+  assert.equal(excludedLabel("not_indexed", 5), "Meeting not in the index: 5");
+});
+
+test("excludedLabel unlabeled", () => {
+  assert.equal(excludedLabel("unlabeled", 2), "No labels: 2");
+});
+
+test("excludedLabel unknown key", () => {
+  assert.equal(excludedLabel("other_reason", 7), "Left out (other_reason): 7");
 });

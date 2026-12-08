@@ -1,5 +1,18 @@
 // evidence.mjs -- helpers for the /evidence page. No imports.
 
+export function formatP(p) {
+  if (p < 0.0001) return "p < 0.0001";
+  if (p < 0.001) return "p = " + p.toFixed(4);
+  return "p = " + p.toFixed(3);
+}
+
+export function excludedLabel(key, count) {
+  if (key === "disputed") return "Labels still disputed: " + count;
+  if (key === "not_indexed") return "Meeting not in the index: " + count;
+  if (key === "unlabeled") return "No labels: " + count;
+  return "Left out (" + key + "): " + count;
+}
+
 export function percent(x) {
   return Math.round(x * 100) + "%";
 }
