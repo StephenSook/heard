@@ -28,11 +28,8 @@ MARGIN_LEFT = 72  # ~1 inch; this is where line numbers appear
 BODY_X = 126  # ~1.75 inch; guarantees >= 1 space after 2-digit numbers in -layout
 
 
-def _pt_to_mm(pt: float) -> float:
-    return pt * 25.4 / 72.0
-
-
 def make_fixture_pdf(output_path: Path) -> None:
+    # unit="pt" so all coordinates are in points.
     pdf = FPDF(unit="pt", format="letter")
     pdf.set_auto_page_break(False)
 
@@ -41,12 +38,10 @@ def make_fixture_pdf(output_path: Path) -> None:
     # -------------------------------------------------------------------
     pdf.add_page()
     pdf.set_font("Courier", size=14)
-    pdf.set_xy(_pt_to_mm(180), _pt_to_mm(300))
-    pdf.cell(0, _pt_to_mm(20), "ADVISORY COMMITTEE MEETING", ln=True)
-    pdf.set_xy(_pt_to_mm(220), _pt_to_mm(330))
-    pdf.cell(0, _pt_to_mm(20), "Patient-Focused Drug Development", ln=True)
-    pdf.set_xy(_pt_to_mm(260), _pt_to_mm(360))
-    pdf.cell(0, _pt_to_mm(20), "Synthetic Condition Study Day", ln=True)
+    # Use pdf.text() so each string is a separate PDF text object.
+    pdf.text(180, 300, "ADVISORY COMMITTEE MEETING")
+    pdf.text(220, 330, "Patient-Focused Drug Development")
+    pdf.text(260, 360, "Synthetic Condition Study Day")
 
     # -------------------------------------------------------------------
     # Page 2: PROCEEDINGS header page (no body lines)
@@ -54,8 +49,7 @@ def make_fixture_pdf(output_path: Path) -> None:
     pdf.add_page()
     pdf.set_font("Courier", size=14)
     # Spaced-out "P R O C E E D I N G S" so body_rows can detect it.
-    pdf.set_xy(_pt_to_mm(180), _pt_to_mm(380))
-    pdf.cell(0, _pt_to_mm(20), "P R O C E E D I N G S", ln=True)
+    pdf.text(180, 380, "P R O C E E D I N G S")
 
     # -------------------------------------------------------------------
     # Page 3: body page -- ONE space between number and text
@@ -99,15 +93,9 @@ def make_fixture_pdf(output_path: Path) -> None:
         line_no = i + 1
         y_pt = start_y + i * line_height_pt
 
-        # Line number at MARGIN_LEFT.
-        pdf.set_xy(_pt_to_mm(MARGIN_LEFT), _pt_to_mm(y_pt))
-        pdf.set_font("Courier", size=11)
-        pdf.cell(_pt_to_mm(BODY_X - MARGIN_LEFT), _pt_to_mm(line_height_pt),
-                 str(line_no), ln=False)
-
-        # Body text at BODY_X (one space gap -- achieved by tight cell widths).
-        pdf.set_xy(_pt_to_mm(BODY_X), _pt_to_mm(y_pt))
-        pdf.cell(0, _pt_to_mm(line_height_pt), text, ln=False)
+        # pdf.text(x, y, s) uses pt coords; y is distance from top of page.
+        pdf.text(MARGIN_LEFT, y_pt, str(line_no))
+        pdf.text(BODY_X, y_pt, text)
 
     # -------------------------------------------------------------------
     # Page 4: body page -- multiple spaces (wider gap) between number and text
@@ -144,70 +132,60 @@ def make_fixture_pdf(output_path: Path) -> None:
     ]
     assert len(body_lines_p4) == 25
 
-    # Use a larger gap (extra spaces) between number and text on this page.
+    # Use a larger gap (single space) between number and text: body at BODY_X+18.
+    body_x2 = BODY_X + 18
     for i, text in enumerate(body_lines_p4):
         line_no = i + 1
         y_pt = start_y + i * line_height_pt
 
-        # Line number at MARGIN_LEFT -- same position.
-        pdf.set_xy(_pt_to_mm(MARGIN_LEFT), _pt_to_mm(y_pt))
-        pdf.set_font("Courier", size=11)
-        # Wider cell creates more visual space between number and body.
-        num_cell_w = BODY_X - MARGIN_LEFT + 18  # extra 18 pt gap
-        pdf.cell(_pt_to_mm(num_cell_w), _pt_to_mm(line_height_pt),
-                 str(line_no), ln=False)
-
-        # Body text starts a bit further right (one extra column = 18 pt).
-        body_x2 = BODY_X + 18
-        pdf.set_xy(_pt_to_mm(body_x2), _pt_to_mm(y_pt))
-        pdf.cell(0, _pt_to_mm(line_height_pt), text, ln=False)
+        pdf.text(MARGIN_LEFT, y_pt, str(line_no))
+        pdf.text(body_x2, y_pt, text)
 
     # -------------------------------------------------------------------
     # Page 5: word index (back-of-book; should be dropped by body_rows)
+    # Lines start with margin numbers (same x as body pages) followed by
+    # concordance text so pdftotext_rows / docling_rows produce >= 20 rows.
+    # body_rows must drop all of them because they contain page:line refs.
     # -------------------------------------------------------------------
     pdf.add_page()
     pdf.set_font("Courier", size=11)
-    pdf.set_xy(_pt_to_mm(72), _pt_to_mm(60))
-    pdf.cell(0, _pt_to_mm(20), "INDEX", ln=True)
+    pdf.text(72, 60, "INDEX")
 
-    index_entries = [
+    index_concordance = [
         "access 3:10 4:16",
-        "advisement 3:21",
-        "barrier 3:12 3:17",
-        "care 3:9",
-        "child 3:24 4:8",
+        "advisement 3:21 barrier 3:12",
+        "care 3:9 child 3:24",
         "condition 3:3 3:13",
-        "cost 4:13",
-        "coverage 3:11",
+        "cost 4:13 coverage 3:11",
         "delay 3:16 3:19",
         "diagnosis 3:6 3:10",
-        "economic 4:9",
-        "experience 3:3 3:14",
+        "economic 4:9 experience 3:3",
         "families 3:4 3:20",
         "fatigue 4:5 4:6",
-        "geographic 4:17",
-        "health 3:1 4:11",
-        "insurance 3:11",
-        "journey 3:4",
+        "geographic 4:17 health 3:1",
+        "insurance 3:11 journey 3:4",
         "options 4:2 4:3",
-        "panel 4:23",
-        "priorities 3:12",
-        "research 4:2",
-        "rural 4:18",
-        "school 4:7",
-        "symptoms 3:5",
-        "telehealth 4:19",
-        "testimony 3:12 4:22",
+        "panel 4:23 priorities 3:12",
+        "research 4:2 rural 4:18",
+        "school 4:7 symptoms 3:5",
+        "telehealth 4:19 testimony 3:12",
         "treatment 3:8 4:3",
-        "work 4:8",
-        "years 3:5 3:6",
+        "work 4:8 years 3:5",
+        "access 4:16 advisement 3:21",
+        "barrier 4:17 care 3:9",
+        "child 4:8 condition 3:13",
+        "cost 4:14 coverage 4:11",
+        "delay 3:19 diagnosis 3:6",
+        "economic 4:10 experience 3:14",
     ]
+    assert len(index_concordance) == 25
 
     y_pt = 90
-    for entry in index_entries:
-        pdf.set_xy(_pt_to_mm(72), _pt_to_mm(y_pt))
-        pdf.cell(0, _pt_to_mm(16), entry, ln=False)
-        y_pt += 16
+    for i, concordance in enumerate(index_concordance):
+        line_no = i + 1
+        pdf.text(MARGIN_LEFT, y_pt, str(line_no))
+        pdf.text(BODY_X, y_pt, concordance)
+        y_pt += 24
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     pdf.output(str(output_path))

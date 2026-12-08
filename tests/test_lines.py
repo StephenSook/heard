@@ -209,21 +209,35 @@ def test_cover_page_gives_no_body_rows():
 
 @pytest.mark.ingest
 def test_word_index_page_gives_no_body_rows():
-    """The word-index page (last page) should be dropped by body_rows."""
+    """The word-index page (page 5) should produce rows but be dropped by body_rows."""
     if not FIXTURE_PDF.exists():
         _make_fixture_pdf()
 
-    from pipeline.lines import pdftotext_rows
+    from pipeline.lines import docling_rows, pdftotext_rows
 
-    all_rows = pdftotext_rows(FIXTURE_PDF)
-    # Find the last page number
-    if not all_rows:
-        pytest.fail("pdftotext produced no rows from fixture")
-    last_page = max(r.page for r in all_rows)
-    body = body_rows(all_rows)
-    last_page_body = [r for r in body if r.page == last_page]
-    assert last_page_body == [], (
-        f"Expected word-index page {last_page} to be dropped, got: {last_page_body}"
+    # The fixture's word-index is always page 5.
+    INDEX_PAGE = 5
+
+    p_rows_all = pdftotext_rows(FIXTURE_PDF)
+    d_rows_all = docling_rows(FIXTURE_PDF)
+
+    p_index_rows = [r for r in p_rows_all if r.page == INDEX_PAGE]
+    d_index_rows = [r for r in d_rows_all if r.page == INDEX_PAGE]
+
+    assert len(p_index_rows) >= 20, (
+        f"pdftotext returned only {len(p_index_rows)} rows on index page {INDEX_PAGE}; "
+        "fixture must have >= 20 margin-numbered lines"
+    )
+    assert len(d_index_rows) >= 20, (
+        f"docling returned only {len(d_index_rows)} rows on index page {INDEX_PAGE}; "
+        "fixture must have >= 20 margin-numbered lines"
+    )
+
+    body = body_rows(p_rows_all)
+    index_in_body = [r for r in body if r.page == INDEX_PAGE]
+    assert index_in_body == [], (
+        f"Expected word-index page {INDEX_PAGE} to be dropped by body_rows, "
+        f"got: {index_in_body}"
     )
 
 
