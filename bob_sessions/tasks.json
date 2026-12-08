@@ -351,5 +351,13 @@
     "receipt_slugs": [
       "21e4-deck-layout"
     ]
+  },
+  "B21f": {
+    "plan_step": "Step 8 (answer moment)",
+    "prompt_file": "21f-answer-moment.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "21f-answer-moment"
+    ]
   }
 }
