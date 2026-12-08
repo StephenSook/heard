@@ -327,5 +327,13 @@
     "receipt_slugs": [
       "21e-tape-deck"
     ]
+  },
+  "B21e2": {
+    "plan_step": "Step 8 (tape deck)",
+    "prompt_file": "21e2-deck-component.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "21e2-deck-component"
+    ]
   }
 }
