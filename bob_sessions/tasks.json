@@ -76,5 +76,12 @@
     "receipt_slugs": [
       "09b-step2-lines-tests"
     ]
+  },
+  "B09c": {
+    "plan_step": "Step 2 (lines fixture)",
+    "prompt_file": "09c-step2-index-fixture.md",
+    "receipt_slugs": [
+      "09c-step2-index-fixture"
+    ]
   }
 }
