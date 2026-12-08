@@ -1,0 +1,435 @@
+"use client";
+
+import { useEffect, useRef, useState, useCallback } from "react";
+import { activeWordIndex, mergeNotice } from "../lib/highlight.mjs";
+
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+interface Meeting {
+  meeting_id: string;
+  condition: string;
+  date: string;
+}
+
+interface Notice {
+  lines: string[];
+  links: string[];
+}
+
+interface ClipData {
+  id: string;
+  video_id: string;
+  start_second: number;
+  end_second: number;
+  words: string[];
+  word_times: (number | null)[];
+  interpolated: boolean;
+}
+
+type AskResponse =
+  | { status: "invalid" }
+  | { status: "silent"; message: string; notice?: Notice }
+  | { status: "resting"; message: string; notice: Notice | null }
+  | { status: "card"; card: { label: string; play: false; lines: string[]; links: string[] } }
+  | {
+      status: "play";
+      clip: ClipData;
+      label: string;
+      source_url: string;
+      notice: Notice | null;
+    };
+
+// ---------------------------------------------------------------------------
+// YT IFrame API global types
+// ---------------------------------------------------------------------------
+
+declare global {
+  interface Window {
+    YT: {
+      Player: new (
+        el: HTMLElement,
+        opts: {
+          width: number;
+          height: number;
+          events?: {
+            onReady?: (e: { target: YTPlayer }) => void;
+          };
+        }
+      ) => YTPlayer;
+      ready?: (fn: () => void) => void;
+    };
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+interface YTPlayer {
+  loadVideoById(opts: {
+    videoId: string;
+    startSeconds: number;
+    endSeconds: number;
+  }): void;
+  getCurrentTime(): number;
+  destroy(): void;
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+let ytApiLoaded = false;
+let ytApiReady = false;
+const ytReadyCallbacks: (() => void)[] = [];
+
+function loadYTApi(): Promise<void> {
+  return new Promise((resolve) => {
+    if (ytApiReady) {
+      resolve();
+      return;
+    }
+    ytReadyCallbacks.push(resolve);
+    if (!ytApiLoaded) {
+      ytApiLoaded = true;
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        ytApiReady = true;
+        if (prev) prev();
+        for (const cb of ytReadyCallbacks.splice(0)) cb();
+      };
+      const script = document.createElement("script");
+      script.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(script);
+    }
+  });
+}
+
+function NoticeView({ notice }: { notice: Notice }) {
+  return (
+    <div>
+      {notice.lines.map((line, i) => (
+        <p key={i}>{line}</p>
+      ))}
+      {notice.links.map((link, i) => (
+        <p key={i}>
+          <a href={link}>{link}</a>
+        </p>
+      ))}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// YouTube player component
+// ---------------------------------------------------------------------------
+
+interface PlayerProps {
+  clip: ClipData;
+  onPlayerReady: (player: YTPlayer) => void;
+}
+
+function YouTubePlayer({ clip, onPlayerReady }: PlayerProps) {
+  const divRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let player: YTPlayer | null = null;
+    let cancelled = false;
+
+    loadYTApi().then(() => {
+      if (cancelled || !divRef.current) return;
+      player = new window.YT.Player(divRef.current, {
+        width: 480,
+        height: 270,
+        events: {
+          onReady: (e) => {
+            e.target.loadVideoById({
+              videoId: clip.video_id,
+              startSeconds: clip.start_second,
+              endSeconds: clip.end_second,
+            });
+            onPlayerReady(e.target);
+          },
+        },
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      if (player) {
+        try {
+          player.destroy();
+        } catch (_) {
+          // ignore
+        }
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clip.id]);
+
+  return (
+    <div
+      ref={divRef}
+      style={{ maxWidth: "100%", width: 480, height: 270, position: "relative" }}
+    />
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Main page
+// ---------------------------------------------------------------------------
+
+export default function Home() {
+  const [meetings, setMeetings] = useState<Meeting[]>([]);
+  const [meetingId, setMeetingId] = useState<string | null>(null);
+  const [question, setQuestion] = useState("");
+  const [waiting, setWaiting] = useState(false);
+  const [result, setResult] = useState<AskResponse | null>(null);
+  const [pendingNotice, setPendingNotice] = useState<Notice | null>(null);
+  const [playerRef, setPlayerRef] = useState<YTPlayer | null>(null);
+  const [highlightIndex, setHighlightIndex] = useState(-1);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastRequestRef = useRef<{ question: string; meeting_id: string | null; not_now: boolean } | null>(null);
+
+  // Fetch meetings on mount
+  useEffect(() => {
+    fetch("/api/meetings")
+      .then((r) => r.json())
+      .then((data) => setMeetings(data.meetings ?? []))
+      .catch(() => setMeetings([]));
+  }, []);
+
+  // Polling highlight
+  useEffect(() => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    if (!playerRef || result?.status !== "play") {
+      setHighlightIndex(-1);
+      return;
+    }
+    const clip = (result as Extract<AskResponse, { status: "play" }>).clip;
+    intervalRef.current = setInterval(() => {
+      try {
+        const t = playerRef.getCurrentTime();
+        setHighlightIndex(activeWordIndex(clip.word_times, t));
+      } catch (_) {
+        // player may have been destroyed
+      }
+    }, 100);
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    };
+  }, [playerRef, result]);
+
+  // Destroy old player before new result
+  const destroyPlayer = useCallback(() => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+    if (playerRef) {
+      try {
+        playerRef.destroy();
+      } catch (_) {
+        // ignore
+      }
+      setPlayerRef(null);
+    }
+    setHighlightIndex(-1);
+  }, [playerRef]);
+
+  const sendRequest = useCallback(
+    async (req: { question: string; meeting_id: string | null; not_now: boolean }, cardNotice?: Notice | null) => {
+      destroyPlayer();
+      setResult(null);
+      setPendingNotice(null);
+      setWaiting(true);
+      lastRequestRef.current = req;
+      try {
+        const r = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(req),
+        });
+        const data: AskResponse = await r.json();
+        setResult(data);
+        if (cardNotice && data.status === "play") {
+          const merged = mergeNotice(cardNotice, data.notice);
+          setPendingNotice(merged);
+        }
+      } catch (_) {
+        setResult({ status: "silent", message: "Something went wrong. Please try again." });
+      } finally {
+        setWaiting(false);
+      }
+    },
+    [destroyPlayer]
+  );
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    sendRequest({ question, meeting_id: meetingId, not_now: false });
+  };
+
+  // ---------------------------------------------------------------------------
+  // Render result area
+  // ---------------------------------------------------------------------------
+
+  function renderResult() {
+    if (!result) return null;
+
+    if (result.status === "invalid") {
+      return <p>Please type a question.</p>;
+    }
+
+    if (result.status === "silent") {
+      return (
+        <div>
+          {result.notice && <NoticeView notice={result.notice} />}
+          <p>{result.message}</p>
+        </div>
+      );
+    }
+
+    if (result.status === "resting") {
+      return (
+        <div>
+          {result.notice && <NoticeView notice={result.notice} />}
+          <p>{result.message}</p>
+          <button
+            type="button"
+            onClick={() => {
+              if (lastRequestRef.current) sendRequest(lastRequestRef.current);
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      );
+    }
+
+    if (result.status === "card") {
+      const { card } = result;
+      const cardNotice: Notice = { lines: card.lines, links: card.links };
+      let btnText: string;
+      let notNow: boolean;
+      if (card.label === "UNAVAILABLE") {
+        btnText = "Try again";
+        notNow = false;
+      } else if (card.label === "DOSE_OR_MED_CHANGE" || card.label === "IDENTITY") {
+        btnText = "Show me what patients said about it.";
+        notNow = true;
+      } else {
+        btnText = "This isn't happening right now. Show me what patients said.";
+        notNow = true;
+      }
+      return (
+        <div>
+          <NoticeView notice={cardNotice} />
+          <button
+            type="button"
+            onClick={() => {
+              if (lastRequestRef.current) {
+                sendRequest(
+                  { ...lastRequestRef.current, not_now: notNow },
+                  notNow ? cardNotice : null
+                );
+              }
+            }}
+          >
+            {btnText}
+          </button>
+        </div>
+      );
+    }
+
+    if (result.status === "play") {
+      const { clip, label, source_url } = result;
+      const displayNotice = pendingNotice ?? result.notice;
+
+      return (
+        <div>
+          {displayNotice && <NoticeView notice={displayNotice} />}
+          <div style={{ maxWidth: "100%" }}>
+            <YouTubePlayer
+              clip={clip}
+              onPlayerReady={(p) => setPlayerRef(p)}
+            />
+          </div>
+          <p style={{ fontSize: "1.2em" }}>
+            {clip.words.map((word, i) => {
+              const isActive = i === highlightIndex;
+              return isActive ? (
+                <mark key={i}>{word} </mark>
+              ) : (
+                <span key={i}>{word} </span>
+              );
+            })}
+          </p>
+          <p>{label}</p>
+          <p>
+            <a href={source_url}>Read the FDA transcript</a>
+          </p>
+          <p>
+            <a
+              href={
+                "https://github.com/StephenSook/heard/issues/new?title=" +
+                encodeURIComponent("Remove clip " + clip.id)
+              }
+            >
+              Ask to remove this clip
+            </a>
+          </p>
+        </div>
+      );
+    }
+
+    return null;
+  }
+
+  return (
+    <main>
+      <h1>Heard</h1>
+      <p>Ask a health question. Hear a patient who answered it at an FDA meeting.</p>
+
+      <form onSubmit={handleSubmit}>
+        <div>
+          <label htmlFor="condition-select">Condition</label>
+          <select
+            id="condition-select"
+            value={meetingId ?? ""}
+            onChange={(e) => setMeetingId(e.target.value || null)}
+          >
+            <option value="">All meetings</option>
+            {meetings.map((m) => (
+              <option key={m.meeting_id} value={m.meeting_id}>
+                {m.condition}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="question-input">Your question</label>
+          <input
+            id="question-input"
+            type="text"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            disabled={waiting}
+          />
+        </div>
+
+        <button type="submit" disabled={waiting}>
+          {waiting ? "Listening..." : "Ask"}
+        </button>
+      </form>
+
+      <div aria-live="polite">{renderResult()}</div>
+    </main>
+  );
+}
