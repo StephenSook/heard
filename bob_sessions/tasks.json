@@ -375,5 +375,13 @@
     "receipt_slugs": [
       "21g-crt-effects"
     ]
+  },
+  "B21h": {
+    "plan_step": "Step 8 (silence and safety states)",
+    "prompt_file": "21h-silence-safety.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "21h-silence-safety"
+    ]
   }
 }
