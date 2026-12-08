@@ -90,6 +90,21 @@ _SELF_INTRO_WORK_RE = re.compile(
     r"\bI work (?:at|for|in) (?:the )?(?:FDA|Food and Drug Administration)\b"
 )
 
+_SELF_INTRO_AT_RE = re.compile(
+    r"\b(?:I am|I'm) (?:at|with|from|in) (?:the )?(?:Center for Drug|Center for Biologics|CDER|CBER|Office of|Division of)\b"
+)
+
+# ---------------------------------------------------------------------------
+# Presenter slide / disclosure patterns
+# ---------------------------------------------------------------------------
+
+_PRESENTER_RE = re.compile(
+    r"\b(?:next|this|that|following|previous|last|my) slides?\b"
+    r"|\bon the slide\b"
+    r"|\b(?:my disclosures|conflicts? of interest|consulting relationship|no financial relationships?)\b",
+    re.IGNORECASE,
+)
+
 # ---------------------------------------------------------------------------
 # OPERATOR / UNIDENTIFIED label patterns
 # ---------------------------------------------------------------------------
@@ -98,6 +113,22 @@ _OTHER_LABEL_RE = re.compile(
     r"^(?:OPERATOR|CALL OPERATOR|UNIDENTIFIED\b)",
     re.IGNORECASE,
 )
+
+# ---------------------------------------------------------------------------
+# Curly-quote normalisation (applied to a copy before pattern matching)
+# ---------------------------------------------------------------------------
+
+
+def _normalise_quotes(text: str) -> str:
+    """Return a copy of text with curly quotes replaced by ASCII equivalents."""
+    return (
+        text
+        .replace("\u2019", "'")
+        .replace("\u2018", "'")
+        .replace("\u201c", '"')
+        .replace("\u201d", '"')
+    )
+
 
 # ---------------------------------------------------------------------------
 # Dataclass
@@ -259,7 +290,7 @@ def _is_other_label(label: str) -> bool:
 def segment(rows: list[Row], meeting_id: str) -> list[Turn]:
     """Split rows into speaker turns.
 
-    role priority: other > staff (roster + self-intro) > moderator (12+ turns)
+    role priority: other > staff (roster + self-intro) > presenter > moderator (12+ turns)
     > participant.
     """
     from pipeline.lines import body_rows as _body_rows
@@ -325,9 +356,21 @@ def segment(rows: list[Row], meeting_id: str) -> list[Turn]:
     staff_by_intro: set[str] = set()
     for lhash, turn_texts in texts_by_hash.items():
         for txt in turn_texts:
-            snippet = txt[:400]
-            if _SELF_INTRO_TITLE_RE.search(snippet) or _SELF_INTRO_WORK_RE.search(snippet):
+            snippet = _normalise_quotes(txt[:400])
+            if (
+                _SELF_INTRO_TITLE_RE.search(snippet)
+                or _SELF_INTRO_WORK_RE.search(snippet)
+                or _SELF_INTRO_AT_RE.search(snippet)
+            ):
                 staff_by_intro.add(lhash)
+                break
+
+    # Determine which hashes are presenters (slide talks / disclosures).
+    presenter_hashes: set[str] = set()
+    for lhash, turn_texts in texts_by_hash.items():
+        for txt in turn_texts:
+            if _PRESENTER_RE.search(_normalise_quotes(txt)):
+                presenter_hashes.add(lhash)
                 break
 
     # Pass 2: assign roles.
@@ -339,6 +382,8 @@ def segment(rows: list[Row], meeting_id: str) -> list[Turn]:
             surname = _surname_from_label(label)
             if (surname and surname in _surnames) or lhash in staff_by_intro:
                 role = "staff"
+            elif lhash in presenter_hashes:
+                role = "presenter"
             elif turn_counts[lhash] >= 12:
                 role = "moderator"
             else:
