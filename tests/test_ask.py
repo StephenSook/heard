@@ -9,6 +9,7 @@ import pytest
 from api.ask import (
     RESTING_MESSAGE,
     SILENT,
+    SILENT_ONE_MESSAGE,
     Deps,
     ask,
     ascii_punct,
@@ -509,3 +510,21 @@ def test_resting_reply_identity_question_returns_resting_with_notice():
     assert out["status"] == "resting"
     assert out["notice"] is not None
 
+
+
+# ---------------------------------------------------------------------------
+# Item 1: single-meeting silence message
+# ---------------------------------------------------------------------------
+
+def test_scoped_ask_no_results_gets_one_meeting_message():
+    fake = Fake(results=[])
+    out = _keep(_ask(fake, meeting_id="C26"))
+    assert out["status"] == "silent"
+    assert out["message"] == SILENT_ONE_MESSAGE
+    assert "notice" not in out
+
+
+def test_scoped_ask_no_results_meeting_id_none_gets_all_meetings_message():
+    fake = Fake(results=[])
+    out = _keep(_ask(fake, meeting_id=None))
+    assert out == SILENT

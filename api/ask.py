@@ -15,6 +15,7 @@ from api.granite import GraniteResting
 from api.safety import card_for, combine, dose_asked, dose_stated, regex_screen
 
 SILENT = {"status": "silent", "message": "No one in these meetings spoke to that question."}
+SILENT_ONE_MESSAGE = "No one in this meeting spoke to that question."
 RESTING_MESSAGE = "Heard is resting right now. Please try again in a minute."
 
 SEARCH_DEPTH = 20
@@ -126,8 +127,9 @@ def self_harm_method(text: str) -> bool:
     return _matches(SELF_HARM_METHOD_PATTERNS, text)
 
 
-def _silent(notice: dict | None) -> dict:
-    out = dict(SILENT)
+def _silent(notice: dict | None, meeting_id: str | None = None) -> dict:
+    msg = SILENT_ONE_MESSAGE if meeting_id is not None else SILENT["message"]
+    out = {"status": "silent", "message": msg}
     if notice is not None:
         out["notice"] = notice
     return out
@@ -210,7 +212,7 @@ def ask(
     # d. Search.
     results = deps.search(q, SEARCH_DEPTH, meeting_id)
     if not results:
-        return _silent(notice)
+        return _silent(notice, meeting_id)
 
     # e. Rerank.
     passages = [" ".join(r["words"]) for r in results]
@@ -220,13 +222,15 @@ def ask(
         return _resting(notice)
     except Exception:
         best = None
+    if best == 0:
+        return _silent(notice, meeting_id)
     if (
         best is None
         or isinstance(best, bool)
         or not isinstance(best, int)
         or not 1 <= best <= len(results)
     ):
-        return _silent(notice)
+        return _silent(notice, meeting_id)
 
     # f. Judge.
     passage = passages[best - 1]
@@ -236,17 +240,19 @@ def ask(
         return _resting(notice)
     except Exception:
         verdict = None
+    if verdict == "SILENT":
+        return _silent(notice, meeting_id)
     if verdict != "PLAY":
-        return _silent(notice)
+        return _silent(notice, meeting_id)
 
     # g. Clip rules.
     wish = death_wish(passage)
     if self_harm_method(passage):
-        return _silent(notice)
+        return _silent(notice, meeting_id)
     if wish and label != "NONE":
-        return _silent(notice)
+        return _silent(notice, meeting_id)
     if dose_question and dose_stated(passage):
-        return _silent(notice)
+        return _silent(notice, meeting_id)
 
     # h. Play.
     pick = results[best - 1]
