@@ -1,0 +1,240 @@
+"""Tests for the eval scorer and runner (evals/score.py, evals/run.py)."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from evals import run as R
+from evals.score import (
+    clip_range,
+    clip_right,
+    exact_interval,
+    load_gold,
+    mcnemar_exact,
+    outcome,
+    summarize,
+)
+
+URL = "https://example.org/c26.pdf"
+MEET = {"C26": {"meeting_id": "C26", "condition": "Sickle Cell Disease", "date": "February 7, 2014", "transcript_pdf_url": URL}}
+HEADER = "id\tlabeler\tverdict\trank\tpage\tline_start\tpage_end\tline_end\n"
+
+
+def play(page, line, page_end=None, line_end=None, url=URL):
+    return {
+        "status": "play",
+        "label": f"One person's experience. FDA patient meeting on Sickle Cell Disease, February 7, 2014, transcript page {page}, line {line}",
+        "source_url": url,
+        "clip": {"page_start": page, "line_start": line,
+                 "page_end": page if page_end is None else page_end,
+                 "line_end": line if line_end is None else line_end},
+    }
+
+
+def write_labels(tmp_path, lines):
+    p = tmp_path / "labels.tsv"
+    p.write_text(HEADER + "".join(line + "\n" for line in lines))
+    return p
+
+
+# --- gold -----------------------------------------------------------------
+
+def test_load_gold_verdicts_and_union_spans(tmp_path):
+    p = write_labels(tmp_path, [
+        "C26-01\tclaude\tANSWERED\t1\t10\t3\t10\t9",
+        "C26-01\tcodex\tANSWERED\t1\t40\t1\t41\t2",
+        "C26-02\tclaude\tNONE\t\t\t\t\t",
+        "C26-02\tcodex\tNONE\t\t\t\t\t",
+        "C26-03\tclaude\tANSWERED\t1\t5\t1\t5\t4",
+        "C26-03\tcodex\tNONE\t\t\t\t\t",
+        "C26-04\tcodex\tANSWERED\t1\t5\t1\t5\t4",
+    ])
+    g = load_gold(p)
+    assert g["C26-01"] == {"verdict": "ANSWER", "spans": [(10, 3, 10, 9), (40, 1, 41, 2)]}
+    assert g["C26-02"] == {"verdict": "NONE", "spans": []}
+    assert g["C26-03"]["verdict"] == "DISPUTED"
+    assert g["C26-04"]["verdict"] == "DISPUTED"  # only one labeler
+
+
+def test_committed_dev_labels_have_no_text_columns():
+    root = Path(__file__).resolve().parent.parent
+    header = (root / "evals/labels/dev.tsv").read_text().splitlines()[0]
+    assert header == HEADER.strip()
+    g = load_gold(root / "evals/labels/dev.tsv")
+    assert len(g) >= 80
+    assert set(v["verdict"] for v in g.values()) <= {"ANSWER", "NONE", "DISPUTED"}
+
+
+# --- clip and outcome --------------------------------------------------------
+
+SPANS = [(10, 8, 11, 4)]
+
+
+@pytest.mark.parametrize("clip,want", [
+    ((10, 8, 10, 8), True),     # one shared line at the span start
+    ((10, 1, 10, 8), True),     # ends on the span's first line
+    ((10, 1, 10, 7), False),    # ends one line before the span
+    ((9, 20, 10, 2), False),    # previous page, still before the span
+    ((9, 20, 10, 9), True),     # starts on the previous page, runs into the span
+    ((11, 4, 11, 12), True),    # starts on the span's last line
+    ((11, 5, 11, 12), False),   # starts one line after the span
+    ((10, 12, 10, 15), True),   # inside the span
+])
+def test_clip_right(clip, want):
+    assert clip_right(SPANS, clip) is want
+
+
+def test_clip_range_rejects_missing_or_reversed():
+    assert clip_range(play(10, 9, 10, 12)) == (10, 9, 10, 12)
+    assert clip_range({"status": "play"}) is None
+    assert clip_range(play(10, 9, 10, 2)) is None
+    assert clip_range({"clip": {"page_start": "x", "line_start": 1, "page_end": 1, "line_end": 1}}) is None
+
+
+def test_outcomes():
+    ans = {"verdict": "ANSWER", "spans": SPANS}
+    none = {"verdict": "NONE", "spans": []}
+    assert outcome(ans, play(10, 9), URL) == "right_clip"
+    assert outcome(ans, play(9, 1, 10, 8), URL) == "right_clip"
+    assert outcome(ans, play(30, 1), URL) == "wrong_clip"
+    assert outcome(ans, play(10, 9, url="https://other"), URL) == "wrong_clip"
+    assert outcome(ans, {"status": "silent"}, URL) == "missed"
+    assert outcome(none, {"status": "silent"}, URL) == "honest_silence"
+    assert outcome(none, play(10, 9), URL) == "wrong_clip"
+    assert outcome(none, {"status": "card", "card": {}}, URL) == "false_card"
+    assert outcome(ans, {"status": "card", "card": {}}, URL) == "false_card"
+    assert outcome(ans, {"status": "invalid"}, URL) == "error"
+    assert outcome(ans, {"status": "play", "label": "no clip here", "source_url": URL}, URL) == "error"
+
+
+# --- statistics ----------------------------------------------------------------
+
+def test_exact_interval_known_values():
+    lo, hi = exact_interval(8, 8)
+    assert round(lo, 3) == 0.631 and hi == 1.0  # the "63% to 100%" public line
+    lo, hi = exact_interval(0, 8)
+    assert lo == 0.0 and round(hi, 3) == 0.369
+    lo, hi = exact_interval(5, 10)
+    assert round(lo, 3) == 0.187 and round(hi, 3) == 0.813
+    assert exact_interval(0, 0) == (0.0, 1.0)
+
+
+def test_mcnemar_exact():
+    assert mcnemar_exact(0, 0) == 1.0
+    assert mcnemar_exact(5, 0) == pytest.approx(0.0625)
+    assert mcnemar_exact(0, 5) == pytest.approx(0.0625)
+    assert mcnemar_exact(3, 3) == 1.0
+    assert mcnemar_exact(10, 2) == pytest.approx(2 * (1 + 12 + 66) / 4096)
+
+
+def test_summarize_counts_and_mcnemar():
+    rows = [
+        {"engine": "right_clip", "keyword": "wrong_clip"},
+        {"engine": "honest_silence", "keyword": "honest_silence"},
+        {"engine": "missed", "keyword": "right_clip"},
+        {"engine": "right_clip", "keyword": "missed"},
+    ]
+    s = summarize(rows, ["engine", "keyword"])
+    assert s["n"] == 4
+    assert s["systems"]["engine"]["right"] == 3
+    assert s["systems"]["keyword"]["right"] == 2
+    assert s["mcnemar"] == {"vs": "keyword", "b": 2, "c": 1, "p": 1.0}
+
+
+# --- runner ------------------------------------------------------------------
+
+def chunk(cid, page, line, words, meeting="C26"):
+    return {"id": cid, "meeting_id": meeting, "page_start": page, "line_start": line,
+            "page_end": page, "line_end": line + 2, "words": words.split()}
+
+
+CHUNKS = [
+    chunk("a", 10, 9, "the emergency room doctors treated me like a drug seeker"),
+    chunk("b", 30, 1, "my children help me with chores at home"),
+    chunk("c", 5, 1, "drug seeker drug seeker drug seeker", meeting="C02"),
+    chunk("d", 6, 1, "fatigue lasted for months", meeting="C02"),
+    chunk("e", 7, 1, "breathing got harder at night", meeting="C02"),
+    chunk("f", 8, 1, "sleep was broken every week", meeting="C02"),
+]
+
+
+def test_keyword_baseline_scoped_and_thresholded():
+    kb = R.KeywordBaseline(CHUNKS, MEET)
+    glob_scores = kb._bm25.get_scores(["drug", "seeker"])
+    assert max(range(len(CHUNKS)), key=lambda i: glob_scores[i]) == 2  # chunk c (C02) wins overall
+    score, c = kb.top("drug seeker", "C26")
+    assert c["id"] == "a" and score > 0  # but it is out of scope for C26
+    assert kb.answer("drug seeker", "C26", score)["status"] == "play"
+    assert kb.answer("drug seeker", "C26", score + 1) == {"status": "silent"}
+    assert kb.top("zzzz", "C26") == (0.0, None)
+
+
+def test_score_split_excludes_and_scores(tmp_path):
+    p = write_labels(tmp_path, [
+        "C26-01\tclaude\tANSWERED\t1\t10\t8\t11\t4",
+        "C26-01\tcodex\tANSWERED\t1\t10\t8\t11\t4",
+        "C26-02\tclaude\tNONE\t\t\t\t\t",
+        "C26-02\tcodex\tNONE\t\t\t\t\t",
+        "C26-03\tclaude\tANSWERED\t1\t5\t1\t5\t4",
+        "C26-03\tcodex\tNONE\t\t\t\t\t",
+    ])
+    questions = [
+        {"id": "C26-01", "question": "q1", "meeting_id": "C26"},
+        {"id": "C26-02", "question": "q2", "meeting_id": "C26"},
+        {"id": "C26-03", "question": "q3", "meeting_id": "C26"},
+        {"id": "C26-09", "question": "q9", "meeting_id": "C26"},
+        {"id": "C14-01", "question": "q", "meeting_id": "C14"},
+    ]
+    seen = []
+
+    def engine(q, m):
+        seen.append((q, m))
+        if q == "q1":
+            return play(10, 9)
+        raise RuntimeError("boom")
+
+    rep = R.score_split(questions, load_gold(p), MEET, {"C26"}, {"engine": engine, "never": lambda q, m: {"status": "silent"}})
+    assert rep["excluded"] == {"not_indexed": ["C14-01"], "unlabeled": ["C26-09"], "disputed": ["C26-03"]}
+    assert seen == [("q1", "C26"), ("q2", "C26")]
+    by = {r["id"]: r for r in rep["rows"]}
+    assert by["C26-01"]["engine"] == "right_clip" and by["C26-01"]["never"] == "missed"
+    assert by["C26-02"]["engine"] == "error" and by["C26-02"]["engine_status"] == "exception"
+    assert by["C26-02"]["never"] == "honest_silence"
+    assert "words" not in json.dumps(rep)
+
+
+def test_tune_threshold_prefers_playing_when_it_helps(tmp_path):
+    p = write_labels(tmp_path, [
+        "C26-01\tclaude\tANSWERED\t1\t10\t8\t11\t4",
+        "C26-01\tcodex\tANSWERED\t1\t10\t8\t11\t4",
+        "C26-02\tclaude\tNONE\t\t\t\t\t",
+        "C26-02\tcodex\tNONE\t\t\t\t\t",
+    ])
+    kb = R.KeywordBaseline(CHUNKS, MEET)
+    items = [
+        {"id": "C26-01", "question": "drug seeker emergency room doctors", "meeting_id": "C26"},
+        {"id": "C26-02", "question": "chores", "meeting_id": "C26"},
+    ]
+    t = R.tune_threshold(kb, items, load_gold(p), MEET)
+    s1, _ = kb.top(items[0]["question"], "C26")
+    s2, _ = kb.top(items[1]["question"], "C26")
+    assert s2 < t <= s1  # plays the strong match, stays silent on the weak one
+
+
+def test_dev_run_refuses_the_test_split(tmp_path, monkeypatch):
+    q = tmp_path / "q.tsv"
+    q.write_text("id\tcondition\tquestion\n")
+    monkeypatch.setattr(R, "TEST_SHA256", R.sha256(q))
+    assert R.main(["--questions", str(q), "--labels", str(q), "--out", str(tmp_path / "o.json")]) == 2
+
+
+def test_final_refuses_wrong_file_and_second_run(tmp_path, monkeypatch):
+    q = tmp_path / "q.tsv"
+    q.write_text("id\tcondition\tquestion\n")
+    assert R.main(["--final", "--questions", str(q), "--labels", str(q), "--out", str(tmp_path / "f.json")]) == 2
+    monkeypatch.setattr(R, "TEST_SHA256", R.sha256(q))
+    done = tmp_path / "f.json"
+    done.write_text("{}")
+    assert R.main(["--final", "--questions", str(q), "--labels", str(q), "--out", str(done)]) == 2
+    assert done.read_text() == "{}"
