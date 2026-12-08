@@ -98,45 +98,136 @@ def chunk_turn(
 # withhold_names
 # ---------------------------------------------------------------------------
 
-_NAME_RE = re.compile(r"^[A-Z][a-z]+$")
+# Straight and curly apostrophes.
+_APOS = "'\u2019"
+
+# Pattern for a name core: starts with A-Z, contains only letters, apostrophes
+# (straight or curly), hyphens, and periods.
+_NAME_CORE_RE = re.compile(
+    r"^[A-Z][A-Za-z\u2019'\-\.]*$"
+)
+
+# Sentence-ending: core ends with . ? ! but NOT a single letter followed by
+# period (like "J." -- that is an initial, not a sentence end).
+_SENT_END_RE = re.compile(r"[.?!]$")
+_INITIAL_RE = re.compile(r"^[A-Za-z]\.$")
 
 
-def _strip_punct(word: str) -> str:
-    """Strip leading/trailing punctuation for comparison."""
-    return word.strip(".,;:!?\"'()[]")
+def _core(word: str) -> str:
+    """Strip leading and trailing punctuation from a word."""
+    return word.strip(".,;:!?\"'\u2019()[]")
+
+
+def _is_name_core(c: str) -> bool:
+    """Return True when *c* looks like a name token."""
+    if not c:
+        return False
+    # Must start with uppercase A-Z.
+    if not ("A" <= c[0] <= "Z"):
+        return False
+    # Must consist only of letters, apostrophes (straight/curly), hyphens,
+    # periods.
+    return bool(_NAME_CORE_RE.fullmatch(c))
+
+
+def _ends_sentence(raw: str) -> bool:
+    """Return True when *raw* ends a sentence.
+
+    An initial like 'J.' does NOT end a sentence.
+    """
+    # Check raw word for trailing sentence punctuation after optional closing
+    # brackets/quotes.
+    stripped = raw.rstrip("\"')\u2019\u201d]")
+    if not stripped:
+        return False
+    last = stripped[-1]
+    if last not in ".?!":
+        return False
+    # Build the core for the initial check -- strip leading/trailing punct.
+    c = _core(raw)
+    if not c:
+        return False
+    # Single letter + period: the RAW (after rstrip of close chars) ends with
+    # one letter then period, e.g. "J." -- does not stop replacement.
+    # We detect this by checking the stripped token (not the fully-stripped
+    # core) for the pattern <single-letter><period>.
+    if re.fullmatch(r"[A-Za-z]\.", stripped):
+        return False
+    return True
+
+
+# Triggers: (token sequence that must match, case-insensitive core).
+# Each entry is a tuple of core strings to match in order.
+_TRIGGERS: list = [
+    ("my", "name", "is"),
+    ("name's",),         # "name's Jane"
+    ("i'm",),            # "I'm Jane"  (straight apostrophe)
+    ("i\u2019m",),       # "I\u2019m Jane"  (curly apostrophe)
+    ("i", "am"),
+    ("this", "is"),
+]
 
 
 def withhold_names(words: list) -> list:
-    """Replace names after 'my name is' with '[withheld]'.
+    """Replace name words after self-introduction triggers with '[withheld]'.
 
-    Scans for the phrase 'my name is' (case-insensitive, punctuation ignored).
-    After it, replaces the next 1-4 words that each start with a capital letter
-    followed only by lowercase letters (ignoring trailing punctuation) with
-    '[withheld]'.  Every other word is unchanged.  Returns a list of the same
-    length as the input.
+    Triggers (case-insensitive, with leading/trailing punctuation stripped):
+      'my name is', "name's", "I'm", "I am", "This is".
+
+    After a trigger, replaces each following word (up to 4) whose core starts
+    with an uppercase letter A-Z and contains only letters, apostrophes
+    (straight or curly), hyphens, and periods.  Stops at the first word that
+    does not qualify, at the single word 'I', or after replacing a word that
+    ends a sentence (unless it is a single initial like 'J.').
+
+    Output length always equals input length.
     """
     out = list(words)
     n = len(words)
     i = 0
-    while i <= n - 3:
-        if (
-            _strip_punct(out[i]).lower() == "my"
-            and _strip_punct(out[i + 1]).lower() == "name"
-            and _strip_punct(out[i + 2]).lower() == "is"
-        ):
-            j = i + 3
-            replaced = 0
-            while j < n and replaced < 4:
-                core = _strip_punct(out[j])
-                if _NAME_RE.fullmatch(core):
-                    out[j] = "[withheld]"
-                    replaced += 1
-                    j += 1
-                else:
+    while i < n:
+        # Try each trigger at position i.
+        trigger_len = 0
+        for trig in _TRIGGERS:
+            tlen = len(trig)
+            if i + tlen > n:
+                continue
+            match = True
+            for k, tok in enumerate(trig):
+                if _core(out[i + k]).lower() != tok:
+                    match = False
                     break
-            i = j
-        else:
+            if match:
+                trigger_len = tlen
+                break
+        if trigger_len == 0:
             i += 1
+            continue
+        # Scan name words after the trigger.
+        j = i + trigger_len
+        replaced = 0
+        while j < n and replaced < 4:
+            raw = out[j]
+            c = _core(raw)
+            # Stop at the word "I" (bare subject, not a name).
+            if c == "I":
+                break
+            # Stop if this word is itself a trigger token (e.g. "I'm").
+            c_lo = c.lower()
+            is_trigger_token = any(
+                len(trig) == 1 and c_lo == trig[0] for trig in _TRIGGERS
+            )
+            if is_trigger_token:
+                break
+            if not _is_name_core(c):
+                break
+            out[j] = "[withheld]"
+            replaced += 1
+            ends = _ends_sentence(raw)
+            j += 1
+            if ends:
+                break
+        i = j if replaced > 0 else i + 1
     return out
 
 

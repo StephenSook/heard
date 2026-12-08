@@ -117,6 +117,93 @@ def test_withhold_names_max_four():
     assert result == ["my", "name", "is", "[withheld]", "[withheld]", "[withheld]", "[withheld]", "Eve"]
 
 
+# B14b -- new name-shape tests
+
+def test_withhold_apostrophe_name():
+    """'my name is Jane O'Roe and' withholds both name words."""
+    words = ["my", "name", "is", "Jane", "O'Roe", "and"]
+    result = withhold_names(words)
+    assert result == ["my", "name", "is", "[withheld]", "[withheld]", "and"]
+
+
+def test_withhold_hyphenated_name():
+    """'my name is Ann-Marie Doe,' withholds both name words."""
+    words = ["my", "name", "is", "Ann-Marie", "Doe,", "here"]
+    result = withhold_names(words)
+    assert result == ["my", "name", "is", "[withheld]", "[withheld]", "here"]
+
+
+def test_withhold_mc_name():
+    """'my name is Sam McRoe.' withholds both name words."""
+    words = ["my", "name", "is", "Sam", "McRoe."]
+    result = withhold_names(words)
+    assert result == ["my", "name", "is", "[withheld]", "[withheld]"]
+
+
+def test_withhold_initial_does_not_stop():
+    """'my name is J. Roe and' withholds both J. and Roe (initial does not stop)."""
+    words = ["my", "name", "is", "J.", "Roe", "and"]
+    result = withhold_names(words)
+    assert result == ["my", "name", "is", "[withheld]", "[withheld]", "and"]
+
+
+def test_withhold_im_trigger():
+    """'I'm Jane Roe from' withholds Jane and Roe (trigger word itself stays)."""
+    words = ["I'm", "Jane", "Roe", "from", "Ohio"]
+    result = withhold_names(words)
+    assert result == ["I'm", "[withheld]", "[withheld]", "from", "Ohio"]
+    assert len(result) == 5
+
+
+def test_withhold_i_am_trigger():
+    """'I am Jane.' withholds Jane."""
+    words = ["I", "am", "Jane."]
+    result = withhold_names(words)
+    assert result == ["I", "am", "[withheld]"]
+
+
+def test_withhold_this_is_trigger():
+    """'This is Jane Roe,' withholds Jane and Roe."""
+    words = ["This", "is", "Jane", "Roe,", "speaking"]
+    result = withhold_names(words)
+    assert result == ["This", "is", "[withheld]", "[withheld]", "speaking"]
+
+
+def test_withhold_curly_apostrophe_im():
+    """Curly-apostrophe I\u2019m Jane withholds Jane."""
+    words = ["I\u2019m", "Jane", "here"]
+    result = withhold_names(words)
+    assert result == ["I\u2019m", "[withheld]", "here"]
+
+
+def test_withhold_im_from_ohio_unchanged():
+    """'I'm from Ohio' -- 'from' is not a name, nothing withheld after trigger."""
+    words = ["I'm", "from", "Ohio"]
+    result = withhold_names(words)
+    assert result == ["I'm", "from", "Ohio"]
+
+
+def test_withhold_im_number_unchanged():
+    """'I'm 38 years' -- '38' is not a name, nothing withheld."""
+    words = ["I'm", "38", "years"]
+    result = withhold_names(words)
+    assert result == ["I'm", "38", "years"]
+
+
+def test_withhold_im_i_unchanged():
+    """'I'm I'm tired' -- the second I'm is a trigger token, not a name."""
+    words = ["I'm", "I'm", "tired"]
+    result = withhold_names(words)
+    assert result == ["I'm", "I'm", "tired"]
+
+
+def test_withhold_sentence_stops_after_name():
+    """'my name is Jane. I have' withholds only Jane (sentence end stops scan)."""
+    words = ["my", "name", "is", "Jane.", "I", "have"]
+    result = withhold_names(words)
+    assert result == ["my", "name", "is", "[withheld]", "I", "have"]
+
+
 # ---------------------------------------------------------------------------
 # chunks_for_record -- item 2 tests
 # ---------------------------------------------------------------------------
