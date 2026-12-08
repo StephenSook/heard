@@ -48,5 +48,12 @@
     "receipt_slugs": [
       "06-step1-prepublish"
     ]
+  },
+  "B07": {
+    "plan_step": "Step 1 (evidence)",
+    "prompt_file": "07-evidence-status.md",
+    "receipt_slugs": [
+      "07-evidence-status"
+    ]
   }
 }

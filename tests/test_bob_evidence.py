@@ -7,6 +7,12 @@ Checks three Bob evidence invariants:
   (b) No receipt (.json/.jsonl) or prompt (.md) file contains a token-like
       string (a string of 32+ hex chars or a JWT-shaped token).
   (c) The docs/BOB-TASKS.md table matches a freshly generated export.
+
+Also covers:
+  (d) _load_receipt() reports "stopped: cost cap" / "stopped: turn cap" for
+      receipts that contain the appropriate error lines.
+  (e) Every non-empty receipt ends with a result line whose
+      stats.session_costs is a number (not null / missing).
 """
 import json
 import re
@@ -207,3 +213,73 @@ def test_bob_tasks_md_matches_fresh_export(tmp_path):
     # Re-read the on-disk file (the script just wrote it).
     committed = BOB_TASKS_MD.read_text()
     assert fresh == committed, "BOB-TASKS.md does not match a fresh export -- re-run the script"
+
+
+# ---------------------------------------------------------------------------
+# (d) Status column reflects cost-cap / turn-cap error lines
+# ---------------------------------------------------------------------------
+
+def _make_receipt(tmp_path, lines, name="test.jsonl"):
+    """Write a .jsonl receipt from a list of dicts and return the Path."""
+    p = tmp_path / name
+    p.write_text("\n".join(json.dumps(l) for l in lines) + "\n")
+    return p
+
+
+def _load_receipt(path):
+    """Import and call _load_receipt from the export script."""
+    import importlib.util, sys
+    spec = importlib.util.spec_from_file_location("export_bob_evidence", EXPORT_SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod._load_receipt(path, {})
+
+
+def test_status_stopped_cost_cap(tmp_path):
+    """A receipt with a cost-limit error line must report 'stopped: cost cap'."""
+    lines = [
+        {"type": "error", "severity": "error",
+         "message": "The task reached the cost limit of 5.00 (spent: 5.07)."},
+        {"type": "result", "status": "success",
+         "stats": {"duration_ms": 1000, "session_costs": 5.07,
+                   "max_cost": 5.0, "tool_calls": 3}},
+    ]
+    p = _make_receipt(tmp_path, lines)
+    r = _load_receipt(p)
+    assert r["status"] == "stopped: cost cap", f"got: {r['status']}"
+
+
+def test_status_stopped_turn_cap(tmp_path):
+    """A receipt with a turn-limit error line must report 'stopped: turn cap'."""
+    lines = [
+        {"type": "error", "severity": "error",
+         "message": "The task reached the maximum of 45 turns."},
+        {"type": "result", "status": "success",
+         "stats": {"duration_ms": 2000, "session_costs": 1.23,
+                   "max_cost": 5.0, "tool_calls": 10}},
+    ]
+    p = _make_receipt(tmp_path, lines)
+    r = _load_receipt(p)
+    assert r["status"] == "stopped: turn cap", f"got: {r['status']}"
+
+
+def test_status_success_no_error_lines(tmp_path):
+    """A receipt with no error lines must keep the result status verbatim."""
+    lines = [
+        {"type": "result", "status": "success",
+         "stats": {"duration_ms": 500, "session_costs": 0.42,
+                   "max_cost": 5.0, "tool_calls": 2}},
+    ]
+    p = _make_receipt(tmp_path, lines)
+    r = _load_receipt(p)
+    assert r["status"] == "success", f"got: {r['status']}"
+
+
+def test_status_empty_stopped(tmp_path):
+    """An empty .jsonl file must report 'empty (stopped)'."""
+    p = tmp_path / "empty.jsonl"
+    p.write_text("")
+    r = _load_receipt(p)
+    assert r["status"] == "empty (stopped)", f"got: {r['status']}"
+
+

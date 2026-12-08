@@ -91,9 +91,9 @@ def _load_receipt(path: Path, slug_to_task: dict[str, str]) -> dict:
             result["status"] = "empty (stopped)"
             return result
         # Count turns and tool calls from stream
-        turn_count = 0
         tool_call_count = 0
         last_result = None
+        stopped_reason = None
         for line in lines:
             line = line.strip()
             if not line:
@@ -107,10 +107,16 @@ def _load_receipt(path: Path, slug_to_task: dict[str, str]) -> dict:
                 tool_call_count += 1
             if t == "result":
                 last_result = obj
+            if t == "error" and obj.get("severity") == "error":
+                msg = obj.get("message", "")
+                if "cost limit" in msg or "cost cap" in msg:
+                    stopped_reason = "stopped: cost cap"
+                elif "maximum" in msg and "turn" in msg.lower():
+                    stopped_reason = "stopped: turn cap"
         # Count assistant turns as number of distinct assistant message sequences
         messages = [
             json.loads(l)
-            for l in lines
+            for l in path.read_text().splitlines()
             if l.strip() and "role" in l
         ]
         assistant_messages = [m for m in messages if m.get("role") == "assistant"]
@@ -123,12 +129,15 @@ def _load_receipt(path: Path, slug_to_task: dict[str, str]) -> dict:
 
         if last_result:
             stats = last_result.get("stats", {})
-            result["status"] = last_result.get("status", "unknown")
+            status = stopped_reason if stopped_reason else last_result.get("status", "unknown")
+            result["status"] = status
             result["duration_ms"] = stats.get("duration_ms")
             result["session_costs"] = stats.get("session_costs")
             result["max_cost"] = stats.get("max_cost")
             result["tool_calls"] = tool_call_count
             result["turns"] = turn_count
+        elif stopped_reason:
+            result["status"] = stopped_reason
         else:
             result["status"] = "empty (stopped)"
 
