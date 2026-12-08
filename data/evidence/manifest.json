@@ -1,0 +1,16 @@
+{
+  "scorer_sha256": "957c588057d0d90d5b46f7616d89b3eaa15e7d26badfcdeb137b709a5fe09a1a",
+  "splits": {
+    "dev": {
+      "labels": {
+        "path": "dev-labels.tsv",
+        "sha256": "a944d5845c56c3deb7a3e5b86060d2814e26a8450b02e6d84fa799c02ceef1fe"
+      },
+      "report": {
+        "path": "dev.json",
+        "sha256": "82833796d4f4b3a4fd703b3168dfe754cc8ff7c43a388af36081965e3ea37959"
+      }
+    }
+  },
+  "verify_sha256": "3012d21a43ea54a74dfd8d87bd7db244a0b6b3415dfcfdaf97246da0e1d2a8b1"
+}
