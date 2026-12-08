@@ -439,5 +439,13 @@
     "receipt_slugs": [
       "24c-live-probe-shape"
     ]
+  },
+  "B25": {
+    "plan_step": "Step 6 (deploy hardening)",
+    "prompt_file": "25-safety-before-quota.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "25-safety-before-quota"
+    ]
   }
 }
