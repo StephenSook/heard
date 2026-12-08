@@ -400,6 +400,14 @@
       "22-rate-limit"
     ]
   },
+  "B22b": {
+    "plan_step": "Step 6 (deploy hardening)",
+    "prompt_file": "22b-rate-limit-keys.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "22b-rate-limit-keys"
+    ]
+  },
   "B23": {
     "plan_step": "Step 9 (evidence page)",
     "prompt_file": "23-evidence-polish.md",
