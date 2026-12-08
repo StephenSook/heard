@@ -8,6 +8,7 @@ import { formatTimecode } from "../lib/timecode.mjs";
 import { meetingIdOf, yearOf } from "../lib/meeting.mjs";
 import { CHANNEL_FRAMES } from "../lib/channel.mjs";
 import { scrollTopFor } from "../lib/wordwindow.mjs";
+import { hrefForLine } from "../lib/cardlinks.mjs";
 import Loader from "./Loader";
 import Deck from "./Deck";
 
@@ -362,6 +363,15 @@ export default function Home() {
     };
   }, [playerRef, result]);
 
+  // Toggle html.safety class when a card is shown/hidden
+  useEffect(() => {
+    const isCard = result?.status === "card";
+    document.documentElement.classList.toggle("safety", isCard);
+    return () => {
+      document.documentElement.classList.remove("safety");
+    };
+  }, [result]);
+
   // Destroy old player before new result
   const destroyPlayer = useCallback(() => {
     if (intervalRef.current) {
@@ -477,33 +487,40 @@ export default function Home() {
 
     if (result.status === "silent") {
       return (
-        <div>
+        <>
           {result.notice && <NoticeView notice={result.notice} />}
-          <p>{result.message}</p>
-        </div>
+          <div className="static">
+            <div className="static-message">
+              <span>{result.message}</span>
+            </div>
+          </div>
+        </>
       );
     }
 
     if (result.status === "resting") {
       return (
-        <div>
+        <>
           {result.notice && <NoticeView notice={result.notice} />}
-          <p>{result.message}</p>
-          <button
-            type="button"
-            onClick={() => {
-              if (lastRequestRef.current) sendRequest(lastRequestRef.current);
-            }}
-          >
-            Try again
-          </button>
-        </div>
+          <div className="static">
+            <div className="static-message">
+              <span>{result.message}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (lastRequestRef.current) sendRequest(lastRequestRef.current);
+                }}
+              >
+                Try again
+              </button>
+            </div>
+          </div>
+        </>
       );
     }
 
     if (result.status === "card") {
       const { card } = result;
-      const cardNotice: Notice = { lines: card.lines, links: card.links };
       let btnText: string;
       let notNow: boolean;
       if (card.label === "UNAVAILABLE") {
@@ -517,15 +534,22 @@ export default function Home() {
         notNow = true;
       }
       return (
-        <div>
-          <NoticeView notice={cardNotice} />
+        <div className="safety-card">
+          {card.lines.map((line, i) => {
+            const href = hrefForLine(line, card.links);
+            return href ? (
+              <a key={i} href={href}>{line}</a>
+            ) : (
+              <p key={i}>{line}</p>
+            );
+          })}
           <button
             type="button"
             onClick={() => {
               if (lastRequestRef.current) {
                 sendRequest(
                   { ...lastRequestRef.current, not_now: notNow },
-                  notNow ? cardNotice : null
+                  notNow ? { lines: card.lines, links: card.links } : null
                 );
               }
             }}
