@@ -254,6 +254,13 @@ form label {
   border: 0;
 }
 
+/* Tap-to-play button: shown below the player when autoplay is blocked.
+   Sits as a flex sibling of .player, never on top of it. */
+.tap-to-play {
+  display: block;
+  margin: 0.5rem auto 0;
+}
+
 /* Fallback shown when the YouTube iframe fails to load.
    Same size as .player so layout does not shift.
    HARD RULE: .player-fallback is never an ancestor of .player. No filter,

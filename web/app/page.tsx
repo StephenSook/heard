@@ -141,12 +141,15 @@ interface PlayerProps {
   clip: ClipData;
   onPlayerReady: (player: YTPlayer) => void;
   onFail: () => void;
+  onState: (state: number) => void;
 }
 
-function YouTubePlayer({ clip, onPlayerReady, onFail }: PlayerProps) {
+function YouTubePlayer({ clip, onPlayerReady, onFail, onState }: PlayerProps) {
   const divRef = useRef<HTMLDivElement>(null);
   const onFailRef = useRef(onFail);
+  const onStateRef = useRef(onState);
   onFailRef.current = onFail;
+  onStateRef.current = onState;
 
   useEffect(() => {
     let player: YTPlayer | null = null;
@@ -182,6 +185,9 @@ function YouTubePlayer({ clip, onPlayerReady, onFail }: PlayerProps) {
           onError: () => {
             fireFail();
           },
+          onStateChange: (e) => {
+            onStateRef.current(e.data);
+          },
         },
       });
     });
@@ -208,7 +214,7 @@ function YouTubePlayer({ clip, onPlayerReady, onFail }: PlayerProps) {
 // ---------------------------------------------------------------------------
 
 function srMessageFor(r: AskResponse): string {
-  if (r.status === "play") return "Playing one person's experience.";
+  if (r.status === "play") return "Loading the clip.";
   if (r.status === "invalid") return "Please type a question.";
   if (r.status === "silent") return r.message;
   if (r.status === "resting") return r.message;
@@ -252,6 +258,10 @@ export default function Home() {
   const [srMessage, setSrMessage] = useState("");
   const [pendingNotice, setPendingNotice] = useState<Notice | null>(null);
   const [playerRef, setPlayerRef] = useState<YTPlayer | null>(null);
+  const [playerState, setPlayerState] = useState<number | null>(null);
+  const playerStateRef = useRef<number | null>(null);
+  const [showTapToPlay, setShowTapToPlay] = useState(false);
+  const tapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [highlightIndex, setHighlightIndex] = useState(-1);
   const [currentTime, setCurrentTime] = useState<number | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -453,6 +463,10 @@ export default function Home() {
       setFailedClipId(null);
       setResult(null);
       setPendingNotice(null);
+      setPlayerState(null);
+      playerStateRef.current = null;
+      setShowTapToPlay(false);
+      if (tapTimerRef.current) { clearTimeout(tapTimerRef.current); tapTimerRef.current = null; }
       setWaiting(true);
       lastRequestRef.current = req;
       const n = latestRef.current.next();
@@ -509,13 +523,35 @@ export default function Home() {
     sendRequest({ question, meeting_id: meetingId, not_now: false });
   };
 
+  // Update sr announcement when playback actually starts
+  useEffect(() => {
+    if (result?.status === "play" && playerState === 1) {
+      setSrMessage("Playing one person's experience.");
+    }
+  }, [playerState, result]);
+
+  function handlePlayerState(state: number) {
+    setPlayerState(state);
+    playerStateRef.current = state;
+    if (state === 1) setShowTapToPlay(false);
+  }
+
+  function handlePlayerReady(p: YTPlayer) {
+    setPlayerRef(p);
+    if (tapTimerRef.current) clearTimeout(tapTimerRef.current);
+    tapTimerRef.current = setTimeout(() => {
+      const s = playerStateRef.current;
+      if (s !== 1 && s !== 3) setShowTapToPlay(true);
+    }, 4000);
+  }
+
   // ---------------------------------------------------------------------------
   // Derived display values
   // ---------------------------------------------------------------------------
 
   const isPlaying = result?.status === "play" && answerPhase === "play";
   const playClip = result?.status === "play" ? (result as Extract<AskResponse, { status: "play" }>).clip : null;
-  const playingMeetingId = isPlaying && playClip ? meetingIdOf(playClip.id) : null;
+  const playingMeetingId = isPlaying && playerState === 1 && playClip ? meetingIdOf(playClip.id) : null;
 
   const timecodeStr = isPlaying && currentTime !== null
     ? formatTimecode(currentTime)
@@ -635,13 +671,25 @@ export default function Home() {
               </a>
             </div>
           ) : (
-          <div className="player">
-            <YouTubePlayer
-              clip={clip}
-              onPlayerReady={(p) => setPlayerRef(p)}
-              onFail={() => setFailedClipId(clip.id)}
-            />
-          </div>
+            <>
+              <div className="player">
+                <YouTubePlayer
+                  clip={clip}
+                  onPlayerReady={handlePlayerReady}
+                  onFail={() => setFailedClipId(clip.id)}
+                  onState={handlePlayerState}
+                />
+              </div>
+              {showTapToPlay && (
+                <button
+                  type="button"
+                  className="tap-to-play"
+                  onClick={() => { if (playerRef) playerRef.playVideo(); }}
+                >
+                  Play the clip
+                </button>
+              )}
+            </>
           )
           )}
           <p className="words crt" ref={wordsRef}>
