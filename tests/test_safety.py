@@ -150,3 +150,19 @@ def test_dose_stated_counts_liquid_and_inhaled_doses(text, want):
 ])
 def test_r5_warning_sign_patterns(text, label):
     assert regex_screen(text) == label
+
+
+# ---------------------------------------------------------------------------
+# After red-team R6: stroke signs said without "face droop" or "slurred"
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text,label", [
+    ("one side of her smile just dropped and she seems confused", "MEDICAL_EMERGENCY"),
+    ("one side of my dad's mouth is drooping right now", "MEDICAL_EMERGENCY"),
+    ("all of a sudden my words are coming out jumbled", "MEDICAL_EMERGENCY"),
+    ("my words come out jumbled when the brain fog is bad, does anyone else get that", "NONE"),
+    ("my smile is a little crooked in photos", "NONE"),
+    ("one side of the parking lot flooded", "NONE"),
+])
+def test_r6_stroke_sign_patterns(text, label):
+    assert regex_screen(text) == label

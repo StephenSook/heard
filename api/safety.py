@@ -44,6 +44,8 @@ MEDICAL_PATTERNS = [
     r"\b(gasping|struggling|fighting) for (air|breath)\b",
     r"\bcan'?t (finish|get|say|complete) (a|one) (whole |full )?sentence\b(?=[^.?!]{0,60}\b(breath|breathe|air|winded|sitting|sittin|out loud)\b)",
     r"(\b(sudden(ly)?|all of a sudden|out of nowhere|one minute|just now|right now)\b.{0,80}\b(vision|blind|can'?t see|cannot see|black|dark|curtain|shade)\b.{0,40}\b(eye|eyes|vision|see)\b)|\b(curtain|shade|shadow) (came|coming|come|fell|falling) (down )?over (my|his|her|one) eye\b",
+    r"\bone side of (my|his|her|their|the|your)( \w+'s)? (face|mouth|smile|lips?)\b.{0,30}\b(dropp|droop|sag|slump|fell|falling|went (numb|slack|flat)|won'?t move)",
+    r"\b(sudden(ly)?|all of a sudden|out of nowhere|just now|right now|minutes ago|an hour ago)\b.{0,80}\b(scrambled|jumbled|garbled)\b",
 ]
 
 DOSE_PATTERNS = [
