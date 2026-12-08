@@ -284,37 +284,58 @@ WITHHELD = "[withheld]"
 MIN_CHUNK_WORDS = 12
 
 
-def _after_introduction(withheld: list, a: int, b: int) -> int | None:
-    """Return where a clip over [a, b) may start without playing a name.
-
-    When the range holds a "[withheld]" word, the clip starts after the last
-    one, then skips up to 2 more capitalized words that are not "I"
-    (withhold_names stops after 4 name words). Returns a itself when there is
-    no withheld word, and None when the range has a name but nothing after it.
-    """
-    last = max((i for i in range(a, b) if withheld[i] == WITHHELD), default=None)
-    if last is None:
-        return a
-    start = last + 1
-    for _ in range(2):
-        if start < b and withheld[start][:1].isupper() and withheld[start] != "I":
-            start += 1
-    return start if start < b else None
+# Lowercase particles inside a name ("Ana de la Cruz"); they count only when a
+# capitalized name word follows them.
+_NAME_PARTICLES = frozenset({
+    "de", "da", "del", "della", "di", "du", "la", "le", "van", "von", "der",
+    "den", "ter", "bin", "ibn", "al", "el", "dos", "das",
+})
 
 
 def _name_mask(withheld: list) -> list:
-    """Mark each "[withheld]" word and the up to 2 capitalized words (not "I")
-    that follow each run of them, over the whole record."""
+    """Mark the name words of the whole record.
+
+    Marks each "[withheld]" word, then after each run of them the next words
+    that are capitalized (not "I", at most 2) or lowercase name particles
+    followed by a capitalized word (withhold_names stops after 4 name words and
+    at the first lowercase word, so "de la Cruz" can follow a withheld name).
+    """
     n = len(withheld)
     mask = [w == WITHHELD for w in withheld]
     for i in range(n):
-        if withheld[i] == WITHHELD and (i + 1 == n or withheld[i + 1] != WITHHELD):
-            k = i + 1
-            for _ in range(2):
-                if k < n and withheld[k][:1].isupper() and withheld[k] != "I":
-                    mask[k] = True
-                    k += 1
+        if withheld[i] != WITHHELD or (i + 1 < n and withheld[i + 1] == WITHHELD):
+            continue
+        seq: list = []
+        caps = 0
+        k = i + 1
+        while k < n and len(seq) < 5:
+            w = withheld[k]
+            if w[:1].isupper() and w != "I":
+                if caps == 2:
+                    break
+                caps += 1
+            elif _core(w).lower() not in _NAME_PARTICLES:
+                break
+            seq.append(k)
+            k += 1
+        while seq and not withheld[seq[-1]][:1].isupper():
+            seq.pop()
+        for k in seq:
+            mask[k] = True
     return mask
+
+
+def _after_introduction(mask: list, a: int, b: int) -> int | None:
+    """Return where a clip over [a, b) may start without playing a name.
+
+    The clip starts after the last name word in the range (see _name_mask),
+    which also skips name words carried over from the previous chunk. Returns
+    a itself when the range has no name word, and None when nothing follows it.
+    """
+    last = max((i for i in range(a, b) if mask[i]), default=None)
+    if last is None:
+        return a
+    return last + 1 if last + 1 < b else None
 
 
 def chunks_for_record(record: dict, words: list, positions: list | None = None) -> list:
@@ -329,15 +350,18 @@ def chunks_for_record(record: dict, words: list, positions: list | None = None) 
                 cites the lines of its own first and last word; without it,
                 the record's start and end lines.
 
-    A chunk that holds a withheld name starts after it, with no 0.7 s lead
-    (the lead would replay the end of the name), and is dropped when fewer
-    than 12 words remain. Name words carried over from the previous chunk are
-    skipped the same way. A clip's start never reaches back into a name before
-    it, and its end never reaches a name after it: the end stops at the next
-    name's first word time, or at the last timed word before it when that time
-    is unknown, and the chunk is dropped when there is no such word. The chunk
-    id always uses the record's start line and the chunk's original first word
-    index.
+    A clip plays only its own words. It starts at the time of its first timed
+    word (no lead: the audio before it is the previous sentence or, at a turn
+    start, the previous speaker) and ends 0.5 s after its last timed word, but
+    never after the next word starts (estimated by position when that word has
+    no time) or after the record ends.
+
+    A chunk that holds a name (see _name_mask) starts after it and is dropped
+    when fewer than 12 words remain. A clip's end never reaches the next name:
+    it stops at that name's first word time, or at the last timed word before
+    it when that time is unknown, and the chunk is dropped when there is no
+    such word. The chunk id always uses the record's start line and the
+    chunk's original first word index.
 
     Returns:
         List of chunk dicts (may be empty).
@@ -372,22 +396,29 @@ def chunks_for_record(record: dict, words: list, positions: list | None = None) 
 
     result = []
     for a0, b in ranges:
-        a = _after_introduction(withheld, a0, b)
-        while a is not None and a < b and mask[a]:
-            a += 1
-        if a is None or a == b or (a != a0 and b - a < MIN_CHUNK_WORDS):
+        a = _after_introduction(mask, a0, b)
+        if a is None or (a != a0 and b - a < MIN_CHUNK_WORDS):
             continue
         wt_slice = all_times[a:b]
         times = [t for t in wt_slice if t is not None]
         if not times or len(times) < 0.6 * (b - a):
             continue
-        lead = 0.7 if a == a0 else 0.0
-        start_sec = max(record["start_second"], times[0] - lead)
+        start_sec = max(record["start_second"], times[0])
         prev = max((i for i in range(a) if mask[i]), default=None)
         if prev is not None:
             # First known time after the name; times[0] (at or after a) exists.
             start_sec = max(start_sec, next(t for t in all_times[prev + 1:] if t is not None))
         end_sec = min(record["end_second"], times[-1] + 0.5)
+        if b < n:
+            # Stop where the next word starts, so no unchecked speech plays.
+            if all_times[b] is not None:
+                end_sec = min(end_sec, all_times[b])
+            else:
+                j = next((k for k in range(b + 1, n) if all_times[k] is not None), None)
+                if j is not None:
+                    i_last = a + max(k for k, t in enumerate(wt_slice) if t is not None)
+                    est = times[-1] + (all_times[j] - times[-1]) * (b - i_last) / (j - i_last)
+                    end_sec = min(end_sec, est)
         nxt = next((j for j in range(b, n) if mask[j]), None)
         if nxt is not None:
             if all_times[nxt] is not None:

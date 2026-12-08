@@ -323,12 +323,14 @@ def test_chunks_for_record_two_chunks():
 
     c0 = chunks[0]
     assert c0["id"] == "mtg1-3-10-0"
-    assert c0["start_second"] == round(max(5.0, times[0] - 0.7), 2)
-    assert c0["end_second"] == round(min(200.0, times[59] + 0.5), 2)
+    # No lead: audio starts at the first word. The end pad stops where the
+    # next word starts (times[59] + 0.5 == times[60] here).
+    assert c0["start_second"] == times[0]
+    assert c0["end_second"] == round(min(200.0, times[59] + 0.5, times[60]), 2)
 
     c1 = chunks[1]
     assert c1["id"] == "mtg1-3-10-60"
-    assert c1["start_second"] == round(max(5.0, times[60] - 0.7), 2)
+    assert c1["start_second"] == times[60]
     assert c1["end_second"] == round(min(200.0, times[89] + 0.5), 2)
 
 
@@ -467,12 +469,14 @@ def test_clip_too_short_after_name_is_dropped():
     assert chunks_for_record(record, words) == []
 
 
-def test_clip_without_withheld_name_keeps_its_lead():
+def test_clip_starts_at_its_first_word_even_at_a_turn_start():
+    # The record starts 0.7 s before its first word (align.clip_bounds), which
+    # is the previous speaker's audio; the clip must not play it.
     words = _sentences([30, 30, 30])
     times = [round(10.0 + i * 0.5, 2) for i in range(90)]
-    record = _make_record(90, times)
+    record = _make_record(90, times, start_second=9.3)
     c0 = chunks_for_record(record, words)[0]
-    assert c0["start_second"] == round(max(5.0, times[0] - 0.7), 2)
+    assert c0["start_second"] == times[0]
     assert c0["words"][0] == "w0"
 
 
@@ -517,9 +521,10 @@ def _name_after_first_chunk():
 def test_clip_pad_stops_where_the_next_name_starts():
     words, times = _name_after_first_chunk()
     chunks = chunks_for_record(_make_record(90, times, start_second=0.0, end_second=500.0), words)
-    # The 0.5 s pad after word 59 would reach "Ann" (word 62).
+    # The 0.5 s pad after word 59 would reach "Ann" (word 62); the clip ends
+    # where the next word (60) starts.
     assert chunks[0]["id"] == "mtg1-3-10-0"
-    assert chunks[0]["end_second"] == times[62]
+    assert chunks[0]["end_second"] == times[60]
 
 
 def test_clip_pad_stops_at_last_timed_word_when_name_time_is_unknown():
@@ -527,7 +532,7 @@ def test_clip_pad_stops_at_last_timed_word_when_name_time_is_unknown():
     times[62] = None
     chunks = chunks_for_record(_make_record(90, times, start_second=0.0, end_second=500.0), words)
     assert chunks[0]["id"] == "mtg1-3-10-0"
-    assert chunks[0]["end_second"] == times[61]
+    assert chunks[0]["end_second"] == times[60]
 
 
 def test_clip_dropped_when_next_name_cannot_be_bounded():
@@ -535,3 +540,42 @@ def test_clip_dropped_when_next_name_cannot_be_bounded():
     times[60] = times[61] = times[62] = None
     chunks = chunks_for_record(_make_record(90, times, start_second=0.0, end_second=500.0), words)
     assert [c["id"] for c in chunks] == ["mtg1-3-10-60"]
+
+
+# ---------------------------------------------------------------------------
+# S7: clip audio never plays words outside the clip; name particles
+# ---------------------------------------------------------------------------
+
+def test_clip_pad_stops_where_the_next_word_starts():
+    first = [f"p{i}" for i in range(59)] + ["stop."]
+    second = ["I", "had", "overdosed"] + [f"q{i}" for i in range(26)] + ["end."]
+    words, times = _two_chunk_record(first, second, 0.1)
+    c0 = chunks_for_record(_make_record(90, times, start_second=0.0, end_second=500.0), words)[0]
+    assert c0["id"] == "mtg1-3-10-0"
+    assert c0["end_second"] == times[60]
+
+
+def test_clip_pad_uses_an_estimate_when_the_next_word_has_no_time():
+    first = [f"p{i}" for i in range(59)] + ["stop."]
+    second = [f"q{i}" for i in range(29)] + ["end."]
+    words, times = _two_chunk_record(first, second, 0.1)
+    times[60] = None
+    c0 = chunks_for_record(_make_record(90, times, start_second=0.0, end_second=500.0), words)[0]
+    assert c0["end_second"] == round((times[59] + times[61]) / 2, 2)
+
+
+def test_clip_skips_a_name_with_lowercase_particles():
+    head = "My name is Ana de la Cruz and I have had sickle cell pain for years".split()
+    words, times, record = _intro_record(head, 30)
+    c0 = chunks_for_record(record, words)[0]
+    assert c0["words"][0] == "and"
+    assert "Cruz" not in c0["words"]
+    assert "de" not in c0["words"][:3]
+    assert c0["start_second"] == times[head.index("and")]
+
+
+def test_trailing_particle_without_a_name_is_kept():
+    head = "my name is Ann de and I have had sickle cell pain for many years now".split()
+    words, times, record = _intro_record(head, 30)
+    c0 = chunks_for_record(record, words)[0]
+    assert c0["words"][0] == "de"
