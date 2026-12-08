@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { activeWordIndex, mergeNotice } from "../lib/highlight.mjs";
+import { quoteIsFull } from "../lib/quote.mjs";
 import { STORAGE_KEY, reduceEffectsFrom } from "../lib/effects.mjs";
 import { makeLatest } from "../lib/latest.mjs";
 import { formatTimecode } from "../lib/timecode.mjs";
@@ -738,7 +739,7 @@ export default function Home() {
             </>
           )
           )}
-          <p className="words crt" ref={wordsRef}>
+          <p className={quoteIsFull({ failed: failedClipId === clip.id, tapToPlay: showTapToPlay, playerState }) ? "words words-full crt" : "words crt"} ref={wordsRef}>
             {clip.words.map((word, i) => {
               const isActive = i === highlightIndex;
               return isActive ? (

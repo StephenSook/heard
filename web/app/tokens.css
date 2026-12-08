@@ -294,6 +294,11 @@ form label {
   overflow: hidden;
 }
 
+.words.words-full {
+  max-height: none;
+  overflow: visible;
+}
+
 /* Channel-change animation */
 @keyframes channel-frames {
   0%   { background-color: #111111; }
