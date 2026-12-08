@@ -55,4 +55,17 @@ final class SafetyTests: XCTestCase {
     func testNoneReturnsNilCard() throws {
         XCTAssertNil(screen.card(for: "NONE"))
     }
+
+    func testLineSeparatorNormalisedToMedicalEmergency() throws {
+        // U+2028 (line separator) must be treated as a space so the same
+        // pattern that fires on "Just now my speech got jumbled" also fires
+        // when the two halves are separated by U+2028.
+        let withSpace = "Just now my speech got jumbled"
+        let withLS    = "Just now\u{2028}my speech got jumbled"
+        let expected  = screen.label(for: withSpace)
+        XCTAssertEqual(expected, "MEDICAL_EMERGENCY",
+            "baseline with space must be MEDICAL_EMERGENCY")
+        XCTAssertEqual(screen.label(for: withLS), expected,
+            "U+2028 must normalise to space and produce same label")
+    }
 }

@@ -77,6 +77,13 @@ public final class SafetyScreen: @unchecked Sendable {
 
     private func normalise(_ text: String) -> String {
         var result = rules.normalise.lowercase ? text.lowercased() : text
+        // Replace Unicode line/paragraph separators and bare CR -- ICU treats
+        // these as line breaks (ending a "." or "\s" match) but Python does not,
+        // so pasted text that contains them must be normalised to a plain space
+        // before the regex patterns run.
+        for ch: Character in ["\u{2028}", "\u{2029}", "\u{0085}", "\r"] {
+            result = result.replacingOccurrences(of: String(ch), with: " ")
+        }
         for pair in rules.normalise.replace {
             guard pair.count == 2 else { continue }
             result = result.replacingOccurrences(of: pair[0], with: pair[1])
