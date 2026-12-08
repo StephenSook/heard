@@ -431,5 +431,13 @@
     "receipt_slugs": [
       "24-live-probe"
     ]
+  },
+  "B24c": {
+    "plan_step": "Step 6 (live checks)",
+    "prompt_file": "24c-live-probe-shape.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "24c-live-probe-shape"
+    ]
   }
 }
