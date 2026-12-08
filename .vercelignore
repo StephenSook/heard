@@ -1,0 +1,27 @@
+# The Vercel CLI uploads every file not listed here (it never reads .gitignore).
+# models/ and data/index/ must upload: the API function serves from them.
+# Everything below is build input, evidence or tests, and never ships.
+
+# Transcript text and timing (court-reporter text never leaves this machine)
+data/raw/
+data/turns/
+data/timing/
+data/offsets/
+
+# Evals (the sealed test split stays local), tests and build evidence
+evals/
+tests/
+bob_sessions/
+.bob/
+docs/
+plans/
+scripts/
+hooks/
+.github/
+.pytest_cache/
+
+# Secrets and local notes
+.env
+.env.*
+*.log
+TODO.md
