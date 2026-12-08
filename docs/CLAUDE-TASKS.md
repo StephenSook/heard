@@ -18,6 +18,7 @@ stay with Bob.
 | B16 | 16-granite.md | Bob key rejected at 07:10 EST, 2026-12-08 | 1fdec3d, e271cbe, e4e486d |
 | B17 | 17-ask.md | Bob key rejected at 07:14 EST, 2026-12-08 | c90b6b9, eee6546 |
 | S5 | none (red-team R5 follow-up, no Bob prompt) | Bob key rejected at 07:14 EST, 2026-12-08 | e539e8d |
+| B17b | 17b-app.md | Bob key rejected at 07:21 EST, 2026-12-08 | (filled after the task) |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a
