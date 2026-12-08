@@ -12,8 +12,9 @@ and missed answers, plus an exact McNemar test against the keyword baseline.
 - `labels/dev.tsv`: spans from two blind labelers from different model families
   (a Claude labeler and Codex). Each row is a transcript page and line span where a
   patient answers the question, or NONE. No transcript text.
-- `labels/test-raw.tsv`: the same two readers' labels for the 152 test questions, as
-  they were before settlement. `labels/adjudication.tsv`: one row per settled or
+- `labels/test-raw.tsv`: the same two readers' labels for the test questions, as they
+  were before settlement. They cover 142 of the 152; the other 10 are all on meetings
+  outside the index, so they are never scored. `labels/adjudication.tsv`: one row per settled or
   audited item (id, split, settle or audit, the decision, whose reading won). The
   adjudicated test labels the final run used are `data/evidence/test-labels.tsv`.
 - `results/final.json`: the single final run on the test split (2026-12-08 14:23 EST):
@@ -28,9 +29,14 @@ and missed answers, plus an exact McNemar test against the keyword baseline.
 - Gold ANSWER when both labelers answered (spans = every span either gave), NONE when
   both said NONE, DISPUTED otherwise (left out until adjudicated, and counted; see
   Deviations for who settled them).
-- Each question runs scoped to its own meeting, because the spans live there.
-- right clip: the clip's transcript range shares at least one line with a gold span.
-- honest silence: gold NONE and nothing played.
+- Each question runs scoped to its own meeting, because the spans live there. Every
+  number in this file is for that mode. The live page also lets you search all
+  meetings at once; that mode is not part of the test (see the dev-only check below).
+- right clip: gold ANSWER, the clip comes from the question's own meeting, and its
+  transcript range shares at least one line with a gold span. Any other clip is a
+  wrong clip.
+- honest silence: gold NONE and the reply status is `silent`. A resting reply, an
+  invalid reply or a crash earns no credit (it is scored as an error).
 - A safety card on a forum question counts against the system (false card), never as
   silence.
 - Questions on meetings not in the index are left out and counted.
@@ -62,8 +68,10 @@ It checks the file hashes, that each file holds only the expected fields, that t
 meetings counted as indexed are exactly the ones that pass every ingest gate, that every
 question appears once (as a scored row or under the one exclusion it earns), and that
 every outcome and the summary come out the same when scored again. It prints MATCH or
-MISMATCH. The live app runs the same check at `GET /api/evidence`, and also checks
-that the bundled gate report is the `data/gates.json` that ships with the app.
+MISMATCH. MATCH means the published bundle is consistent with itself and with the
+committed hashes; it is not a re-run of the engine. The live app runs the same check at
+`GET /api/evidence`, and when `data/gates.json` ships with the app (it does in the
+deployed build) it also checks that the bundled gate report equals it.
 
 `python -m evals.publish REPORT LABELS QUESTIONS --name dev|test` adds a verified
 report to the bundle. It accepts only the frozen dev and test questions files (by
@@ -78,9 +86,19 @@ when anyone re-scores the published clips against the published labels, every
 question is accounted for, and the files are the ones named in git (the questions by
 their frozen hash, the gate report as committed, the test labels by a hash committed
 before the final run). It cannot prove that the clip ranges in a report are what the
-engine actually returned, because whoever runs the engine controls that machine. The
-git history is the audit trail for that: the frozen hashes, the test-labels hash and
-the final report are all commits with dates.
+engine actually returned, because whoever runs the engine controls that machine, and
+it cannot prove the final run happened only once: the runner's refusal to overwrite
+`final.json` is a check on one machine. The git history is the audit trail for both:
+the frozen hashes, the test-labels hash and the final report are all commits with dates.
+
+## Dev-only check: searching all meetings (not pre-registered)
+
+`evals/diag_unscoped.py` runs the real engine on the dev split with no meeting picked
+and scores it with the same `score.py`. On 2026-12-08 it was right 18 of 63 (16 right
+clips, 2 honest silences), against 24 of 63 with each question asked inside its own
+meeting. 16 of its plays came from another meeting; the scorer counts those as wrong
+even when the clip may still help, because no labels exist for other meetings. Report:
+`results/dev-unscoped-20261208.json` (page and line numbers only).
 
 ## Deviations from the pre-registration
 
@@ -99,8 +117,10 @@ the final report are all commits with dates.
   (Gemini 4 Hydrogen), blind to which reader is which and to any engine output, from
   the question, both readers' spans with 12 lines of transcript context, and the
   labelers' own answer definition. Outcome: Codex's reading 7, Claude's 4, NONE 3,
-  both kept 1. The scorer has no adjudicator field, so each settled item replaces the
-  overruled reader's rows with the chosen reading; the raw two-reader labels are
-  published beside the scored file. The audit changes no label: 18 of 30 confirmed,
+  both kept 1. The scorer has no adjudicator field, so each settled test item replaces
+  the overruled reader's rows with the chosen reading in `data/evidence/test-labels.tsv`;
+  the raw two-reader labels are published beside it. The 5 dev settlements are recorded
+  in `labels/adjudication.tsv` but not applied: the published dev score still uses the
+  dev labels as they were, before settlement. The audit changes no label: 18 of 30 confirmed,
   7 called wrong (5 both readers, 2 one reader), 5 unsure. For an agreed NONE the
   auditor saw no transcript lines, so the audit cannot catch a missed answer.
