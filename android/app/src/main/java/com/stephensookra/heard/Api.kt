@@ -111,7 +111,8 @@ object Api {
     suspend fun ask(
         question: String,
         meetingId: String?,
-        notNow: Boolean = false
+        notNow: Boolean = false,
+        ackLabel: String? = null
     ): AskResult = withContext(Dispatchers.IO) {
         try {
             val payload = buildString {
@@ -120,6 +121,8 @@ object Api {
                 append(",\"meeting_id\":")
                 if (meetingId == null) append("null") else append(jsonString(meetingId))
                 append(",\"not_now\":$notNow")
+                append(",\"ack_label\":")
+                if (ackLabel == null) append("null") else append(jsonString(ackLabel))
                 append("}")
             }
 

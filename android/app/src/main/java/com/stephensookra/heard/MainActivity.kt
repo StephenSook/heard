@@ -50,6 +50,7 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 private val VIDEO_ID_RE = Regex("^[A-Za-z0-9_-]{11}$")
 
@@ -124,6 +125,8 @@ private fun HeardScreen(safetyScreen: SafetyScreen) {
     var selectedMeetingId by rememberSaveable { mutableStateOf<String?>(null) }
     var meetings by remember { mutableStateOf<List<MeetingInfo>>(emptyList()) }
     var screenState by remember { mutableStateOf<ScreenState>(ScreenState.Idle) }
+    val latestOnly = remember { LatestOnly() }
+    var pendingJob by remember { mutableStateOf<Job?>(null) }
 
     LaunchedEffect(Unit) {
         meetings = Api.fetchMeetings()
@@ -135,10 +138,13 @@ private fun HeardScreen(safetyScreen: SafetyScreen) {
         imm?.hideSoftInputFromWindow(view.windowToken, 0)
     }
 
-    fun doAsk(q: String, mid: String?, notNow: Boolean, keepCard: CardWire?) {
-        scope.launch {
+    fun doAsk(q: String, mid: String?, notNow: Boolean, keepCard: CardWire?, ackLabel: String? = null) {
+        pendingJob?.cancel()
+        val ticket = latestOnly.next()
+        val job = scope.launch {
             screenState = ScreenState.Loading
-            val result = Api.ask(q, mid, notNow)
+            val result = Api.ask(q, mid, notNow, ackLabel)
+            if (!latestOnly.isLatest(ticket)) return@launch
             screenState = when (result) {
                 is AskResult.Play -> {
                     if (keepCard != null) {
@@ -173,6 +179,7 @@ private fun HeardScreen(safetyScreen: SafetyScreen) {
                 is AskResult.Invalid -> ScreenState.InvalidState
             }
         }
+        pendingJob = job
     }
 
     fun onAsk() {
@@ -184,6 +191,10 @@ private fun HeardScreen(safetyScreen: SafetyScreen) {
         val safetyLabel = safetyScreen.label(question)
         if (safetyLabel != "NONE") {
             val offlineCard = safetyScreen.card(safetyLabel)!!
+            // Still advance the ticket so any in-flight network reply is discarded.
+            latestOnly.next()
+            pendingJob?.cancel()
+            pendingJob = null
             screenState = ScreenState.CardState(
                 CardWire(safetyLabel, false, offlineCard.lines, offlineCard.links),
                 safetyLabel, question, selectedMeetingId, null
@@ -220,6 +231,7 @@ private fun HeardScreen(safetyScreen: SafetyScreen) {
 
         Button(
             onClick = { onAsk() },
+            enabled = true,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Ask")
