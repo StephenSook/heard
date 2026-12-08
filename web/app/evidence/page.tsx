@@ -149,9 +149,9 @@ export default function EvidencePage() {
     return (
       <div className="stage">
         <div className="tv">
-          <div className="screen ev-screen">
+          <main className="screen ev-screen">
             <p>Loading</p>
-          </div>
+          </main>
         </div>
       </div>
     );
@@ -161,12 +161,12 @@ export default function EvidencePage() {
     return (
       <div className="stage">
         <div className="tv">
-          <div className="screen ev-screen">
+          <main className="screen ev-screen">
             <p>The evidence check is not available right now.</p>
             <p>
               <a href="/">Back to Heard</a>
             </p>
-          </div>
+          </main>
         </div>
       </div>
     );
@@ -184,7 +184,7 @@ export default function EvidencePage() {
   return (
     <div className="stage">
       <div className="tv">
-        <div className="screen ev-screen">
+        <main className="screen ev-screen">
           <h1>How well does Heard do?</h1>
 
           {!hasTest && <p>Test questions: not scored yet.</p>}
@@ -237,7 +237,7 @@ export default function EvidencePage() {
           <p>
             <a href="/">Back to Heard</a>
           </p>
-        </div>
+        </main>
       </div>
     </div>
   );

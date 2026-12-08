@@ -797,7 +797,8 @@ export default function Home() {
       )}
     <div className="stage">
       <div className="tv">
-        <div className="screen">
+        <main className="screen">
+          <h1 className="sr-only">Heard: hear patients from FDA meetings</h1>
           <div className="chrome-top crt">
             <span className="brand">HEARD</span>
             <div className="timecode-block">
@@ -869,7 +870,7 @@ export default function Home() {
             <p><a href="/evidence">How we measured</a></p>
             <p><a href="/judge">For judges</a></p>
           </footer>
-        </div>
+        </main>
       </div>
     </div>
     </>
