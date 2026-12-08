@@ -231,5 +231,13 @@
     "receipt_slugs": [
       "14d-index"
     ]
+  },
+  "B12e": {
+    "plan_step": "Step 3 (n_words)",
+    "prompt_file": "12e-n-words.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "12e-n-words"
+    ]
   }
 }
