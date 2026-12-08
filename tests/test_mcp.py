@@ -286,3 +286,45 @@ def test_allowed_hosts_from_env_parses_values():
 def test_fastmcp_import_works():
     from mcp.server.fastmcp import FastMCP  # noqa: F401
     assert FastMCP is not None
+
+
+# ---------------------------------------------------------------------------
+# 9. allow parameter: rate-limit gate on ask_heard
+# ---------------------------------------------------------------------------
+
+def test_ask_heard_allow_refusing_returns_resting():
+    """With an allow that refuses, ask_heard returns status 'resting' without calling answer."""
+    answer_calls = []
+
+    def answer(q, mid):
+        answer_calls.append((q, mid))
+        return {"status": "play", "clip": {}}
+
+    server = build_server(answer, fake_meetings_factory, ["testserver"], allow=lambda key: False)
+
+    async def run():
+        return await server.call_tool("ask_heard", {"question": "q"})
+
+    result = asyncio.run(run())
+    text = json.loads(result[0].text)
+    assert text["status"] == "resting"
+    assert answer_calls == []
+
+
+def test_ask_heard_no_allow_behaviour_unchanged():
+    """With no allow, ask_heard calls answer and returns its result normally."""
+    answer_calls = []
+
+    def answer(q, mid):
+        answer_calls.append((q, mid))
+        return {"status": "silent", "notice": None}
+
+    server = build_server(answer, fake_meetings_factory, ["testserver"])
+
+    async def run():
+        return await server.call_tool("ask_heard", {"question": "q"})
+
+    result = asyncio.run(run())
+    text = json.loads(result[0].text)
+    assert text["status"] == "silent"
+    assert len(answer_calls) == 1

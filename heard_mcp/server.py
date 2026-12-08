@@ -14,8 +14,11 @@ import math
 import os
 from typing import Callable, Mapping
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import Context, FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+
+from api.ask import RESTING_MESSAGE
+from api.ratelimit import client_key
 
 _INSTRUCTIONS = (
     "Heard plays what real patients said at FDA patient meetings, in their own voices. "
@@ -39,10 +42,23 @@ def allowed_hosts_from_env(env: Mapping[str, str]) -> list[str]:
     return base
 
 
+def _caller(ctx) -> str:
+    try:
+        req = ctx.request_context.request if ctx is not None else None
+    except ValueError:
+        req = None
+    if req is None or not hasattr(req, "headers"):
+        return "mcp:stdio"
+    host = req.client.host if getattr(req, "client", None) else "unknown"
+    return "mcp:" + client_key(req.headers, host)
+
+
 def build_server(
     answer: Callable[[str, str | None], dict],
     meetings: Callable[[], list[dict]],
     allowed_hosts: list[str],
+    *,
+    allow: Callable[[str], bool] | None = None,
 ) -> FastMCP:
     """Build and return a configured FastMCP server.
 
@@ -50,6 +66,8 @@ def build_server(
         answer: callable(question, meeting_id) -> result dict (same contract as api.ask.ask)
         meetings: callable() -> list of {"meeting_id", "condition", "date"}
         allowed_hosts: list of Host header values to accept for DNS-rebinding protection
+        allow: optional rate-limit gate; if given and allow(caller) is False, ask_heard
+               returns a resting response without calling answer
     """
     server = FastMCP(
         "Heard",
@@ -70,8 +88,12 @@ def build_server(
         return meetings()
 
     @server.tool()
-    def ask_heard(question: str, meeting_id: str | None = None) -> dict:
+    def ask_heard(question: str, meeting_id: str | None = None, ctx: Context | None = None) -> dict:
         """Ask a health question; get the moment a patient spoke to it at an FDA meeting (with the video link and transcript page and line), a safety card, or an honest no-answer. Pass meeting_id from list_meetings to stay inside one condition."""
+        if allow is not None:
+            caller = _caller(ctx)
+            if not allow(caller):
+                return {"status": "resting", "message": RESTING_MESSAGE, "notice": None}
         result = answer(question, meeting_id)
 
         if result.get("status") != "play":
