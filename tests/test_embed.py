@@ -65,3 +65,16 @@ def test_semantic_similarity():
         f"Expected '{query}' closer to '{similar}' (sim={sim_similar:.4f}) "
         f"than to '{unrelated}' (sim={sim_unrelated:.4f})"
     )
+
+
+@pytest.mark.model
+def test_encode_empty_input():
+    _require_model()
+    from api.embed import Embedder
+
+    embedder = Embedder(MODEL_DIR)
+    result = embedder.encode([])
+    d = embedder.encode(["x"]).shape[1]
+
+    assert result.shape == (0, d)
+    assert result.dtype == np.float32

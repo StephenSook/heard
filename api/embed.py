@@ -33,8 +33,15 @@ class Embedder:
         )
         self._input_names = {inp.name for inp in self._session.get_inputs()}
 
+    def _dim(self) -> int:
+        """Return the embedding dimension from the model output shape."""
+        return self._session.get_outputs()[0].shape[2]
+
     def encode(self, texts: list[str], batch_size: int = 16) -> np.ndarray:
         """Return float32 array of shape (n, dim) with unit-norm rows."""
+        if not texts:
+            return np.empty((0, self._dim()), dtype=np.float32)
+
         all_vecs: list[np.ndarray] = []
 
         for start in range(0, len(texts), batch_size):
