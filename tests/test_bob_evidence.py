@@ -369,6 +369,23 @@ def test_status_stopped_cost_cap(tmp_path):
     assert r["status"] == "stopped: cost cap", f"got: {r['status']}"
 
 
+def test_receipt_with_a_raw_line_separator_loads(tmp_path):
+    """A raw U+2028 inside a JSON string must not split a receipt line."""
+    p = tmp_path / "20261208-000000-ls-test.jsonl"
+    msg = json.dumps({"type": "message", "role": "assistant",
+                      "timestamp": "2026-12-08T00:00:00Z",
+                      "content": "replace   with a space"},
+                     ensure_ascii=False)
+    res = json.dumps({"type": "result", "status": "success",
+                      "stats": {"duration_ms": 10, "session_costs": 0.1,
+                                "max_cost": 1.0, "tool_calls": 0}})
+    p.write_text(msg + "\n" + res + "\n", encoding="utf-8")
+    assert " " in p.read_text(encoding="utf-8")
+    r = _load_receipt(p)
+    assert r["status"] == "success"
+    assert r["session_costs"] == 0.1
+
+
 def test_status_stopped_turn_cap(tmp_path):
     """A receipt with a turn-limit error line must report 'stopped: turn cap'."""
     lines = [

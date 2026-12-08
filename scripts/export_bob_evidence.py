@@ -73,7 +73,9 @@ def _load_receipt(path: Path, slug_to_task: dict[str, str]) -> dict:
             result["status"] = "parse-error"
 
     elif suffix == ".jsonl":
-        lines = path.read_text().splitlines()
+        # Split on "\n" only: str.splitlines() also breaks on U+2028 and
+        # U+2029, which can appear raw inside a JSON string in a receipt.
+        lines = path.read_text().split("\n")
         if not any(line.strip() for line in lines):
             result["status"] = "empty (stopped)"
             return result
@@ -103,7 +105,7 @@ def _load_receipt(path: Path, slug_to_task: dict[str, str]) -> dict:
         # Count assistant turns as number of distinct assistant message sequences
         messages = [
             json.loads(l)
-            for l in path.read_text().splitlines()
+            for l in lines
             if l.strip() and "role" in l
         ]
         assistant_messages = [m for m in messages if m.get("role") == "assistant"]
