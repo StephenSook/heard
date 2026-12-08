@@ -304,3 +304,25 @@ def test_verify_main_exit_codes(tmp_path, capsys):
     other = tmp_path / "other.tsv"
     other.write_text(p.read_text() + "C26-09\tclaude\tNONE\t\t\t\t\t\n")
     assert main([str(good), str(other)]) == 1
+
+
+# --- publish --------------------------------------------------------------
+
+def test_publish_writes_a_hashed_bundle_and_refuses_bad_input(tmp_path):
+    from evals.publish import publish
+    from evals.verify import sha256
+    rep, p = _verified_report(tmp_path)
+    rp = tmp_path / "report.json"
+    rp.write_text(json.dumps(rep))
+    out = tmp_path / "evidence"
+    man = publish(rp, p, "dev", out)
+    assert man["splits"]["dev"]["report"]["sha256"] == sha256(out / "dev.json")
+    assert (out / "score.py").read_bytes() == (R.ROOT / "evals/score.py").read_bytes()
+    assert man["verify_sha256"] == sha256(R.ROOT / "evals/verify.py")
+    with pytest.raises(ValueError):
+        publish(rp, p, "test", out)
+    rep["rows"][0]["engine"] = "missed"
+    rp.write_text(json.dumps(rep))
+    with pytest.raises(ValueError):
+        publish(rp, p, "dev2", out)
+    assert "dev2" not in json.loads((out / "manifest.json").read_text())["splits"]
