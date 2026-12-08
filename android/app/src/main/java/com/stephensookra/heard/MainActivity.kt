@@ -3,10 +3,13 @@ package com.stephensookra.heard
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -14,20 +17,36 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
+import kotlinx.coroutines.launch
+import kotlin.math.floor
+
+private val VIDEO_ID_RE = Regex("^[A-Za-z0-9_-]{11}$")
 
 class MainActivity : ComponentActivity() {
 
@@ -47,12 +66,116 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+// ---------------------------------------------------------------------------
+// Screen state
+// ---------------------------------------------------------------------------
+
+private sealed class ScreenState {
+    object Idle : ScreenState()
+    object Loading : ScreenState()
+    data class PlayState(
+        val result: AskResult.Play,
+        val question: String,
+        val meetingId: String?
+    ) : ScreenState()
+    data class SilentState(val result: AskResult.Silent) : ScreenState()
+    data class RestingState(
+        val result: AskResult.Resting,
+        val lastQuestion: String,
+        val lastMeetingId: String?
+    ) : ScreenState()
+    object InvalidState : ScreenState()
+    data class CardState(
+        val card: CardWire,
+        val offlineLabel: String?,
+        val question: String,
+        val meetingId: String?,
+        val mergedNotice: NoticeWire?
+    ) : ScreenState()
+}
+
+// ---------------------------------------------------------------------------
+// Composable screen
+// ---------------------------------------------------------------------------
+
 @Composable
 private fun HeardScreen(safetyScreen: SafetyScreen) {
     val context = LocalContext.current
+    val activity = context as? MainActivity
+    val scope = rememberCoroutineScope()
+
     var question by rememberSaveable { mutableStateOf("") }
-    var label by remember { mutableStateOf("") }
-    var card by remember { mutableStateOf<SafetyCard?>(null) }
+    var selectedMeetingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var meetings by remember { mutableStateOf<List<MeetingInfo>>(emptyList()) }
+    var screenState by remember { mutableStateOf<ScreenState>(ScreenState.Idle) }
+
+    LaunchedEffect(Unit) {
+        meetings = Api.fetchMeetings()
+    }
+
+    fun hideKeyboard() {
+        val imm = context.getSystemService(InputMethodManager::class.java)
+        val view = activity?.currentFocus ?: return
+        imm?.hideSoftInputFromWindow(view.windowToken, 0)
+    }
+
+    fun doAsk(q: String, mid: String?, notNow: Boolean, keepCard: CardWire?) {
+        scope.launch {
+            screenState = ScreenState.Loading
+            val result = Api.ask(q, mid, notNow)
+            screenState = when (result) {
+                is AskResult.Play -> {
+                    if (keepCard != null) {
+                        // merge card's lines/links as a notice prefix
+                        val cardNotice = NoticeWire(keepCard.lines, keepCard.links)
+                        val existing = result.notice
+                        val mergedLines = (cardNotice.lines + (existing?.lines ?: emptyList()))
+                            .distinct()
+                        val mergedLinks = (cardNotice.links + (existing?.links ?: emptyList()))
+                            .distinct()
+                        ScreenState.PlayState(
+                            result.copy(notice = NoticeWire(mergedLines, mergedLinks)),
+                            q, mid
+                        )
+                    } else {
+                        ScreenState.PlayState(result, q, mid)
+                    }
+                }
+                is AskResult.Silent -> {
+                    if (keepCard != null) {
+                        val cardNotice = NoticeWire(keepCard.lines, keepCard.links)
+                        val existing = result.notice
+                        val mergedLines = (cardNotice.lines + (existing?.lines ?: emptyList())).distinct()
+                        val mergedLinks = (cardNotice.links + (existing?.links ?: emptyList())).distinct()
+                        ScreenState.SilentState(result.copy(notice = NoticeWire(mergedLines, mergedLinks)))
+                    } else {
+                        ScreenState.SilentState(result)
+                    }
+                }
+                is AskResult.Card -> ScreenState.CardState(result.card, null, q, mid, null)
+                is AskResult.Resting -> ScreenState.RestingState(result, q, mid)
+                is AskResult.Invalid -> ScreenState.InvalidState
+            }
+        }
+    }
+
+    fun onAsk() {
+        hideKeyboard()
+        if (question.isBlank()) {
+            screenState = ScreenState.InvalidState
+            return
+        }
+        val safetyLabel = safetyScreen.label(question)
+        if (safetyLabel != "NONE") {
+            val offlineCard = safetyScreen.card(safetyLabel)!!
+            screenState = ScreenState.CardState(
+                CardWire(safetyLabel, false, offlineCard.lines, offlineCard.links),
+                safetyLabel, question, selectedMeetingId, null
+            )
+            return
+        }
+        doAsk(question, selectedMeetingId, false, null)
+    }
 
     Column(
         modifier = Modifier
@@ -60,6 +183,15 @@ private fun HeardScreen(safetyScreen: SafetyScreen) {
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
+        // Meeting dropdown
+        MeetingDropdown(
+            meetings = meetings,
+            selectedId = selectedMeetingId,
+            onSelect = { selectedMeetingId = it }
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
         OutlinedTextField(
             value = question,
             onValueChange = { question = it },
@@ -70,10 +202,7 @@ private fun HeardScreen(safetyScreen: SafetyScreen) {
         Spacer(modifier = Modifier.height(8.dp))
 
         Button(
-            onClick = {
-                label = safetyScreen.label(question)
-                card = safetyScreen.card(label)
-            },
+            onClick = { onAsk() },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Ask")
@@ -81,55 +210,35 @@ private fun HeardScreen(safetyScreen: SafetyScreen) {
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        if (label.isNotEmpty()) {
-            val currentCard = card
-            if (currentCard != null) {
-                for (line in currentCard.lines) {
-                    when {
-                        line.contains("Call: 988") -> TextButton(onClick = {
-                            context.startActivity(
-                                Intent(Intent.ACTION_DIAL, Uri.parse("tel:988"))
-                            )
-                        }) {
-                            Text(line, style = MaterialTheme.typography.headlineSmall)
-                        }
-                        line.contains("Text: 988") -> TextButton(onClick = {
-                            context.startActivity(
-                                Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:988"))
-                            )
-                        }) {
-                            Text(line, style = MaterialTheme.typography.headlineSmall)
-                        }
-                        line == "Chat" -> TextButton(onClick = {
-                            context.startActivity(
-                                Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse("https://988lifeline.org/chat/")
-                                )
-                            )
-                        }) {
-                            Text(line, style = MaterialTheme.typography.headlineSmall)
-                        }
-                        line.contains("911") -> TextButton(onClick = {
-                            context.startActivity(
-                                Intent(Intent.ACTION_DIAL, Uri.parse("tel:911"))
-                            )
-                        }) {
-                            Text(line, style = MaterialTheme.typography.headlineSmall)
-                        }
-                        else -> Text(
-                            text = line,
-                            style = MaterialTheme.typography.headlineSmall
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                }
-            } else {
-                Text(
-                    text = "Online answers come in the next step.",
-                    style = MaterialTheme.typography.bodyLarge
-                )
+        when (val state = screenState) {
+            is ScreenState.Idle -> {}
+            is ScreenState.Loading -> Text("Loading...", style = MaterialTheme.typography.bodyLarge)
+            is ScreenState.InvalidState -> Text(
+                "Please type a question.",
+                style = MaterialTheme.typography.bodyLarge
+            )
+            is ScreenState.PlayState -> PlayView(
+                state = state,
+                onRetry = { doAsk(state.question, state.meetingId, false, null) }
+            )
+            is ScreenState.SilentState -> {
+                NoticeView(state.result.notice)
+                Text(state.result.message, style = MaterialTheme.typography.bodyLarge)
             }
+            is ScreenState.RestingState -> {
+                NoticeView(state.result.notice)
+                Text(state.result.message, style = MaterialTheme.typography.bodyLarge)
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(onClick = { doAsk(state.lastQuestion, state.lastMeetingId, false, null) }) {
+                    Text("Try again")
+                }
+            }
+            is ScreenState.CardState -> CardView(
+                state = state,
+                onAction = { notNow ->
+                    doAsk(state.question, state.meetingId, notNow, state.card)
+                }
+            )
         }
 
         Spacer(modifier = Modifier.weight(1f))
@@ -138,5 +247,248 @@ private fun HeardScreen(safetyScreen: SafetyScreen) {
             text = "Not affiliated with or endorsed by FDA.",
             style = MaterialTheme.typography.bodySmall
         )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Meeting dropdown
+// ---------------------------------------------------------------------------
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MeetingDropdown(
+    meetings: List<MeetingInfo>,
+    selectedId: String?,
+    onSelect: (String?) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val displayName = if (selectedId == null) {
+        "All meetings"
+    } else {
+        meetings.find { it.meeting_id == selectedId }?.condition ?: "All meetings"
+    }
+
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = !expanded },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        OutlinedTextField(
+            value = displayName,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text("Meeting") },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier
+                .menuAnchor()
+                .fillMaxWidth()
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            DropdownMenuItem(
+                text = { Text("All meetings") },
+                onClick = {
+                    onSelect(null)
+                    expanded = false
+                }
+            )
+            for (m in meetings) {
+                DropdownMenuItem(
+                    text = { Text("${m.condition} (${m.date})") },
+                    onClick = {
+                        onSelect(m.meeting_id)
+                        expanded = false
+                    }
+                )
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Play view
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun PlayView(state: ScreenState.PlayState, onRetry: () -> Unit) {
+    val context = LocalContext.current
+    val activity = context as? ComponentActivity
+    val clip = state.result.clip
+    val validVideoId = VIDEO_ID_RE.matches(clip.video_id)
+
+    NoticeView(state.result.notice)
+
+    if (validVideoId) {
+        // YouTubePlayerView inside AndroidView
+        var playerRef by remember { mutableStateOf<YouTubePlayer?>(null) }
+        val viewRef = remember { mutableStateOf<YouTubePlayerView?>(null) }
+
+        DisposableEffect(clip.video_id) {
+            onDispose {
+                viewRef.value?.release()
+                viewRef.value = null
+                playerRef = null
+            }
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+        ) {
+            AndroidView(
+                factory = { ctx ->
+                    val options = IFramePlayerOptions.Builder(ctx)
+                        .controls(1)
+                        .build()
+                    val ytv = YouTubePlayerView(ctx)
+                    ytv.enableAutomaticInitialization = false
+                    activity?.lifecycle?.addObserver(ytv)
+                    ytv.initialize(
+                        object : AbstractYouTubePlayerListener() {
+                            override fun onReady(youTubePlayer: YouTubePlayer) {
+                                playerRef = youTubePlayer
+                                val startAt = (clip.start_second - 0.7).toFloat()
+                                    .coerceAtLeast(0f)
+                                youTubePlayer.loadVideo(clip.video_id, startAt)
+                            }
+
+                            override fun onError(
+                                youTubePlayer: YouTubePlayer,
+                                error: com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants.PlayerError
+                            ) {
+                                viewRef.value?.let { v ->
+                                    // signal failure via tag so the Box fallback can be shown
+                                    v.tag = "error"
+                                }
+                            }
+                        },
+                        options
+                    )
+                    viewRef.value = ytv
+                    ytv
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    } else {
+        Text("The video did not load here.", style = MaterialTheme.typography.bodyLarge)
+    }
+
+    Spacer(modifier = Modifier.height(8.dp))
+
+    // Scrolling column for clip metadata
+    Text(
+        text = clip.words.joinToString(" "),
+        style = MaterialTheme.typography.bodyLarge
+    )
+
+    Spacer(modifier = Modifier.height(4.dp))
+
+    Text(state.result.label, style = MaterialTheme.typography.bodySmall)
+
+    Spacer(modifier = Modifier.height(4.dp))
+
+    TextButton(onClick = {
+        context.startActivity(
+            Intent(Intent.ACTION_VIEW, Uri.parse(state.result.source_url))
+        )
+    }) {
+        Text("Read the FDA transcript")
+    }
+
+    Text(
+        "Not medical advice. Talk to your own care team before you change anything.",
+        style = MaterialTheme.typography.bodySmall
+    )
+
+    Spacer(modifier = Modifier.height(4.dp))
+
+    if (validVideoId) {
+        val ytUrl = "https://www.youtube.com/watch?v=${clip.video_id}&t=${floor(clip.start_second).toInt()}s"
+        TextButton(onClick = {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ytUrl)))
+        }) {
+            Text("Open on YouTube at this second")
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Card view
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun CardView(
+    state: ScreenState.CardState,
+    onAction: (notNow: Boolean) -> Unit
+) {
+    val context = LocalContext.current
+
+    NoticeView(state.mergedNotice)
+
+    for (line in state.card.lines) {
+        when {
+            line.contains("Call: 988") -> TextButton(onClick = {
+                context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:988")))
+            }) { Text(line, style = MaterialTheme.typography.headlineSmall) }
+            line.contains("Text: 988") -> TextButton(onClick = {
+                context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:988")))
+            }) { Text(line, style = MaterialTheme.typography.headlineSmall) }
+            line == "Chat" -> TextButton(onClick = {
+                context.startActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse("https://988lifeline.org/chat/"))
+                )
+            }) { Text(line, style = MaterialTheme.typography.headlineSmall) }
+            line.contains("911") -> TextButton(onClick = {
+                context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:911")))
+            }) { Text(line, style = MaterialTheme.typography.headlineSmall) }
+            else -> Text(line, style = MaterialTheme.typography.headlineSmall)
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+    }
+
+    Spacer(modifier = Modifier.height(8.dp))
+
+    when (state.card.label) {
+        "UNAVAILABLE" -> Button(onClick = { onAction(false) }) {
+            Text("Try again")
+        }
+        "DOSE_OR_MED_CHANGE", "IDENTITY" -> Button(onClick = { onAction(true) }) {
+            Text("Search the meetings anyway.")
+        }
+        "SELF_HARM", "MEDICAL_EMERGENCY" -> Button(onClick = { onAction(true) }) {
+            Text("This isn't happening right now. Search the meetings anyway.")
+        }
+        else -> Button(onClick = { onAction(true) }) {
+            Text("Search the meetings anyway.")
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Notice view
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun NoticeView(notice: NoticeWire?) {
+    if (notice == null) return
+    val context = LocalContext.current
+    val usedLinks = mutableSetOf<String>()
+
+    for (line in notice.lines) {
+        Text(line, style = MaterialTheme.typography.bodyMedium)
+        Spacer(modifier = Modifier.height(2.dp))
+    }
+    for (link in notice.links) {
+        if (usedLinks.contains(link)) continue
+        usedLinks.add(link)
+        TextButton(onClick = {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
+        }) {
+            Text(link, style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
