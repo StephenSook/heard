@@ -55,5 +55,12 @@
     "receipt_slugs": [
       "07-evidence-status"
     ]
+  },
+  "B08": {
+    "plan_step": "Step 2 (fetch)",
+    "prompt_file": "08-step2-fetch.md",
+    "receipt_slugs": [
+      "08-step2-fetch"
+    ]
   }
 }
