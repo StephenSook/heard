@@ -446,3 +446,83 @@ def test_role_counts_distinct_speakers():
     assert counts.get("other", 0) == 1
     # Two distinct participant speakers
     assert counts.get("participant", 0) == 2
+
+
+# ---------------------------------------------------------------------------
+# Curly-apostrophe in self-intro -> staff
+# ---------------------------------------------------------------------------
+
+
+def test_curly_apostrophe_director_is_staff():
+    """'I\u2019m the director of the Division of ...' (curly apostrophe) is staff."""
+    rows = _rows(
+        (5, 1, "P R O C E E D I N G S"),
+        (5, 2, "STAFFPERSON: Good morning. I\u2019m Pat Example, the director of "
+               "the Division of Example Products at CDER."),
+        (5, 3, "PARTICIPANT: I live with this condition every day."),
+    )
+    turns = segment(rows, MID)
+    staff_t = [t for t in turns if t.role == "staff"]
+    assert len(staff_t) == 1
+    # Turn.text must still hold the original curly apostrophe
+    assert "\u2019" in staff_t[0].text
+
+
+def test_self_intro_at_cder_is_staff():
+    """'My name is Pat Example and I'm at the Center for Drug Evaluation and
+    Research' makes the speaker staff."""
+    rows = _rows(
+        (5, 1, "P R O C E E D I N G S"),
+        (5, 2, "STAFFPERSON: My name is Pat Example and I'm at the Center for Drug "
+               "Evaluation and Research."),
+        (5, 3, "PARTICIPANT: I live with this condition every day."),
+    )
+    turns = segment(rows, MID)
+    staff_t = [t for t in turns if t.role == "staff"]
+    assert len(staff_t) == 1
+
+
+# ---------------------------------------------------------------------------
+# Presenter role
+# ---------------------------------------------------------------------------
+
+
+def test_next_slide_is_presenter():
+    """A speaker who says 'Next slide, please.' becomes presenter."""
+    rows = _rows(
+        (5, 1, "P R O C E E D I N G S"),
+        (5, 2, "PRESENTER: Next slide, please."),
+        (5, 3, "PARTICIPANT: I live with pain every day."),
+    )
+    turns = segment(rows, MID)
+    presenter_t = [t for t in turns if t.role == "presenter"]
+    assert len(presenter_t) == 1
+    # Presenter is excluded from participant_turns
+    p_turns = participant_turns(turns)
+    assert all(t.role == "participant" for t in p_turns)
+    assert not any("Next slide" in t.text for t in p_turns)
+
+
+def test_disclosures_is_presenter():
+    """A speaker who says 'my disclosures are listed here' becomes presenter."""
+    rows = _rows(
+        (5, 1, "P R O C E E D I N G S"),
+        (5, 2, "DISCLOSEPERSON: Thank you. My disclosures are listed here."),
+        (5, 3, "PARTICIPANT: I have been living with this for ten years."),
+    )
+    turns = segment(rows, MID)
+    presenter_t = [t for t in turns if t.role == "presenter"]
+    assert len(presenter_t) == 1
+    p_turns = participant_turns(turns)
+    assert not any("disclosures" in t.text.lower() for t in p_turns)
+
+
+def test_slide_at_park_stays_participant():
+    """'he likes to slide down the slide at the park' does NOT match presenter."""
+    rows = _rows(
+        (5, 1, "P R O C E E D I N G S"),
+        (5, 2, "PATIENT: My son is seven and he likes to slide down the slide "
+               "at the park despite his diagnosis."),
+    )
+    turns = segment(rows, MID)
+    assert turns[0].role == "participant"
