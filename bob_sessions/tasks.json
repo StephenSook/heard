@@ -527,5 +527,13 @@
     "receipt_slugs": [
       "29b-finish-player-fallback"
     ]
+  },
+  "B33": {
+    "plan_step": "Step 5 (ask chain)",
+    "prompt_file": "33-mask-names.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "33-mask-names"
+    ]
   }
 }
