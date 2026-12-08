@@ -655,5 +655,13 @@
     "receipt_slugs": [
       "41b-android-art-vectors-and-screen"
     ]
+  },
+  "B42": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "42-android-ask-and-play.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "42-android-ask-and-play"
+    ]
   }
 }
