@@ -26,9 +26,14 @@ public struct ClipData: Decodable, Sendable {
     public let line_end: Int
 }
 
-public struct NoticeData: Decodable, Sendable {
+public struct NoticeData: Decodable, Sendable, Equatable {
     public let lines: [String]
     public let links: [String]
+
+    public init(lines: [String], links: [String]) {
+        self.lines = lines
+        self.links = links
+    }
 }
 
 public struct CardData: Decodable, Sendable {
@@ -114,12 +119,12 @@ public struct HeardAPI: Sendable {
         }
     }
 
-    public func ask(question: String, meetingID: String?) async -> AskResult {
+    public func ask(question: String, meetingID: String?, notNow: Bool = false) async -> AskResult {
         let url = baseURL.appendingPathComponent("api/ask")
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        var body: [String: Any] = ["question": question]
+        var body: [String: Any] = ["question": question, "not_now": notNow]
         if let mid = meetingID {
             body["meeting_id"] = mid
         } else {

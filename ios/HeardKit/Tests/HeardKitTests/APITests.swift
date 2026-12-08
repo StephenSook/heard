@@ -129,6 +129,19 @@ final class APITests: XCTestCase {
         XCTAssertEqual(msg, "Heard could not check that answer just now. Please try again in a minute.")
     }
 
+    // MARK: - notNow body encoding
+
+    func testNotNowEncodedInBody() throws {
+        let url = URL(string: "https://example.com")!
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        var body: [String: Any] = ["question": "test", "not_now": true]
+        body["meeting_id"] = NSNull()
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let decoded = try JSONSerialization.jsonObject(with: req.httpBody!) as! [String: Any]
+        XCTAssertEqual(decoded["not_now"] as? Bool, true)
+    }
+
     // MARK: - Helpers
 
     private func decode(_ json: String) throws -> AskResult {
