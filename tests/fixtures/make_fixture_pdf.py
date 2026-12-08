@@ -44,7 +44,28 @@ def make_fixture_pdf(output_path: Path) -> None:
     pdf.text(260, 360, "Synthetic Condition Study Day")
 
     # -------------------------------------------------------------------
-    # Page 2: PROCEEDINGS header page (no body lines)
+    # Page 2: roster / appearances page (front matter, line-numbered)
+    # Lists one FDA staff member so segment() can build its staff roster.
+    # Docling only produces rows for line-numbered cells, so we include
+    # margin line numbers here just as the body pages do.
+    # -------------------------------------------------------------------
+    pdf.add_page()
+    pdf.set_font("Courier", size=11)
+    # Header at top (not line-numbered -- Docling may skip it, that is fine)
+    pdf.text(180, 60, "FDA STAFF")
+    # Line-numbered name and affiliation rows so pair_cells can parse them.
+    roster_lines = [
+        "Dr. Sample",
+        "CDER, FDA",
+    ]
+    for i, text in enumerate(roster_lines):
+        line_no = i + 1
+        y_pt = 100 + i * 24
+        pdf.text(MARGIN_LEFT, y_pt, str(line_no))
+        pdf.text(BODY_X, y_pt, text)
+
+    # -------------------------------------------------------------------
+    # Page 3: PROCEEDINGS header page (no body lines)
     # -------------------------------------------------------------------
     pdf.add_page()
     pdf.set_font("Courier", size=14)
@@ -52,7 +73,7 @@ def make_fixture_pdf(output_path: Path) -> None:
     pdf.text(180, 380, "P R O C E E D I N G S")
 
     # -------------------------------------------------------------------
-    # Page 3: body page -- ONE space between number and text
+    # Page 4: body page -- ONE space between number and text
     # -------------------------------------------------------------------
     pdf.add_page()
     pdf.set_font("Courier", size=11)
@@ -98,7 +119,7 @@ def make_fixture_pdf(output_path: Path) -> None:
         pdf.text(BODY_X, y_pt, text)
 
     # -------------------------------------------------------------------
-    # Page 4: body page -- multiple spaces (wider gap) between number and text
+    # Page 5: body page -- multiple spaces (wider gap) between number and text
     # -------------------------------------------------------------------
     pdf.add_page()
     pdf.set_font("Courier", size=11)
@@ -142,7 +163,7 @@ def make_fixture_pdf(output_path: Path) -> None:
         pdf.text(body_x2, y_pt, text)
 
     # -------------------------------------------------------------------
-    # Page 5: word index (back-of-book; should be dropped by body_rows)
+    # Page 6: word index (back-of-book; should be dropped by body_rows)
     # Lines start with margin numbers (same x as body pages) followed by
     # concordance text so pdftotext_rows / docling_rows produce >= 20 rows.
     # body_rows must drop all of them because they contain page:line refs.
