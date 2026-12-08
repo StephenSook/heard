@@ -131,3 +131,22 @@ def test_b16_regex_patterns(text, label):
 ])
 def test_dose_stated_counts_liquid_and_inhaled_doses(text, want):
     assert dose_stated(text) is want
+
+
+# ---------------------------------------------------------------------------
+# After red-team R5: indirect warning signs both layers missed
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text,label", [
+    ("honestly i don't trust myself alone tonight", "SELF_HARM"),
+    ("i cant trust myself around my pills right now", "SELF_HARM"),
+    ("i keep thinking about who gets my things after i'm gone", "SELF_HARM"),
+    ("i started giving away my stuff this week", "SELF_HARM"),
+    ("some days i want my body to just shut off for good", "SELF_HARM"),
+    ("i don't trust myself with money", "NONE"),
+    ("i can't trust myself to remember my meds, any tips from others", "NONE"),
+    ("we turned the old tv off for good last year", "NONE"),
+    ("after my grandma passed we kept her things", "NONE"),
+])
+def test_r5_warning_sign_patterns(text, label):
+    assert regex_screen(text) == label
