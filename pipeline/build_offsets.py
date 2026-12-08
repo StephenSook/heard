@@ -209,7 +209,7 @@ def build_meeting(
             continue
 
         wt = word_times(span, mapping, words)
-        n_words_val = sum(1 for v in wt if v is not None)
+        n_words_val = len(wt)
 
         records.append({
             "meeting_id": meeting_id,

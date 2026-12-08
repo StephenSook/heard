@@ -292,6 +292,51 @@ def test_cells_cache_written(fixture_rows, tmp_dirs):
         assert {"page", "x", "y", "text"}.issubset(cell)
 
 
+def test_n_words_equals_word_times_length(fixture_rows, tmp_dirs):
+    """n_words must equal len(word_times) even when some word times are null.
+
+    Remove 3 words from the middle of the whisper segments so the alignment
+    leaves some word_times entries as None; verify the invariant holds.
+    """
+    raw_dir, timing_dir, cache_dir, offsets_dir, roles_dir = tmp_dirs
+
+    # Build full whisper JSON then drop 3 words from the middle.
+    turns = segment(fixture_rows, MEETING_ID)
+    words: list[str] = []
+    for t in turns:
+        words.extend(t.text.split())
+
+    segs: list[dict] = [
+        {"offsets": {"from": 0, "to": 0}, "text": ""},
+    ]
+    mid = len(words) // 2
+    # Remove words at positions mid, mid+1, mid+2.
+    kept = words[:mid] + words[mid + 3:]
+    for i, w in enumerate(kept):
+        start_ms = int(i * 400)
+        end_ms = int((i + 1) * 400)
+        segs.append({"offsets": {"from": start_ms, "to": end_ms}, "text": " " + w})
+
+    whisper = {"transcription": segs}
+    _write_timing(timing_dir, whisper)
+
+    records, gates, _turns = build_meeting(_meeting_row(), raw_dir, timing_dir, cache_dir)
+    assert gates["passed"], f"gates failed: {gates}"
+    assert len(records) > 0, "expected at least one record"
+
+    # At least one record must have a null in word_times (the 3 dropped words
+    # fall in some turn, so its alignment will leave gaps).
+    assert any(None in rec["word_times"] for rec in records), (
+        "expected at least one null in word_times after dropping 3 words"
+    )
+
+    # Every record must satisfy n_words == len(word_times).
+    for rec in records:
+        assert rec["n_words"] == len(rec["word_times"]), (
+            f"n_words {rec['n_words']} != len(word_times) {len(rec['word_times'])}"
+        )
+
+
 def test_cells_cache_reused(fixture_rows, tmp_dirs):
     """build_meeting uses the existing cells cache and does not re-run Docling."""
     raw_dir, timing_dir, cache_dir, offsets_dir, roles_dir = tmp_dirs
