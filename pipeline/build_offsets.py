@@ -91,10 +91,10 @@ def build_meeting(
     raw_dir: Path,
     timing_dir: Path,
     cache_dir: Path,
-) -> tuple[list[dict], dict]:
+) -> tuple[list[dict], dict, list]:
     """Build offset records and gates dict for one meeting.
 
-    Returns (records, gates_dict).
+    Returns (records, gates_dict, turns).
     records is empty when the meeting fails its gates.
     """
     meeting_id: str = row["meeting_id"]
@@ -119,8 +119,9 @@ def build_meeting(
     gate_result = gate(d_rows, p_rows)
     gates["text_differences"] = len(gate_result["text_differences"])
 
-    # Use Docling rows as the canonical source for segmentation.
-    all_rows = d_rows
+    # Pass all Docling rows (front matter included) so segment() can build the
+    # roster from the cover pages; body_rows filtering is done inside segment().
+    all_rows = d_rows_raw
 
     # --- Segment ---
     turns = segment(all_rows, meeting_id)
@@ -257,12 +258,9 @@ def build_meeting(
     )
 
     if not gates["passed"]:
-        # Still return turns via side-channel so roles can be written.
-        gates["_turns"] = turns
-        return [], gates
+        return [], gates, turns
 
-    gates["_turns"] = turns
-    return records, gates
+    return records, gates, turns
 
 
 # ---------------------------------------------------------------------------
@@ -337,7 +335,7 @@ def main() -> None:
 
         print(f"[run]  {mid} ...", end=" ", flush=True)
         try:
-            records, gates = build_meeting(meeting, _RAW_DIR, timing_dir, _CACHE_DIR)
+            records, gates, turns = build_meeting(meeting, _RAW_DIR, timing_dir, _CACHE_DIR)
         except Exception as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             all_gates[mid] = {"meeting_id": mid, "passed": False, "error": str(exc)}
@@ -345,9 +343,7 @@ def main() -> None:
             continue
 
         # Write roles (always, regardless of gate result).
-        turns = gates.pop("_turns", None)
-        if turns is not None:
-            write_roles(mid, turns, _DATA_DIR)
+        write_roles(mid, turns, _DATA_DIR)
 
         all_gates[mid] = gates
 
@@ -358,6 +354,10 @@ def main() -> None:
                     fh.write(json.dumps(rec) + "\n")
             print(f"OK ({len(records)} records)")
         else:
+            # Remove any stale offsets file from an earlier passing run.
+            stale = _OFFSETS_DIR / f"{mid}.jsonl"
+            if stale.exists():
+                stale.unlink()
             print(f"FAIL (gates: {gates})", file=sys.stderr)
             any_failed = True
 
