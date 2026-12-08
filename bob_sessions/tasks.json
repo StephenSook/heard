@@ -167,5 +167,13 @@
     "receipt_slugs": [
       "12c-transcript-guard"
     ]
+  },
+  "B12d": {
+    "plan_step": "Step 3 (guard tokens)",
+    "prompt_file": "12d-guard-tokens.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "12d-guard-tokens"
+    ]
   }
 }
