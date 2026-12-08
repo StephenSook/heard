@@ -1,5 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
+  allowedDevOrigins: ["127.0.0.1"],
   async rewrites() {
     if (process.env.NODE_ENV === "development") {
       return [
