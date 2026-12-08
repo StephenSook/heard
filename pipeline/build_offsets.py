@@ -1,0 +1,372 @@
+"""pipeline/build_offsets.py -- build per-turn offset records for all meetings.
+
+Usage:
+    python -m pipeline.build_offsets --timing-dir PATH [--only C26 C29]
+
+Outputs:
+    data/offsets/<meeting_id>.jsonl  -- one record per participant turn (passes gate only)
+    data/roles/<meeting_id>.json     -- {label_hash: role} map
+    data/gates.json                  -- merged gate results (sorted keys)
+
+Exit code 1 if any processed meeting fails its gates.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from pipeline.align import (
+    align,
+    backward_jumps,
+    clip_bounds,
+    coverage,
+    long_turn_start_found,
+    word_times,
+)
+from pipeline.lines import Row, body_rows, docling_rows, gate, pdftotext_rows
+from pipeline.segment import participant_turns, role_counts, segment, write_roles
+from pipeline.timing import meeting_words, normalize, tokens
+
+# ---------------------------------------------------------------------------
+# Defaults
+# ---------------------------------------------------------------------------
+
+_DATA_DIR = Path("data")
+_OFFSETS_DIR = _DATA_DIR / "offsets"
+_ROLES_DIR = _DATA_DIR / "roles"
+_GATES_PATH = _DATA_DIR / "gates.json"
+_CACHE_DIR = _DATA_DIR / "turns"
+_RAW_DIR = _DATA_DIR / "raw"
+
+
+# ---------------------------------------------------------------------------
+# Cache helpers
+# ---------------------------------------------------------------------------
+
+
+def _load_cache(cache_path: Path) -> list[Row] | None:
+    """Load cached Docling rows from a JSON file.
+
+    Cache format: list of [page, line, text].
+    Returns None if the file is missing or in an unexpected format.
+    """
+    if not cache_path.exists():
+        return None
+    try:
+        data = json.loads(cache_path.read_text())
+        if not isinstance(data, list):
+            return None
+        rows = []
+        for entry in data:
+            if (
+                not isinstance(entry, list)
+                or len(entry) != 3
+                or not isinstance(entry[0], int)
+                or not isinstance(entry[1], int)
+                or not isinstance(entry[2], str)
+            ):
+                return None
+            rows.append(Row(page=entry[0], line=entry[1], text=entry[2]))
+        return rows
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return None
+
+
+def _save_cache(cache_path: Path, rows: list[Row]) -> None:
+    """Save Docling rows to a JSON cache file."""
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    data = [[r.page, r.line, r.text] for r in rows]
+    cache_path.write_text(json.dumps(data))
+
+
+# ---------------------------------------------------------------------------
+# build_meeting
+# ---------------------------------------------------------------------------
+
+
+def build_meeting(
+    row: dict,
+    raw_dir: Path,
+    timing_dir: Path,
+    cache_dir: Path,
+) -> tuple[list[dict], dict]:
+    """Build offset records and gates dict for one meeting.
+
+    Returns (records, gates_dict).
+    records is empty when the meeting fails its gates.
+    """
+    meeting_id: str = row["meeting_id"]
+    video_ids: list[str] = row["video_ids"].split()
+    pdf_path = raw_dir / f"{meeting_id}.pdf"
+
+    gates: dict = {"meeting_id": meeting_id}
+
+    # --- Docling rows (cached) ---
+    cache_path = cache_dir / f"{meeting_id}.rows.json"
+    d_rows_raw = _load_cache(cache_path)
+    if d_rows_raw is None:
+        d_rows_raw = docling_rows(pdf_path)
+        _save_cache(cache_path, d_rows_raw)
+
+    d_rows = body_rows(d_rows_raw)
+
+    # --- pdftotext rows ---
+    p_rows = body_rows(pdftotext_rows(pdf_path))
+
+    # --- Gate: text agreement ---
+    gate_result = gate(d_rows, p_rows)
+    gates["text_differences"] = len(gate_result["text_differences"])
+
+    # Use Docling rows as the canonical source for segmentation.
+    all_rows = d_rows
+
+    # --- Segment ---
+    turns = segment(all_rows, meeting_id)
+    p_turns = participant_turns(turns)
+
+    # --- Token list ---
+    # Build the full meeting token list (all turns, all roles), remembering each
+    # turn's span as a range into t_tokens.
+    t_tokens: list[str] = []
+    turn_spans: list[range] = []
+    for t in turns:
+        turn_toks = tokens(t.text)
+        start = len(t_tokens)
+        t_tokens.extend(turn_toks)
+        turn_spans.append(range(start, start + len(turn_toks)))
+
+    # Build mapping from turn object identity to its span index.
+    turn_to_span: dict[int, range] = {id(t): turn_spans[i] for i, t in enumerate(turns)}
+
+    # --- Align ---
+    words = meeting_words(video_ids, timing_dir)
+    w_tokens = [normalize(w.word) for w in words]
+    mapping = align(t_tokens, w_tokens)
+
+    # --- Gates: coverage, long-turn starts, backward jumps ---
+    cov = coverage(mapping)
+    gates["coverage"] = round(cov, 4)
+
+    # Long-turn starts: participant turns with >= 50 tokens.
+    long_turn_total = 0
+    long_turn_found_count = 0
+    for t in p_turns:
+        span = turn_to_span[id(t)]
+        if len(span) >= 50:
+            long_turn_total += 1
+            if long_turn_start_found(span, mapping):
+                long_turn_found_count += 1
+
+    long_turn_share = (
+        long_turn_found_count / long_turn_total if long_turn_total > 0 else 1.0
+    )
+    gates["long_turn_starts"] = {
+        "found": long_turn_found_count,
+        "total": long_turn_total,
+        "share": round(long_turn_share, 4),
+    }
+
+    bj = backward_jumps(mapping, words)
+    gates["backward_jumps"] = bj
+
+    # --- Build records ---
+    records: list[dict] = []
+    dropped_low_match = 0
+    dropped_no_start = 0
+    dropped_bad_bounds = 0
+
+    # Build an index of participant turns to their position in the full turns list.
+    p_turn_abs_indices = [i for i, t in enumerate(turns) if t.role == "participant"]
+
+    for idx_in_p, t in enumerate(p_turns):
+        span = turn_to_span[id(t)]
+        n_turn_toks = len(span)
+
+        # match_share: fraction of this turn's tokens that are matched.
+        matched = sum(1 for i in span if i < len(mapping) and mapping[i] is not None)
+        match_share = matched / n_turn_toks if n_turn_toks > 0 else 0.0
+        if match_share < 0.6:
+            dropped_low_match += 1
+            continue
+
+        # Determine next span: the turn immediately after this one in the full list.
+        abs_idx = p_turn_abs_indices[idx_in_p]
+        next_abs_idx = abs_idx + 1
+        next_span: range | None = None
+        if next_abs_idx < len(turns):
+            next_span = turn_to_span[id(turns[next_abs_idx])]
+
+        bounds = clip_bounds(span, next_span, mapping, words)
+        if bounds is None:
+            dropped_no_start += 1
+            continue
+
+        start_s = bounds["start_s"]
+        end_s = bounds["end_s"]
+        video_id = bounds["video_id"]
+        interpolated = bounds["interpolated"]
+
+        if end_s <= start_s:
+            dropped_bad_bounds += 1
+            continue
+
+        wt = word_times(span, mapping, words)
+        n_words_val = sum(1 for v in wt if v is not None)
+
+        records.append({
+            "meeting_id": meeting_id,
+            "video_id": video_id,
+            "start_second": start_s,
+            "end_second": end_s,
+            "page_start": t.page_start,
+            "line_start": t.line_start,
+            "page_end": t.page_end,
+            "line_end": t.line_end,
+            "role": t.role,
+            "label_hash": t.label_hash,
+            "interpolated": interpolated,
+            "match_share": round(match_share, 2),
+            "n_words": n_words_val,
+            "word_times": wt,
+        })
+
+    gates["records"] = len(records)
+    gates["dropped_low_match"] = dropped_low_match
+    gates["dropped_no_start"] = dropped_no_start
+    gates["dropped_bad_bounds"] = dropped_bad_bounds
+    gates["speakers"] = role_counts(turns)
+
+    # Every record must have page and line coordinates.
+    all_have_coords = all(
+        rec["page_start"] and rec["line_start"] and rec["page_end"] and rec["line_end"]
+        for rec in records
+    )
+
+    # Staff check: roles dict must contain at least one "staff" speaker.
+    has_staff = gates["speakers"].get("staff", 0) > 0
+
+    gates["passed"] = bool(
+        gates["text_differences"] == 0
+        and cov >= 0.90
+        and long_turn_share >= 0.95
+        and bj == 0
+        and has_staff
+        and (all_have_coords if records else True)
+    )
+
+    if not gates["passed"]:
+        # Still return turns via side-channel so roles can be written.
+        gates["_turns"] = turns
+        return [], gates
+
+    gates["_turns"] = turns
+    return records, gates
+
+
+# ---------------------------------------------------------------------------
+# main
+# ---------------------------------------------------------------------------
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Build per-turn offset records for all (or selected) meetings."
+    )
+    parser.add_argument(
+        "--timing-dir",
+        required=True,
+        type=Path,
+        help="Directory containing per-video whisper.cpp JSON timing files.",
+    )
+    parser.add_argument(
+        "--only",
+        nargs="*",
+        metavar="ID",
+        default=None,
+        help="Process only these meeting ids (e.g. --only C26 C29).",
+    )
+    args = parser.parse_args()
+
+    timing_dir: Path = args.timing_dir
+    only: set[str] | None = set(args.only) if args.only else None
+
+    # Load meeting manifest.
+    import csv
+
+    manifest_path = _DATA_DIR / "meetings.csv"
+    with manifest_path.open() as fh:
+        reader = csv.DictReader(fh)
+        meetings = list(reader)
+
+    if only:
+        meetings = [m for m in meetings if m["meeting_id"] in only]
+
+    _OFFSETS_DIR.mkdir(parents=True, exist_ok=True)
+    _ROLES_DIR.mkdir(parents=True, exist_ok=True)
+    _CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+    all_gates: dict = {}
+    # Load existing gates file so we preserve results for meetings we don't re-run.
+    if _GATES_PATH.exists():
+        try:
+            all_gates = json.loads(_GATES_PATH.read_text())
+        except (json.JSONDecodeError, OSError):
+            all_gates = {}
+
+    any_failed = False
+
+    for meeting in meetings:
+        mid = meeting["meeting_id"]
+        video_ids = meeting["video_ids"].split()
+
+        # Check whether timing files are present.
+        missing_timing = any(
+            not (timing_dir / f"{vid}.json").exists() for vid in video_ids
+        )
+        if missing_timing:
+            all_gates[mid] = {"meeting_id": mid, "passed": False, "missing_timing": True}
+            print(f"[skip] {mid}: timing files missing", file=sys.stderr)
+            continue
+
+        pdf_path = _RAW_DIR / f"{mid}.pdf"
+        if not pdf_path.exists():
+            print(f"[skip] {mid}: PDF not found at {pdf_path}", file=sys.stderr)
+            continue
+
+        print(f"[run]  {mid} ...", end=" ", flush=True)
+        try:
+            records, gates = build_meeting(meeting, _RAW_DIR, timing_dir, _CACHE_DIR)
+        except Exception as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            all_gates[mid] = {"meeting_id": mid, "passed": False, "error": str(exc)}
+            any_failed = True
+            continue
+
+        # Write roles (always, regardless of gate result).
+        turns = gates.pop("_turns", None)
+        if turns is not None:
+            write_roles(mid, turns, _DATA_DIR)
+
+        all_gates[mid] = gates
+
+        if gates["passed"]:
+            out_path = _OFFSETS_DIR / f"{mid}.jsonl"
+            with out_path.open("w") as fh:
+                for rec in records:
+                    fh.write(json.dumps(rec) + "\n")
+            print(f"OK ({len(records)} records)")
+        else:
+            print(f"FAIL (gates: {gates})", file=sys.stderr)
+            any_failed = True
+
+    # Merge gates into data/gates.json (sorted keys).
+    _GATES_PATH.write_text(json.dumps(dict(sorted(all_gates.items())), indent=2) + "\n")
+
+    if any_failed:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

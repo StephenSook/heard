@@ -135,5 +135,13 @@
     "receipt_slugs": [
       "11-step3-align"
     ]
+  },
+  "B12": {
+    "plan_step": "Step 3 (offsets)",
+    "prompt_file": "12-step3-offsets.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "12-step3-offsets"
+    ]
   }
 }
