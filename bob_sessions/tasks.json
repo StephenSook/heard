@@ -183,5 +183,13 @@
     "receipt_slugs": [
       "13-step4-embed"
     ]
+  },
+  "B13b": {
+    "plan_step": "Step 4 (fuse)",
+    "prompt_file": "13b-fuse.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "13b-fuse"
+    ]
   }
 }
