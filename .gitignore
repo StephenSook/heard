@@ -12,6 +12,7 @@ data/timing/*.json
 data/index/
 
 # Secrets
+.env
 .env.*
 !.env.example
 
