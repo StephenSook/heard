@@ -4,6 +4,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class ApiTest {
 
@@ -146,5 +150,23 @@ class ApiTest {
         val play = result as AskResult.Play
         assertNotNull(play.notice)
         assertEquals("w1 notice", play.notice!!.lines[0])
+    }
+
+    @Test
+    fun buildAskPayloadIncludesAckLabelWhenSet() {
+        val payload = Api.buildAskPayload("q", null, true, "SELF_HARM")
+        val obj = Json.parseToJsonElement(payload).jsonObject
+        assertEquals("SELF_HARM", obj["ack_label"]!!.jsonPrimitive.content)
+        assertEquals("true", obj["not_now"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun buildAskPayloadAckLabelNullWhenNotSet() {
+        val payload = Api.buildAskPayload("q", null, false, null)
+        val obj = Json.parseToJsonElement(payload).jsonObject
+        assertTrue(obj["ack_label"]!!.jsonPrimitive.isString.not() ||
+            obj["ack_label"]!!.jsonPrimitive.content == "null")
+        // Ensure it parses correctly -- ack_label is JSON null
+        assertTrue(payload.contains("\"ack_label\":null"))
     }
 }

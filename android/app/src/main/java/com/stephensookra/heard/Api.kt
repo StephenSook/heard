@@ -124,6 +124,22 @@ object Api {
         }
     }
 
+    internal fun buildAskPayload(
+        question: String,
+        meetingId: String?,
+        notNow: Boolean,
+        ackLabel: String?
+    ): String = buildString {
+        append("{")
+        append("\"question\":${jsonString(question)}")
+        append(",\"meeting_id\":")
+        if (meetingId == null) append("null") else append(jsonString(meetingId))
+        append(",\"not_now\":$notNow")
+        append(",\"ack_label\":")
+        if (ackLabel == null) append("null") else append(jsonString(ackLabel))
+        append("}")
+    }
+
     suspend fun ask(
         question: String,
         meetingId: String?,
@@ -131,16 +147,7 @@ object Api {
         ackLabel: String? = null
     ): AskResult = withContext(Dispatchers.IO) {
         try {
-            val payload = buildString {
-                append("{")
-                append("\"question\":${jsonString(question)}")
-                append(",\"meeting_id\":")
-                if (meetingId == null) append("null") else append(jsonString(meetingId))
-                append(",\"not_now\":$notNow")
-                append(",\"ack_label\":")
-                if (ackLabel == null) append("null") else append(jsonString(ackLabel))
-                append("}")
-            }
+            val payload = buildAskPayload(question, meetingId, notNow, ackLabel)
 
             val conn = openPost("$BASE_URL/api/ask", payload)
             val statusCode = conn.responseCode

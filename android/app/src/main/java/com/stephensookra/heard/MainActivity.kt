@@ -270,7 +270,10 @@ private fun HeardScreen(safetyScreen: SafetyScreen) {
             is ScreenState.CardState -> CardView(
                 state = state,
                 onAction = { notNow ->
-                    doAsk(state.question, state.meetingId, notNow, state.card)
+                    doAsk(
+                        state.question, state.meetingId, notNow, state.card,
+                        ackLabel = if (notNow) state.card.label else null
+                    )
                 }
             )
         }
