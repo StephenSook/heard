@@ -503,5 +503,13 @@
     "receipt_slugs": [
       "28-failure-is-not-silence"
     ]
+  },
+  "B28b": {
+    "plan_step": "Step 5 (ask chain)",
+    "prompt_file": "28b-trouble-reply.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "28b-trouble-reply"
+    ]
   }
 }
