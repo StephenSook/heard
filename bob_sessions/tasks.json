@@ -83,5 +83,12 @@
     "receipt_slugs": [
       "09c-step2-index-fixture"
     ]
+  },
+  "B10": {
+    "plan_step": "Step 2 (segment)",
+    "prompt_file": "10-step2-segment.md",
+    "receipt_slugs": [
+      "10-step2-segment"
+    ]
   }
 }
