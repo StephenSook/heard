@@ -263,5 +263,13 @@
     "receipt_slugs": [
       "18-web-core"
     ]
+  },
+  "B20": {
+    "plan_step": "Step 7 (MCP server)",
+    "prompt_file": "20-mcp.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "20-mcp"
+    ]
   }
 }
