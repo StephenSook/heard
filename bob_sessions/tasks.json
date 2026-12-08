@@ -111,5 +111,13 @@
     "receipt_slugs": [
       "10b-evidence-exporter"
     ]
+  },
+  "B11": {
+    "plan_step": "Step 3 (align)",
+    "prompt_file": "11-step3-align.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "11-step3-align"
+    ]
   }
 }
