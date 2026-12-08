@@ -67,13 +67,15 @@ button {
 }
 
 .tv {
+  --tvw: min(100vw, calc(100dvh * 1728 / 1117));
+  box-sizing: border-box;
   aspect-ratio: 1728 / 1117;
-  width: min(100vw, calc(100dvh * 1728 / 1117));
+  width: var(--tvw);
   container-type: size;
 
   /* Bezel: dark vertical gradient with rounded corners and outer shadow */
-  padding: calc(40 * var(--u, 12px)) calc(48 * var(--u, 12px));
-  border-radius: calc(48 * var(--u, 12px));
+  padding: calc(var(--tvw) * 40 / 1728) calc(var(--tvw) * 48 / 1728);
+  border-radius: calc(var(--tvw) * 48 / 1728);
   background: linear-gradient(to bottom, #1c1c1c, #0b0b0b);
   box-shadow:
     0 0 0 2px #2a2a2a,
@@ -179,6 +181,7 @@ button {
 /* Narrow viewports: stack vertically, drop fixed aspect ratio */
 @media (max-width: 700px) {
   .tv {
+    box-sizing: border-box;
     width: 100vw;
     height: auto;
     aspect-ratio: auto;
