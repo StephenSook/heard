@@ -1,6 +1,6 @@
 """evals/verify.py -- re-score a saved eval report from its rows and the labels.
 
-    python -m evals.verify REPORT LABELS QUESTIONS
+    python -m evals.verify REPORT LABELS QUESTIONS GATES
 
 Needs no key, no model and no index. It checks, in order:
   1. the labels, questions and scorer files are the ones the report names
@@ -8,9 +8,11 @@ Needs no key, no model and no index. It checks, in order:
      the report and labels also match the manifest;
   2. the report and the labels hold only the expected fields and value types
      (page and line numbers, ids and outcomes; never free text);
-  3. every question in the questions file appears exactly once, either as a
-     row or under the one exclusion it earns (meeting not indexed, unlabeled,
-     disputed), recomputed from the labels and the report's indexed meetings;
+  3. the report's indexed meetings are exactly the meetings that pass every
+     ingest gate in the public gate report (data/gates.json), and every question
+     in the questions file appears exactly once, either as a row or under the one
+     exclusion it earns (meeting not indexed, unlabeled, disputed), recomputed
+     from the labels and those meetings;
   4. every system's outcome, worked out again with the frozen scorer from the
      stored status and clip range, equals the stored outcome, and the summary
      equals the stored summary.
@@ -122,9 +124,41 @@ def tsv_errors(path: Path, header: list[str], label: bool) -> list[str]:
                 _, labeler, verdict, *nums = row
                 if labeler not in ("claude", "codex") or verdict not in ("ANSWERED", "NONE"):
                     errs.append(f"{Path(path).name} line {n}: bad labeler or verdict")
-                if not all(x == "" or x.isdigit() for x in nums):
+                if not all(x == "" or re.fullmatch(r"[0-9]{1,4}", x) for x in nums):
                     errs.append(f"{Path(path).name} line {n}: page and line fields must be numbers")
         return errs
+
+
+def gate_errors(report: dict, gates_path: Path) -> list[str]:
+    """Indexed meetings must be exactly the gate report's passing meetings.
+
+    The gate report holds numbers only: a string is allowed only as a meeting's
+    own id.
+    """
+    try:
+        gates = json.loads(Path(gates_path).read_text())
+    except (OSError, ValueError):
+        return ["the gate report is not readable JSON"]
+
+    def numbers_only(v) -> bool:
+        if isinstance(v, dict):
+            return all(isinstance(k, str) and numbers_only(x) for k, x in v.items())
+        if isinstance(v, list):
+            return all(numbers_only(x) for x in v)
+        return v is None or isinstance(v, (bool, int, float))
+
+    if not isinstance(gates, dict):
+        return ["the gate report must map meeting ids to results"]
+    errs = []
+    for mid, g in gates.items():
+        if not (MEETING.match(mid) and isinstance(g, dict) and g.get("meeting_id") == mid
+                and isinstance(g.get("passed"), bool)
+                and numbers_only({k: v for k, v in g.items() if k != "meeting_id"})):
+            errs.append(f"gate report entry {mid!r} has an unexpected shape")
+    passed = sorted(m for m, g in gates.items() if isinstance(g, dict) and g.get("passed") is True)
+    if sorted(report["config"]["indexed_meetings"]) != passed:
+        errs.append("indexed meetings differ from the meetings that pass every gate")
+    return errs
 
 
 def cohort_errors(report: dict, gold: dict, question_ids: list[str]) -> list[str]:
@@ -182,7 +216,7 @@ def rescore(report: dict, gold: dict, score=None) -> dict:
     }
 
 
-def verify(report: dict, labels: Path, questions: Path, score=None) -> dict:
+def verify(report: dict, labels: Path, questions: Path, gates: Path, score=None) -> dict:
     """All four checks. {"ok", "errors", "summary"}; summary is None when a check before scoring fails."""
     if score is None:
         from evals import score
@@ -197,6 +231,7 @@ def verify(report: dict, labels: Path, questions: Path, score=None) -> dict:
     if sha256(Path(score.__file__)) != cfg["scorer_sha256"]:
         errs.append("the scorer is not the one this report was scored with")
     errs += tsv_errors(labels, LABEL_HEADER, True) + tsv_errors(questions, QUESTION_HEADER, False)
+    errs += gate_errors(report, gates)
     if errs:
         return {"ok": False, "errors": errs, "summary": None}
     gold = score.load_gold(Path(labels))
@@ -215,19 +250,19 @@ def main(argv: list[str] | None = None) -> int:
     from evals import score
 
     args = sys.argv[1:] if argv is None else argv
-    if len(args) != 3:
-        print("usage: python -m evals.verify REPORT LABELS QUESTIONS", file=sys.stderr)
+    if len(args) != 4:
+        print("usage: python -m evals.verify REPORT LABELS QUESTIONS GATES", file=sys.stderr)
         return 2
-    report_path, labels_path, questions_path = (Path(a) for a in args)
+    report_path, labels_path, questions_path, gates_path = (Path(a) for a in args)
     report = json.loads(report_path.read_text())
     errs = []
     manifest_path = report_path.parent / "manifest.json"
     if manifest_path.exists():
         entry = json.loads(manifest_path.read_text())["splits"].get(report_path.stem, {})
-        for kind, path in (("report", report_path), ("labels", labels_path), ("questions", questions_path)):
+        for kind, path in (("report", report_path), ("labels", labels_path), ("questions", questions_path), ("gates", gates_path)):
             if entry.get(kind, {}).get("sha256") != sha256(path):
                 errs.append(f"{path.name} does not match {manifest_path.name}")
-    result = verify(report, labels_path, questions_path, score)
+    result = verify(report, labels_path, questions_path, gates_path, score)
     errs += result["errors"]
     s = result["summary"]
     if s is not None:

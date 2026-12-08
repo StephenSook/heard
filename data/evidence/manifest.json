@@ -2,6 +2,10 @@
   "scorer_sha256": "957c588057d0d90d5b46f7616d89b3eaa15e7d26badfcdeb137b709a5fe09a1a",
   "splits": {
     "dev": {
+      "gates": {
+        "path": "dev-gates.json",
+        "sha256": "b7e90ecac24df7b1103c9b34f61c8220d89b31bf8a4f5e90698470ea516e1cd0"
+      },
       "labels": {
         "path": "dev-labels.tsv",
         "sha256": "a944d5845c56c3deb7a3e5b86060d2814e26a8450b02e6d84fa799c02ceef1fe"
@@ -16,5 +20,5 @@
       }
     }
   },
-  "verify_sha256": "e968e0defbd8a10ad8a27a5b3a74053a5ab0b735f27df26b314047a97b8e8783"
+  "verify_sha256": "8ee737ba100bc589dda24556279420a5309c9fe61dfc67b0c92ab6e71b246693"
 }
