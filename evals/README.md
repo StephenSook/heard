@@ -100,6 +100,14 @@ meeting. 16 of its plays came from another meeting; the scorer counts those as w
 even when the clip may still help, because no labels exist for other meetings. Report:
 `results/dev-unscoped-20261208.json` (page and line numbers only).
 
+After that run, B32 made the all-meetings path pick the closest meeting first (the
+meeting whose chunks have the largest summed fusion score for the question) and then
+search only that meeting. The same check on the dev split, same labels and index, gave
+22 of 63 right (19 right clips, 3 honest silences), 18 wrong clips instead of 28, and 3
+plays from another meeting instead of 16. This is a dev number on the tuning set, not a
+held-out result; the sealed test score (41 of 107) describes the Dec 8 engine with a
+meeting picked. Report: `results/dev-routed-20261208.json`.
+
 ## Deviations from the pre-registration
 
 - 2026-12-08 05:52 EST, logged the same minute it was noticed: while checking three
