@@ -17,7 +17,6 @@ from pipeline.lines import docling_rows, pair_cells
 from pipeline.segment import segment
 from pipeline.timing import tokens
 from pipeline.build_offsets import build_meeting, _load_cell_cache, _save_cell_cache
-from tests.fixtures.make_fixture_pdf import make_fixture_pdf
 
 pytestmark = pytest.mark.ingest
 
@@ -70,6 +69,10 @@ def _build_whisper_json(rows_all, full: bool = True) -> dict:
 
 @pytest.fixture(scope="module")
 def fixture_pdf(tmp_path_factory) -> Path:
+    # Imported here, not at module level: fpdf is an ingest-only dependency,
+    # and the main CI job (pytest -m "not ingest") still imports this module.
+    from tests.fixtures.make_fixture_pdf import make_fixture_pdf
+
     path = tmp_path_factory.mktemp("fixture") / "fixture.pdf"
     make_fixture_pdf(path)
     return path
