@@ -524,7 +524,10 @@ html.reduce-effects .channel-change {
 .deck-tape-selected-badge {
   font-family: var(--font-pixel), monospace;
   font-size: max(11px, calc(14 * var(--u)));
-  color: var(--text-accent);
+  background: var(--text-accent);
+  color: #111111;
+  padding: 0.1em 0.4em;
+  border-radius: 2px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   font-weight: 600;

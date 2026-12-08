@@ -210,6 +210,7 @@ export default function Deck({ meetings, selectedId, onSelect, spinTo, playingId
       <div
         ref={listboxRef}
         role="listbox"
+        aria-orientation="horizontal"
         aria-labelledby={headingId}
         aria-activedescendant={centredTapeId}
         tabIndex={0}
@@ -225,12 +226,16 @@ export default function Deck({ meetings, selectedId, onSelect, spinTo, playingId
           const isSelected = tape.id === selectedId || (tape.id === null && selectedId === null);
           const isPlaying = tape.id !== null && tape.id === playingId;
           const liftPx = isPlaying ? `calc(${pose.drop}px - calc(24 * var(--u)))` : `${pose.drop}px`;
+          const ariaLabel = tape.id === null
+            ? `All meetings, ${tape.count} meetings`
+            : tape.year ? `${tape.label}, ${tape.year}` : tape.label;
           return (
             <div
               key={tape.id ?? "all"}
               id={i === centredIndex ? centredTapeId : `deck-tape-${i}`}
               role="option"
               aria-selected={isSelected}
+              aria-label={ariaLabel}
               className={"deck-tape" + (isSelected ? " deck-tape--selected" : "") + (isPlaying ? " deck-tape--playing" : "")}
               style={{
                 transform: `translate(${pose.x}px, ${liftPx}) rotate(${pose.rotate * 0.5}rad)`,
@@ -244,7 +249,7 @@ export default function Deck({ meetings, selectedId, onSelect, spinTo, playingId
               <div className="deck-tape-body">
                 <div className="deck-tape-reel deck-tape-reel--left" aria-hidden="true" />
                 <div className="deck-tape-reel deck-tape-reel--right" aria-hidden="true" />
-                <div className="deck-tape-label">
+                <div className="deck-tape-label" aria-hidden="true">
                   <span className="deck-tape-condition">
                     {tape.id === null
                       ? <>ALL MEETINGS<br /><span className="deck-tape-count">{tape.count} meetings</span></>
