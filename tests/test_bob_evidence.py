@@ -158,7 +158,9 @@ def _scan_file_for_tokens(path: Path) -> list[str]:
     # Also treat all sha256 values from vectors.json as safe (exact match or substring).
     vectors_hashes = _load_vectors_sha256_set()
     safe_hashes |= vectors_hashes
-    safe_hashes |= _load_model_pins()
+    model_pins = _load_model_pins()
+    safe_hashes |= model_pins
+    known_full = vectors_hashes | model_pins
     matches = _TOKEN_RE.findall(text)
     flagged = []
     for m in matches:
@@ -166,8 +168,9 @@ def _scan_file_for_tokens(path: Path) -> list[str]:
             continue
         if m in safe_hashes:
             continue
-        # Also safe if it is a contiguous substring of any known vectors sha256.
-        if any(m in vh for vh in vectors_hashes):
+        # Also safe if it is a contiguous substring of a known public hash
+        # (receipts can split a long hash across escaped text).
+        if any(m in vh for vh in known_full):
             continue
         if _is_git_commit(m):
             continue
@@ -202,6 +205,19 @@ def test_token_scan_allows_only_the_exact_model_pins(tmp_path):
     f = tmp_path / "pins.md"
     f.write_text(f"revision {pin}\nother {changed}\n")
     assert _scan_file_for_tokens(f) == [changed]
+
+
+def test_token_scan_allows_a_split_model_pin_but_not_a_changed_one(tmp_path):
+    """A pin split by an escaped newline passes; the same split with one change is flagged."""
+    pin = sorted(_load_model_pins())[0]
+    head, tail = pin[:15], pin[15:]
+    changed_tail = ("0" if tail[0] != "0" else "1") + tail[1:]
+    f = tmp_path / "split.jsonl"
+    f.write_text(
+        '{"text": "' + head + "\\n" + tail + '"}\n'
+        + '{"text": "' + head + "\\n" + changed_tail + '"}\n'
+    )
+    assert _scan_file_for_tokens(f) == [changed_tail]
 
 
 def test_token_scan_flags_unknown_hex(tmp_path):
