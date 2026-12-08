@@ -1,0 +1,1 @@
+{"type":"result","timestamp":"2026-12-08T06:23:24.934Z","status":"success","stats":{"task_id":"324270b056e74040fe3b920612bc28de","duration_ms":2057,"session_costs":0.099406,"max_cost":0.5,"tool_calls":0},"last_message":"Ready, Claude Sonnet 4.5."}

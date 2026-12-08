@@ -1,0 +1,1 @@
+{"type":"result","timestamp":"2026-12-08T06:35:08.129Z","status":"success","stats":{"task_id":"20e6fc372e8278a8b240d4f046513c54","duration_ms":1296,"session_costs":0.011756,"max_cost":0.5,"tool_calls":0},"last_message":"ready"}
