@@ -511,5 +511,13 @@
     "receipt_slugs": [
       "28b-trouble-reply"
     ]
+  },
+  "B29": {
+    "plan_step": "Step 8 (tape deck)",
+    "prompt_file": "29-clip-card-and-player-fallback.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "29-clip-card-and-player-fallback"
+    ]
   }
 }
