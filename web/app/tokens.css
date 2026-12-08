@@ -308,6 +308,15 @@ html.reduce-effects .channel-change {
   gap: 0.4em;
 }
 
+/* Care disclaimer below chrome row */
+.care {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: max(12px, calc(14 * var(--u)));
+  color: var(--text-tertiary);
+  text-align: center;
+  margin: 0;
+}
+
 /* Narrow viewports: stack vertically, drop fixed aspect ratio */
 @media (max-width: 700px) {
   .tv {

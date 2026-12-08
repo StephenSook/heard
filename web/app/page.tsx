@@ -5,6 +5,7 @@ import { activeWordIndex, mergeNotice } from "../lib/highlight.mjs";
 import { STORAGE_KEY, reduceEffectsFrom } from "../lib/effects.mjs";
 import { makeLatest } from "../lib/latest.mjs";
 import { formatTimecode } from "../lib/timecode.mjs";
+import { watchUrlAt } from "../lib/youtube.mjs";
 import { meetingIdOf, yearOf } from "../lib/meeting.mjs";
 import { CHANNEL_FRAMES } from "../lib/channel.mjs";
 import { scrollTopFor } from "../lib/wordwindow.mjs";
@@ -627,7 +628,22 @@ export default function Home() {
                 Ask to remove this clip
               </a>
             </span>
+            <span>
+              {"Plays " + formatTimecode(clip.start_second) + " to " + formatTimecode(clip.end_second)}
+            </span>
+            <span>
+              <a
+                href={watchUrlAt(clip.video_id, clip.start_second)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open on YouTube at this second
+              </a>
+            </span>
           </div>
+          <p className="care crt">
+            Not medical advice. Talk to your own care team before you change anything.
+          </p>
         </>
       );
     }
