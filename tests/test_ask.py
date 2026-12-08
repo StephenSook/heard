@@ -661,3 +661,91 @@ def test_ask_masks_name_in_clip_words_and_preserves_word_times_length():
     assert "[name]" in clip["words"]
     assert "Smith" not in clip["words"]
     assert len(clip["words"]) == len(clip["word_times"])
+
+
+# ---------------------------------------------------------------------------
+# B32: routing tests
+# ---------------------------------------------------------------------------
+
+MEETINGS_TWO = {
+    "C26": {
+        "condition": "Sickle Cell Disease",
+        "date": "February 7, 2014",
+        "transcript_pdf_url": "https://example.org/c26-transcript.pdf",
+    },
+    "C99": {
+        "condition": "Other Condition",
+        "date": "January 1, 2020",
+        "transcript_pdf_url": "https://example.org/c99-transcript.pdf",
+    },
+}
+
+
+def _deps_with_route(route_fn, meetings=None, results=None, rerank=2, judge="PLAY"):
+    """Return a Deps whose route is route_fn, everything else is a simple fake."""
+    fake = Fake(results=results, rerank=rerank, judge=judge)
+    return Deps(
+        search=fake.search,
+        screen=fake.screen,
+        rerank=fake.rerank,
+        judge=fake.judge,
+        meetings=meetings if meetings is not None else MEETINGS,
+        route=route_fn,
+    ), fake
+
+
+def test_routed_ask_searches_with_routed_id():
+    deps, fake = _deps_with_route(lambda q: "C26")
+    result = ask("how do people handle pain", deps)
+    assert result["status"] == "play"
+    # search must have been called with the routed meeting id
+    assert fake.search_calls[0][2] == "C26"
+
+
+def test_route_none_field_searches_with_none():
+    """route=None in Deps means unscoped search."""
+    fake = Fake()
+    deps = fake.deps()  # route not set, defaults to None
+    result = ask("how do people handle pain", deps)
+    assert result["status"] == "play"
+    assert fake.search_calls[0][2] is None
+
+
+def test_route_raises_searches_with_none():
+    def _bad(q):
+        raise RuntimeError("boom")
+
+    deps, fake = _deps_with_route(_bad)
+    result = ask("how do people handle pain", deps)
+    assert result["status"] == "play"
+    assert fake.search_calls[0][2] is None
+
+
+def test_route_returns_unknown_id_searches_with_none():
+    deps, fake = _deps_with_route(lambda q: "UNKNOWN")
+    result = ask("how do people handle pain", deps)
+    assert result["status"] == "play"
+    assert fake.search_calls[0][2] is None
+
+
+def test_scoped_ask_never_calls_route():
+    route_calls = []
+
+    def _route(q):
+        route_calls.append(q)
+        return "C99"
+
+    deps, fake = _deps_with_route(_route, meetings=MEETINGS_TWO)
+    result = ask("how do people handle pain", deps, meeting_id="C26")
+    assert result["status"] == "play"
+    assert route_calls == []
+    assert fake.search_calls[0][2] == "C26"
+
+
+def test_routed_silence_carries_condition_in_message():
+    deps, fake = _deps_with_route(lambda q: "C26", results=[])
+    result = ask("how do people handle pain", deps)
+    assert result["status"] == "silent"
+    cond = MEETINGS["C26"]["condition"]
+    assert cond in result["message"]
+    assert "Pick a meeting on the deck" in result["message"]

@@ -83,6 +83,7 @@ class Deps:
     rerank: Callable[[str, list[str]], int | None]
     judge: Callable[[str, str], str | None]
     meetings: dict[str, dict]
+    route: Callable[[str], str | None] | None = None
 
 
 def ascii_punct(text: str) -> str:
@@ -180,8 +181,17 @@ def self_harm_method(text: str) -> bool:
     return _matches(SELF_HARM_METHOD_PATTERNS, text)
 
 
-def _silent(notice: dict | None, meeting_id: str | None = None) -> dict:
-    msg = SILENT_ONE_MESSAGE if meeting_id is not None else SILENT["message"]
+def _silent(notice: dict | None, meeting_id: str | None = None, routed_condition: str | None = None) -> dict:
+    if routed_condition is not None:
+        msg = (
+            "No one in the closest meeting, "
+            + routed_condition
+            + ", spoke to that question. Pick a meeting on the deck to search another one."
+        )
+    elif meeting_id is not None:
+        msg = SILENT_ONE_MESSAGE
+    else:
+        msg = SILENT["message"]
     out = {"status": "silent", "message": msg}
     if notice is not None:
         out["notice"] = notice
@@ -266,9 +276,23 @@ def ask(
             return {"status": "card", "card": card_for(label)}
         notice = notice_from(card_for(label))
 
-    # d. Search.
-    results = deps.search(q, SEARCH_DEPTH, meeting_id)
+    # d. Route (when no meeting is pinned and routing is available).
+    routed_id: str | None = None
+    if meeting_id is None and deps.route is not None:
+        try:
+            candidate = deps.route(q)
+            if candidate is not None and candidate in deps.meetings:
+                routed_id = candidate
+        except Exception:
+            pass
+
+    # e. Search.
+    search_id = meeting_id if meeting_id is not None else routed_id
+    results = deps.search(q, SEARCH_DEPTH, search_id)
     if not results:
+        if routed_id is not None:
+            routed_condition = deps.meetings[routed_id]["condition"]
+            return _silent(notice, routed_condition=routed_condition)
         return _silent(notice, meeting_id)
 
     # e. Rerank.
@@ -284,6 +308,9 @@ def ask(
     if not 0 <= best <= len(results):
         return _trouble(notice)
     if best == 0:
+        if routed_id is not None:
+            routed_condition = deps.meetings[routed_id]["condition"]
+            return _silent(notice, routed_condition=routed_condition)
         return _silent(notice, meeting_id)
 
     # f. Judge.
@@ -295,6 +322,9 @@ def ask(
     except Exception:
         return _trouble(notice)
     if verdict == "SILENT":
+        if routed_id is not None:
+            routed_condition = deps.meetings[routed_id]["condition"]
+            return _silent(notice, routed_condition=routed_condition)
         return _silent(notice, meeting_id)
     if verdict == "PLAY":
         pass
@@ -304,10 +334,19 @@ def ask(
     # g. Clip rules.
     wish = death_wish(passage)
     if self_harm_method(passage):
+        if routed_id is not None:
+            routed_condition = deps.meetings[routed_id]["condition"]
+            return _silent(notice, routed_condition=routed_condition)
         return _silent(notice, meeting_id)
     if wish and label != "NONE":
+        if routed_id is not None:
+            routed_condition = deps.meetings[routed_id]["condition"]
+            return _silent(notice, routed_condition=routed_condition)
         return _silent(notice, meeting_id)
     if dose_question and dose_stated(passage):
+        if routed_id is not None:
+            routed_condition = deps.meetings[routed_id]["condition"]
+            return _silent(notice, routed_condition=routed_condition)
         return _silent(notice, meeting_id)
 
     # h. Play.

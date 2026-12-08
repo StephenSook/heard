@@ -75,6 +75,7 @@ def build_deps(root: Path, env: Mapping[str, str]) -> Deps:
         rerank=rerank,
         judge=judge,
         meetings=load_meetings(root / "data/meetings.csv"),
+        route=lambda q: searcher.route(q),
     )
 
 
