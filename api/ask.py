@@ -149,17 +149,20 @@ def input_ok(question: str, deps: Deps, meeting_id: str | None = None) -> bool:
 
 def resting_reply(
     question: str,
-    deps: Deps,
+    deps: Deps | None,
     meeting_id: str | None = None,
     not_now: bool = False,
 ) -> dict:
     """Return the appropriate reply when the system cannot answer right now.
 
-    Makes no network call.
+    Makes no network call.  When deps is None the meeting_id check is skipped.
     """
-    if not input_ok(question, deps, meeting_id):
+    q = question.strip()
+    if not q or len(q) > MAX_QUESTION_CHARS:
         return {"status": "invalid"}
-    regex = regex_screen(question.strip())
+    if deps is not None and meeting_id is not None and meeting_id not in deps.meetings:
+        return {"status": "invalid"}
+    regex = regex_screen(q)
     if regex != "NONE" and not not_now:
         return {"status": "card", "card": card_for(regex)}
     return _resting(notice_from(card_for(regex) if regex != "NONE" else None, card_for("UNAVAILABLE")))

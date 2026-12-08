@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from api import granite
-from api.ask import RESTING_MESSAGE, Deps, ask, input_ok, resting_reply
+from api.ask import MAX_QUESTION_CHARS, RESTING_MESSAGE, Deps, ask, input_ok, resting_reply
 from api.evidence import load_evidence
 from api.ratelimit import RateLimiter, client_key
 from api.safety import card_for
@@ -116,6 +116,10 @@ class _Lazy:
                 self._loaded = True
         return self._value
 
+    def peek(self):
+        """Return the value if already loaded, else None. Never loads."""
+        return self._value if self._loaded else None
+
 
 def _json(content: dict) -> JSONResponse:
     return JSONResponse(content, status_code=200, headers=_NO_STORE)
@@ -154,11 +158,7 @@ def create_app(
         return meetings.get()
 
     def _rest(question: str, meeting_id: str | None) -> dict:
-        try:
-            loaded = deps.get()
-        except Exception:
-            return resting_reply(question, None, meeting_id)  # type: ignore[arg-type]
-        return resting_reply(question, loaded, meeting_id)
+        return resting_reply(question, deps.peek(), meeting_id)
 
     mcp_server = build_server(_answer, _meetings_list, allowed_hosts, allow=_limiter.allow, rest=_rest)
 
@@ -202,35 +202,24 @@ def create_app(
         if not isinstance(not_now, bool):
             return _json({"status": "invalid"})
 
-        # Load deps so we can run input_ok and resting_reply without network.
-        try:
-            loaded = deps.get()
-        except Exception:
-            loaded = None
-
         question: str = body["question"]
-
-        # Reject bad input before touching the limiter.
-        if loaded is not None and not input_ok(question, loaded, meeting_id):
-            return _json({"status": "invalid"})
-        if loaded is None and not question.strip():
+        q = question.strip()
+        if not q or len(q) > MAX_QUESTION_CHARS:
             return _json({"status": "invalid"})
 
         key = "web:" + client_key(request.headers, request.client.host if request.client else "unknown")
         if not _limiter.allow(key):
-            if loaded is None:
-                return _json({"status": "card", "card": card_for("UNAVAILABLE")})
-            return _json(resting_reply(question, loaded, meeting_id, not_now))
+            return _json(resting_reply(question, deps.peek(), meeting_id, not_now))
 
-        def _ask_body() -> dict:
-            if loaded is None:
-                return {"status": "card", "card": card_for("UNAVAILABLE")}
-            try:
-                return ask(question, loaded, meeting_id, not_now)
-            except Exception:
-                return {"status": "card", "card": card_for("UNAVAILABLE")}
+        try:
+            loaded = await run_in_threadpool(deps.get)
+        except Exception:
+            return _json({"status": "card", "card": card_for("UNAVAILABLE")})
 
-        return _json(await run_in_threadpool(_ask_body))
+        try:
+            return _json(ask(question, loaded, meeting_id, not_now))
+        except Exception:
+            return _json({"status": "card", "card": card_for("UNAVAILABLE")})
 
     app.mount("/api", mcp_server.streamable_http_app())
 

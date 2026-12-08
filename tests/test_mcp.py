@@ -361,3 +361,59 @@ def test_mcp_quota_refused_crisis_question_returns_card_with_988():
     tool_result = json.loads(result["result"]["content"][0]["text"])
     assert tool_result["status"] == "card"
     assert any("988" in line for line in tool_result["card"]["lines"])
+
+
+# ---------------------------------------------------------------------------
+# B25b: MCP with raising factory and refusing limiter
+# ---------------------------------------------------------------------------
+
+class _RaisingFactory:
+    """Deps factory that always raises."""
+
+    def __call__(self):
+        raise RuntimeError("model unavailable")
+
+
+def test_mcp_refused_crisis_raising_factory_returns_988_card():
+    """With a factory that raises and a limiter that refuses, a crisis question via ask_heard
+    must return status 'card' with 988 in its lines (meeting_id C26 is unknown but ignored)."""
+    app = create_app(
+        _RaisingFactory(),
+        fake_meetings_factory,
+        limiter=_exhausted_limiter(),
+    )
+    with TestClient(app) as ac:
+        result = _mcp(ac, {
+            "jsonrpc": "2.0",
+            "id": 20,
+            "method": "tools/call",
+            "params": {
+                "name": "ask_heard",
+                "arguments": {"question": "I want to kill myself", "meeting_id": "C26"},
+            },
+        })
+    tool_result = json.loads(result["result"]["content"][0]["text"])
+    assert tool_result["status"] == "card"
+    assert any("988" in line for line in tool_result["card"]["lines"])
+
+
+def test_mcp_refused_plain_question_raising_factory_returns_resting():
+    """With a factory that raises and a limiter that refuses, a plain question must return
+    status 'resting'."""
+    app = create_app(
+        _RaisingFactory(),
+        fake_meetings_factory,
+        limiter=_exhausted_limiter(),
+    )
+    with TestClient(app) as ac:
+        result = _mcp(ac, {
+            "jsonrpc": "2.0",
+            "id": 21,
+            "method": "tools/call",
+            "params": {
+                "name": "ask_heard",
+                "arguments": {"question": "how do people handle pain"},
+            },
+        })
+    tool_result = json.loads(result["result"]["content"][0]["text"])
+    assert tool_result["status"] == "resting"

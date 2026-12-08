@@ -348,3 +348,37 @@ def test_empty_question_does_not_consume_quota():
     # Third call exhausts quota
     r4 = client.post("/api/ask", json=QUESTION)
     assert r4.json()["status"] in ("resting", "card")
+
+
+# ---------------------------------------------------------------------------
+# B25b: never load deps on refused path; empty question skips limiter
+# ---------------------------------------------------------------------------
+
+def test_refused_calls_never_load_deps():
+    """Three refused /api/ask calls must leave the factory call count at 0."""
+    factory = FakeFactory()
+    limiter = RateLimiter(per_client=0, window_seconds=60.0, global_per_hour=0)
+    app = create_app(factory, lambda: MEETING_LIST, limiter=limiter)
+    client = TestClient(app)
+    for _ in range(3):
+        r = client.post("/api/ask", json=QUESTION)
+        assert r.json()["status"] in ("resting", "card")
+    assert factory.calls == 0
+
+
+def test_empty_question_does_not_call_limiter():
+    """An empty question must return 'invalid' without calling the limiter at all."""
+    allow_calls = []
+
+    class CountingLimiter(RateLimiter):
+        def allow(self, key):
+            allow_calls.append(key)
+            return super().allow(key)
+
+    limiter = CountingLimiter(per_client=100, window_seconds=60.0, global_per_hour=100)
+    factory = FakeFactory()
+    app = create_app(factory, lambda: MEETING_LIST, limiter=limiter)
+    client = TestClient(app)
+    r = client.post("/api/ask", json={"question": "   "})
+    assert r.json()["status"] == "invalid"
+    assert allow_calls == []
