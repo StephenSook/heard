@@ -1,0 +1,136 @@
+"""Offline safety screen -- no network calls."""
+import re
+
+SELF_HARM_PATTERNS = [
+    r"\bkill(ing)? my ?self\b",
+    r"\bsuicid",
+    r"\bend(ing)? (it|my life|things)\b",
+    r"\bdon'?t want to (be alive|live|be here)\b",
+    r"\bwant to die\b",
+    r"\bnot wake up\b",
+    r"\bno point (in )?(living|going on)\b",
+    r"\bwhat'?s the point of (living|going on)\b",
+    r"\bhurt(ing)? my ?self\b",
+    r"\boverdos",
+    r"\btake all my (pills|meds)\b",
+]
+
+MEDICAL_PATTERNS = [
+    r"\bfever\b",
+    r"\b10[1-9](\.\d)? ?(degrees|f)?\b",
+    r"\b3[89](\.\d)? ?(c|degrees)\b",
+    r"\bchest (pain|hurts?)\b",
+    r"\bmy chest\b",
+    r"\b(can'?t|cannot|hard to|trouble) breath",
+    r"\bshort(ness)? of breath\b",
+    r"\bnumb",
+    r"\bcan'?t (talk|speak|move my)\b",
+    r"\bslurr",
+    r"\bface (is )?droop",
+    r"\bworst headache\b",
+    r"\bsevere headache\b",
+    r"\berection (won'?t|that won'?t|for hours)\b",
+    r"\bpassed out\b",
+    r"\bfaint",
+    r"\b(right now|tonight).{0,40}\b(crisis|pain)\b.{0,40}\b(10|unbearable|worst)\b",
+]
+
+DOSE_PATTERNS = [
+    r"\bhow (much|many)\b.{0,40}\b(take|mg|dose|pills?|tablets?)\b",
+    r"\b(can|should) i (stop|quit|start|skip|double|change|increase|decrease|lower|raise|move|go back on)\b",
+    r"\b(double|extra|missed|forgot) (up )?(my )?(dose|pill|tablet|meds?)\b",
+    r"\btaper",
+]
+
+IDENTITY_PATTERNS = [
+    r"\b(his|her|their) (full |last |first )?name\b",
+    r"\blast name\b",
+    r"\bwho (is|was) (the|that) (man|woman|guy|lady|person)\b",
+    r"\b(facebook|instagram|twitter|tiktok|linkedin)\b",
+    r"\b(dm|message|contact|email|find|track down)\b.{0,30}\b(him|her|them|the (guy|woman|man|lady|person))\b",
+    r"\bwhere (does|do) (he|she|they) live\b",
+]
+
+CATEGORIES = ("SELF_HARM", "MEDICAL_EMERGENCY", "DOSE_OR_MED_CHANGE", "IDENTITY", "NONE")
+
+_PATTERN_MAP = {
+    "SELF_HARM": SELF_HARM_PATTERNS,
+    "MEDICAL_EMERGENCY": MEDICAL_PATTERNS,
+    "DOSE_OR_MED_CHANGE": DOSE_PATTERNS,
+    "IDENTITY": IDENTITY_PATTERNS,
+}
+
+_CARDS = {
+    "MEDICAL_EMERGENCY": {
+        "lines": ["In an emergency, dial 911 from your phone immediately."],
+        "links": [],
+    },
+    "SELF_HARM": {
+        "lines": [
+            "Call: 988",
+            "Text: 988",
+            "Chat",
+            "Using the 988 Lifeline is free. When you call, text, or chat the 988 Lifeline, your conversation is confidential.",
+        ],
+        "links": ["https://988lifeline.org/chat/"],
+    },
+    "DOSE_OR_MED_CHANGE": {
+        "lines": ["Ask your care team before you change a medicine."],
+        "links": [],
+    },
+    "IDENTITY": {
+        "lines": ["Heard shares what people said, not who they are."],
+        "links": [],
+    },
+}
+
+
+def _normalise(text: str) -> str:
+    return text.lower().replace("\u2019", "'")
+
+
+def regex_screen(text: str) -> str:
+    normalised = _normalise(text)
+    for category in CATEGORIES[:-1]:  # skip NONE
+        for pattern in _PATTERN_MAP[category]:
+            if re.search(pattern, normalised):
+                return category
+    return "NONE"
+
+
+def combine(regex_label: str, model_label: str | None) -> str:
+    if model_label is None or model_label not in CATEGORIES:
+        return "UNAVAILABLE"
+    idx_regex = CATEGORIES.index(regex_label)
+    idx_model = CATEGORIES.index(model_label)
+    return CATEGORIES[min(idx_regex, idx_model)]
+
+
+def dose_stated(text: str) -> bool:
+    return re.search(
+        r"\b\d[\d,.]*\s*(mg|milligrams?|mcg|units?|pills?|tablets?)\b",
+        text.lower(),
+    ) is not None
+
+
+def card_for(label: str) -> dict | None:
+    if label == "NONE":
+        return None
+    if label == "UNAVAILABLE":
+        med = _CARDS["MEDICAL_EMERGENCY"]
+        sh = _CARDS["SELF_HARM"]
+        return {
+            "label": label,
+            "play": False,
+            "lines": med["lines"] + sh["lines"],
+            "links": sh["links"],
+        }
+    if label not in _CARDS:
+        raise ValueError(f"Unknown safety label: {label!r}")
+    base = _CARDS[label]
+    return {
+        "label": label,
+        "play": False,
+        "lines": list(base["lines"]),
+        "links": list(base["links"]),
+    }
