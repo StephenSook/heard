@@ -141,7 +141,7 @@ def create_app(
     async def post_ask(request: Request) -> JSONResponse:
         try:
             body = json.loads(await request.body())
-        except (ValueError, UnicodeDecodeError):
+        except (ValueError, UnicodeDecodeError, RecursionError):
             return _json({"status": "invalid"})
         if not isinstance(body, dict) or not isinstance(body.get("question"), str):
             return _json({"status": "invalid"})

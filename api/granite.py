@@ -78,7 +78,9 @@ class GraniteClient:
                 json=body,
                 headers={"Authorization": "Bearer " + self._api_key},
             )
-        except httpx.HTTPError:
+        except Exception:
+            # httpx errors, and anything raised while building the request
+            # (a malformed key raises UnicodeEncodeError, whose repr holds it).
             return None
         if resp.status_code in (402, 429):
             raise GraniteResting()

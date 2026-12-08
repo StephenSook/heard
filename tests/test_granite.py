@@ -219,3 +219,11 @@ def test_all_three_return_none_when_granite_fails():
     assert screen(c, "q") is None
     assert rerank(c, "q", ["a"]) is None
     assert judge(c, "q", "p") is None
+
+
+def test_chat_json_returns_none_and_hides_a_malformed_key():
+    # A key with a non-ASCII character makes httpx raise UnicodeEncodeError
+    # (not an httpx error) while building the header; its repr holds the key.
+    bad_key = "test-key-\u2019-not-real"
+    client = GraniteClient(bad_key, transport=httpx.MockTransport(_answer('{"label": "NONE"}')))
+    assert client.chat_json("q") is None

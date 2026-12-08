@@ -234,3 +234,11 @@ def test_vercel_json_routes_api_then_web():
     exclude = config["services"]["api"]["functions"]["main.py"]["excludeFiles"]
     assert "web/**" in exclude
     assert "evals/**" in exclude
+
+
+def test_ask_deeply_nested_json_is_invalid_not_a_500():
+    body = ("[" * 20000 + "]" * 20000).encode()
+    r = _client().post("/api/ask", content=body, headers={"content-type": "application/json"})
+    assert r.status_code == 200
+    assert r.json() == {"status": "invalid"}
+    assert r.headers["cache-control"] == "no-store"

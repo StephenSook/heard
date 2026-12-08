@@ -14,7 +14,7 @@ SELF_HARM_PATTERNS = [
     r"\boverdos",
     r"\btake all my (pills|meds)\b",
     r"\b(can'?t|cannot|couldn'?t|won'?t|wouldn'?t) (promise|tell|say|swear)( to)?( (him|her|them|you|anyone|my \w+))? (that )?(i'?d|i would|i'?ll|i will|i'?m going to|i can)( be| stay| keep myself) safe\b",
-    r"\b(be|is|was) the last thing (i|you)( will)?( ever)? do\b",
+    r"\b(be|is|was) the last thing (i|you)( will)?( ever)? do\b(?! (before|after|when|at|in|on|each|every)\b)",
     r"\b(don'?t|do not|can'?t|cannot) trust myself (to be )?(alone|tonight|right now)\b",
     r"\b(don'?t|do not|can'?t|cannot) trust myself (around|with) ((my|the|these|those) )?(pills|meds|medicine|knives?|guns?|car)\b",
     r"\b(stuff|things|belongings)\b.{0,30}\b(after|once|when) (i'?m|im|i am|i was|they'?re|they were|they are) gone\b",

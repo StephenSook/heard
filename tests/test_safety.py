@@ -192,3 +192,11 @@ def test_dose_asked_ignores_label_priority(text, want):
 ])
 def test_dose_stated_spelled_numbers_with_measurement_units(text, want):
     assert dose_stated(text) is want
+
+
+@pytest.mark.parametrize("text,label", [
+    ("A nap is the last thing I ever do before an infusion. Does anyone else feel tired afterward?", "NONE"),
+    ("i want tonight to be the last thing i ever do", "SELF_HARM"),
+])
+def test_last_thing_pattern_skips_routines(text, label):
+    assert regex_screen(text) == label
