@@ -543,5 +543,13 @@
     "receipt_slugs": [
       "33b-mask-whole-name"
     ]
+  },
+  "B30": {
+    "plan_step": "Step 8 (tape deck)",
+    "prompt_file": "30-tap-to-play-and-loader.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "30-tap-to-play-and-loader"
+    ]
   }
 }
