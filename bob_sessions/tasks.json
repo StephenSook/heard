@@ -223,5 +223,13 @@
     "receipt_slugs": [
       "14c-honorifics"
     ]
+  },
+  "B14d": {
+    "plan_step": "Step 4 (index)",
+    "prompt_file": "14d-index.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "14d-index"
+    ]
   }
 }
