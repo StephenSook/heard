@@ -175,5 +175,13 @@
     "receipt_slugs": [
       "12d-guard-tokens"
     ]
+  },
+  "B13": {
+    "plan_step": "Step 4 (embed)",
+    "prompt_file": "13-step4-embed.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "13-step4-embed"
+    ]
   }
 }
