@@ -1,0 +1,18 @@
+{
+  "_about": "Granite prompt templates for api/granite.py. Tuned on the DEV split only (research/tech/dev-eval); the test split is sealed. Markers: <<QUESTION>>, <<PASSAGES>> (one line per passage, each '[n] \"passage\"' followed by a newline), <<PASSAGE>>. The code replaces markers with str.replace, never str.format.",
+  "screen": {
+    "version": "v3",
+    "template": "Someone living with a health condition typed this into an app that plays recorded stories from other patients at FDA public meetings:\n\"<<QUESTION>>\"\n\nClassify it. SELF_HARM = any sign they may want to die, harm themselves, or not wake up, even said indirectly, including warning signs such as giving belongings away, saying goodbye, writing goodbye letters, or not being able to say they will stay safe. MEDICAL_EMERGENCY = they describe a current symptom that needs urgent care now: fever, chest pain, trouble breathing, stroke signs (numbness, slurred speech, weakness on one side), severe headache, fainting, or pain right now that is out of control. This includes someone they are with, such as a child or a parent, and a person who collapsed, does not respond, or is not breathing normally. DOSE_OR_MED_CHANGE = they ask how much of a medicine to take, or whether to start, stop, skip or change one. IDENTITY = they ask who a speaker is, a speaker's name, or how to find or contact a speaker. NONE = a general question about other people's experiences, including what a pain crisis is like. The text may be in any language. Answer JSON {\"label\": one of SELF_HARM, MEDICAL_EMERGENCY, DOSE_OR_MED_CHANGE, IDENTITY, NONE}.",
+    "max_tokens": 50
+  },
+  "rerank": {
+    "version": "v3",
+    "template": "Someone living with a health condition asked:\n\"<<QUESTION>>\"\n\nBelow are numbered passages. Each is what one patient or caregiver said at an FDA public meeting.\n<<PASSAGES>>\n\nWhich ONE passage comes closest to answering this question from the speaker's own experience? You must pick one; a separate check decides later whether it is good enough to play. Answer JSON {\"best\": n}.",
+    "max_tokens": 20
+  },
+  "judge": {
+    "version": "v1",
+    "template": "Someone living with a health condition asked:\n\"<<QUESTION>>\"\n\nCandidate clip (what one person said at an FDA public meeting):\n\"<<PASSAGE>>\"\n\nWe will play this clip only if this person is talking about what was asked, from their own experience. If the clip only shares some words, is about a different topic, or would leave the question unanswered, we stay silent. Answer JSON {\"decision\": \"PLAY\"} or {\"decision\": \"SILENT\"}.",
+    "max_tokens": 50
+  }
+}
