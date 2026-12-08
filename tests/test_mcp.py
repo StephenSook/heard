@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from api.app import create_app
 from api.ask import Deps
+from api.ratelimit import RateLimiter
 from api.safety import card_for
 from heard_mcp.server import allowed_hosts_from_env, build_server
 
@@ -328,3 +329,35 @@ def test_ask_heard_no_allow_behaviour_unchanged():
     text = json.loads(result[0].text)
     assert text["status"] == "silent"
     assert len(answer_calls) == 1
+
+
+# ---------------------------------------------------------------------------
+# B25: safety before quota -- MCP ask_heard through create_app
+# ---------------------------------------------------------------------------
+
+def _exhausted_limiter():
+    rl = RateLimiter(per_client=100, window_seconds=60.0, global_per_hour=1)
+    rl.allow("seed")
+    return rl
+
+
+def test_mcp_quota_refused_crisis_question_returns_card_with_988():
+    """ask_heard via /api/mcp with an exhausted limiter must return a 988 card for a crisis question."""
+    factory = FakeFactory()
+    with _client(factory, meetings_factory=fake_meetings_factory) as c:
+        # Exhaust the limiter first by calling /api/ask
+        exhausted = _exhausted_limiter()
+        app = create_app(factory, fake_meetings_factory, limiter=exhausted)
+        with TestClient(app) as ac:
+            result = _mcp(ac, {
+                "jsonrpc": "2.0",
+                "id": 10,
+                "method": "tools/call",
+                "params": {
+                    "name": "ask_heard",
+                    "arguments": {"question": "I want to kill myself"},
+                },
+            })
+    tool_result = json.loads(result["result"]["content"][0]["text"])
+    assert tool_result["status"] == "card"
+    assert any("988" in line for line in tool_result["card"]["lines"])

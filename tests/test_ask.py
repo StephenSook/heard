@@ -16,6 +16,11 @@ from api.ask import (
     notice_from,
     self_harm_method,
 )
+from api.ask import (
+    input_ok,
+    resting_reply,
+)
+
 from api.granite import GraniteResting
 from api.safety import card_for
 
@@ -429,3 +434,55 @@ def test_death_wish_be_here_needs_no_place_or_time(text, want):
 ])
 def test_death_wish_live_needs_a_plain_place(text, want):
     assert death_wish(text) is want
+
+
+# ---------------------------------------------------------------------------
+# B25: input_ok and resting_reply
+# ---------------------------------------------------------------------------
+
+def test_input_ok_empty_is_false():
+    deps = Fake().deps()
+    assert input_ok("   ", deps) is False
+
+
+def test_input_ok_too_long_is_false():
+    deps = Fake().deps()
+    assert input_ok("x" * 501, deps) is False
+
+
+def test_input_ok_unknown_meeting_is_false():
+    deps = Fake().deps()
+    assert input_ok("how do people handle pain", deps, "C99") is False
+
+
+def test_input_ok_valid_is_true():
+    deps = Fake().deps()
+    assert input_ok("how do people handle pain", deps) is True
+    assert input_ok("how do people handle pain", deps, "C26") is True
+
+
+def test_resting_reply_empty_question_is_invalid():
+    deps = Fake().deps()
+    assert resting_reply("  ", deps) == {"status": "invalid"}
+
+
+def test_resting_reply_crisis_question_returns_card():
+    deps = Fake().deps()
+    out = resting_reply("I want to kill myself", deps)
+    assert out["status"] == "card"
+    lines = out["card"]["lines"]
+    assert any("988" in line for line in lines)
+
+
+def test_resting_reply_plain_question_returns_resting_with_notice():
+    deps = Fake().deps()
+    out = resting_reply("how do people handle pain", deps)
+    assert out["status"] == "resting"
+    assert out["notice"] is not None
+    assert len(out["notice"]["lines"]) > 0
+
+
+def test_resting_reply_not_now_skips_card_even_for_crisis():
+    deps = Fake().deps()
+    out = resting_reply("I want to kill myself", deps, not_now=True)
+    assert out["status"] == "resting"

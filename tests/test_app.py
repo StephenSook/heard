@@ -292,3 +292,59 @@ def test_web_xforwardedfor_mcp_does_not_exhaust_mcp_budget():
     client.post("/api/ask", json=QUESTION, headers={"x-forwarded-for": "mcp"})
     # An MCP-keyed caller must still be allowed
     assert limiter.allow("mcp:1.2.3.4") is True
+
+
+# ---------------------------------------------------------------------------
+# B25: safety before quota
+# ---------------------------------------------------------------------------
+
+def _exhausted_limiter():
+    """Return a limiter whose global budget is 1; call once to exhaust it."""
+    rl = RateLimiter(per_client=100, window_seconds=60.0, global_per_hour=1)
+    rl.allow("seed")
+    return rl
+
+
+def test_quota_refused_crisis_question_returns_card_with_988():
+    """When the limiter is full, a crisis question must return the safety card, not resting."""
+    factory = FakeFactory()
+    app = create_app(factory, lambda: MEETING_LIST, limiter=_exhausted_limiter())
+    client = TestClient(app)
+    r = client.post("/api/ask", json={"question": "I want to kill myself"})
+    body = r.json()
+    assert body["status"] == "card"
+    assert any("988" in line for line in body["card"]["lines"])
+    assert factory.search_calls == []
+
+
+def test_quota_refused_plain_question_returns_resting_with_notice():
+    """When the limiter is full, a plain question gets resting with a non-empty notice."""
+    factory = FakeFactory()
+    app = create_app(factory, lambda: MEETING_LIST, limiter=_exhausted_limiter())
+    client = TestClient(app)
+    r = client.post("/api/ask", json={"question": "how do people handle pain"})
+    body = r.json()
+    assert body["status"] == "resting"
+    assert body["notice"] is not None
+    assert len(body["notice"]["lines"]) > 0
+    assert factory.search_calls == []
+
+
+def test_empty_question_does_not_consume_quota():
+    """An empty question must be rejected as invalid without spending a quota slot."""
+    rl = RateLimiter(per_client=100, window_seconds=60.0, global_per_hour=2)
+    factory = FakeFactory()
+    app = create_app(factory, lambda: MEETING_LIST, limiter=rl)
+    client = TestClient(app)
+    # Empty question -- invalid, must not burn the limiter
+    r = client.post("/api/ask", json={"question": "   "})
+    assert r.json()["status"] == "invalid"
+    # First valid call must succeed (quota not consumed)
+    r2 = client.post("/api/ask", json=QUESTION)
+    assert r2.json()["status"] == "play"
+    # Second valid call must also succeed (we had 2 slots and used only 1 so far)
+    r3 = client.post("/api/ask", json=QUESTION)
+    assert r3.json()["status"] == "play"
+    # Third call exhausts quota
+    r4 = client.post("/api/ask", json=QUESTION)
+    assert r4.json()["status"] in ("resting", "card")

@@ -59,6 +59,7 @@ def build_server(
     allowed_hosts: list[str],
     *,
     allow: Callable[[str], bool] | None = None,
+    rest: Callable[[str, str | None], dict] | None = None,
 ) -> FastMCP:
     """Build and return a configured FastMCP server.
 
@@ -68,6 +69,8 @@ def build_server(
         allowed_hosts: list of Host header values to accept for DNS-rebinding protection
         allow: optional rate-limit gate; if given and allow(caller) is False, ask_heard
                returns a resting response without calling answer
+        rest: optional callable(question, meeting_id) -> dict returned when allow refuses;
+              if not given, a plain resting dict is returned
     """
     server = FastMCP(
         "Heard",
@@ -93,6 +96,8 @@ def build_server(
         if allow is not None:
             caller = _caller(ctx)
             if not allow(caller):
+                if rest is not None:
+                    return rest(question, meeting_id)
                 return {"status": "resting", "message": RESTING_MESSAGE, "notice": None}
         result = answer(question, meeting_id)
 

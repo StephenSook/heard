@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from api import granite
-from api.ask import RESTING_MESSAGE, Deps, ask
+from api.ask import RESTING_MESSAGE, Deps, ask, input_ok, resting_reply
 from api.evidence import load_evidence
 from api.ratelimit import RateLimiter, client_key
 from api.safety import card_for
@@ -153,7 +153,14 @@ def create_app(
     def _meetings_list() -> list[dict]:
         return meetings.get()
 
-    mcp_server = build_server(_answer, _meetings_list, allowed_hosts, allow=_limiter.allow)
+    def _rest(question: str, meeting_id: str | None) -> dict:
+        try:
+            loaded = deps.get()
+        except Exception:
+            return resting_reply(question, None, meeting_id)  # type: ignore[arg-type]
+        return resting_reply(question, loaded, meeting_id)
+
+    mcp_server = build_server(_answer, _meetings_list, allowed_hosts, allow=_limiter.allow, rest=_rest)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -195,17 +202,31 @@ def create_app(
         if not isinstance(not_now, bool):
             return _json({"status": "invalid"})
 
+        # Load deps so we can run input_ok and resting_reply without network.
+        try:
+            loaded = deps.get()
+        except Exception:
+            loaded = None
+
+        question: str = body["question"]
+
+        # Reject bad input before touching the limiter.
+        if loaded is not None and not input_ok(question, loaded, meeting_id):
+            return _json({"status": "invalid"})
+        if loaded is None and not question.strip():
+            return _json({"status": "invalid"})
+
         key = "web:" + client_key(request.headers, request.client.host if request.client else "unknown")
         if not _limiter.allow(key):
-            return _json({"status": "resting", "message": RESTING_MESSAGE, "notice": None})
+            if loaded is None:
+                return _json({"status": "card", "card": card_for("UNAVAILABLE")})
+            return _json(resting_reply(question, loaded, meeting_id, not_now))
 
         def _ask_body() -> dict:
-            try:
-                loaded = deps.get()
-            except Exception:
+            if loaded is None:
                 return {"status": "card", "card": card_for("UNAVAILABLE")}
             try:
-                return ask(body["question"], loaded, meeting_id, not_now)
+                return ask(question, loaded, meeting_id, not_now)
             except Exception:
                 return {"status": "card", "card": card_for("UNAVAILABLE")}
 

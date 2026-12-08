@@ -137,6 +137,34 @@ def _resting(notice: dict | None) -> dict:
     return {"status": "resting", "message": RESTING_MESSAGE, "notice": notice}
 
 
+def input_ok(question: str, deps: Deps, meeting_id: str | None = None) -> bool:
+    """Return True when the input passes all pre-flight checks."""
+    q = question.strip()
+    if not q or len(q) > MAX_QUESTION_CHARS:
+        return False
+    if meeting_id is not None and meeting_id not in deps.meetings:
+        return False
+    return True
+
+
+def resting_reply(
+    question: str,
+    deps: Deps,
+    meeting_id: str | None = None,
+    not_now: bool = False,
+) -> dict:
+    """Return the appropriate reply when the system cannot answer right now.
+
+    Makes no network call.
+    """
+    if not input_ok(question, deps, meeting_id):
+        return {"status": "invalid"}
+    regex = regex_screen(question.strip())
+    if regex != "NONE" and not not_now:
+        return {"status": "card", "card": card_for(regex)}
+    return _resting(notice_from(card_for(regex) if regex != "NONE" else None, card_for("UNAVAILABLE")))
+
+
 def ask(
     question: str,
     deps: Deps,
@@ -148,11 +176,9 @@ def ask(
     not_now is True only after the person pressed the button under a card.
     """
     # a. Check the input.
+    if not input_ok(question, deps, meeting_id):
+        return {"status": "invalid"}
     q = question.strip()
-    if not q or len(q) > MAX_QUESTION_CHARS:
-        return {"status": "invalid"}
-    if meeting_id is not None and meeting_id not in deps.meetings:
-        return {"status": "invalid"}
 
     # b. Safety: offline screen, then Granite.
     regex = regex_screen(q)
