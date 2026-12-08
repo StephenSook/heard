@@ -303,5 +303,13 @@
     "receipt_slugs": [
       "21c-tv-shell"
     ]
+  },
+  "B21d": {
+    "plan_step": "Step 8 (loader)",
+    "prompt_file": "21d-loader.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "21d-loader"
+    ]
   }
 }
