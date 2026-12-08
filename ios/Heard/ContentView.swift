@@ -361,7 +361,7 @@ struct ContentView: View {
             let result = await api.ask(question: q, meetingID: selectedMeetingID)
             await MainActor.run {
                 guard latestOnly.isLatest(ticket) else { return }
-                applyResult(result, cardNotice: nil)
+                applyResult(result, cardNotice: nil, safety: safety)
             }
         }
     }
@@ -378,14 +378,29 @@ struct ContentView: View {
             let result = await api.ask(question: q, meetingID: meetingID, notNow: notNow)
             await MainActor.run {
                 guard latestOnly.isLatest(ticket) else { return }
-                applyResult(result, cardNotice: cardNotice)
+                applyResult(result, cardNotice: cardNotice, safety: safety)
             }
         }
     }
 
-    /// Apply an AskResult, optionally merging a card's notice into the returned notice.
-    private func applyResult(_ result: AskResult, cardNotice: NoticeData?) {
-        switch result {
+    /// Apply an AskResult, merging any card notice and filling crisis lines
+    /// on a bare resting result so emergency lines are always visible on failure.
+    private func applyResult(_ result: AskResult, cardNotice: NoticeData?, safety: SafetyScreen) {
+        // Build the UNAVAILABLE CardData for crisis notice injection
+        let unavailable: CardData? = {
+            guard let sc = safety.card(for: "UNAVAILABLE") else { return nil }
+            return CardData(label: "UNAVAILABLE", play: false, lines: sc.lines, links: sc.links)
+        }()
+
+        // Inject crisis lines on a resting result with no notice
+        let enriched: AskResult
+        if let u = unavailable {
+            enriched = withCrisisNotice(result, unavailable: u)
+        } else {
+            enriched = result
+        }
+
+        switch enriched {
         case .play(let clip, let label, let src, let notice):
             let merged = mergeNotices([cardNotice, notice])
             askState = .play(clip: clip, label: label, sourceURL: src, notice: merged)

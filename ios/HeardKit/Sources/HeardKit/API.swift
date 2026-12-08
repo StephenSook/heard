@@ -60,6 +60,19 @@ public enum AskResult: Sendable {
     case invalid
 }
 
+// MARK: - withCrisisNotice
+
+/// For a resting result with no notice, fills the notice from `unavailable`.
+/// A resting result that already has a notice, and any non-resting result,
+/// are returned unchanged. This is a pure function with no side effects.
+public func withCrisisNotice(_ result: AskResult, unavailable: CardData) -> AskResult {
+    guard case .resting(let msg, let notice) = result, notice == nil else {
+        return result
+    }
+    let filled = NoticeData(lines: unavailable.lines, links: unavailable.links)
+    return .resting(message: msg, notice: filled)
+}
+
 // MARK: - Decoding
 
 private let restingFallbackMessage = "Heard could not check that answer just now. Please try again in a minute."
