@@ -9,6 +9,8 @@ import pytest
 sys.path.insert(0, "scripts")
 import live_probe  # noqa: E402
 
+sys.path.insert(0, ".")
+
 
 BASE = "https://example.invalid"
 
@@ -65,7 +67,9 @@ def good_responses(base):
             200,
             {
                 "status": "play",
-                "clip": {"video_id": "abc123", "label": "One person's experience."},
+                "label": "One person's experience. Test Meeting, January 1, 2020, transcript page 5, line 3",
+                "source_url": "https://example.org/transcript.pdf",
+                "clip": {"video_id": "abc123"},
             },
         ),
         base + "/api/mcp": (
@@ -163,3 +167,31 @@ def test_main_exits_1_on_failure(monkeypatch):
     with pytest.raises(SystemExit) as exc:
         live_probe.main()
     assert exc.value.code == 1
+
+
+def test_check_ask_passes_on_a_real_ask_response():
+    from tests.test_ask import Fake, _ask
+    out = _ask(Fake())
+    assert out["status"] == "play"
+    body = json.dumps(out).encode()
+
+    def fetch(url, *, method="GET", data=None, headers=None):
+        return 200, body
+
+    ok, reason = live_probe.check_ask(fetch, "")
+    assert ok, reason
+
+
+def test_check_ask_fails_when_top_level_label_is_missing():
+    from tests.test_ask import Fake, _ask
+    out = _ask(Fake())
+    assert out["status"] == "play"
+    out_no_label = {k: v for k, v in out.items() if k != "label"}
+    body = json.dumps(out_no_label).encode()
+
+    def fetch(url, *, method="GET", data=None, headers=None):
+        return 200, body
+
+    ok, reason = live_probe.check_ask(fetch, "")
+    assert not ok
+    assert "label" in reason

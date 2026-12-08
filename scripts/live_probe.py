@@ -132,11 +132,13 @@ def check_ask(fetch, base):
         return True, "(resting -- rate limited, not a failure)"
     if result_status != "play":
         return False, "status is " + repr(result_status)
+    if not data.get("label"):
+        return False, "play result missing label"
+    if not data.get("source_url"):
+        return False, "play result missing source_url"
     clip = data.get("clip") or {}
     if not clip.get("video_id"):
         return False, "play result missing video_id"
-    if not clip.get("label"):
-        return False, "play result missing label"
     return True, ""
 
 
