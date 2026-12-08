@@ -13,10 +13,10 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.lines import docling_rows
+from pipeline.lines import docling_rows, pair_cells
 from pipeline.segment import segment
 from pipeline.timing import tokens
-from pipeline.build_offsets import build_meeting
+from pipeline.build_offsets import build_meeting, _load_cell_cache, _save_cell_cache
 from tests.fixtures.make_fixture_pdf import make_fixture_pdf
 
 pytestmark = pytest.mark.ingest
@@ -225,3 +225,84 @@ def test_missing_timing_reported(fixture_rows, tmp_dirs):
     # build_meeting would raise FileNotFoundError; main() catches it and reports
     # missing_timing.  Here we simply confirm the file is absent.
     assert not (timing_dir / f"{VIDEO_ID}.json").exists()
+
+
+def test_low_row_agreement_fails_gate(fixture_rows, tmp_dirs):
+    """build_meeting fails a meeting whose row_agreement is under 0.98."""
+    raw_dir, timing_dir, cache_dir, offsets_dir, roles_dir = tmp_dirs
+
+    # Build valid timing first.
+    whisper = _build_whisper_json(fixture_rows, full=True)
+    _write_timing(timing_dir, whisper)
+
+    # Plant a fake cells cache that has only 10% of normal cells -- this will
+    # yield a very low row_agreement vs pdftotext.
+    from pipeline.lines import docling_cells
+    real_cells = docling_cells(raw_dir / f"{MEETING_ID}.pdf")
+    # Keep only every 10th cell to ensure row_agreement < 0.98.
+    sparse_cells = real_cells[::10]
+
+    cache_path = cache_dir / f"{MEETING_ID}.cells.json"
+    _save_cell_cache(cache_path, sparse_cells)
+
+    records, gates, turns = build_meeting(_meeting_row(), raw_dir, timing_dir, cache_dir)
+    assert not gates["passed"], f"expected fail due to low row_agreement: {gates}"
+    assert gates["row_agreement"] < 0.98
+    assert len(records) == 0
+
+
+def test_low_row_agreement_writes_no_offsets(fixture_pdf, tmp_dirs):
+    """build_meeting writes no offsets file when row_agreement < 0.98."""
+    raw_dir, timing_dir, cache_dir, offsets_dir, roles_dir = tmp_dirs
+
+    whisper = _build_whisper_json(docling_rows(fixture_pdf), full=True)
+    _write_timing(timing_dir, whisper)
+
+    from pipeline.lines import docling_cells
+    real_cells = docling_cells(raw_dir / f"{MEETING_ID}.pdf")
+    sparse_cells = real_cells[::10]
+    cache_path = cache_dir / f"{MEETING_ID}.cells.json"
+    _save_cell_cache(cache_path, sparse_cells)
+
+    records, gates, _turns = build_meeting(_meeting_row(), raw_dir, timing_dir, cache_dir)
+    # records is empty on failure -- no offsets written (build_meeting doesn't write files)
+    assert len(records) == 0
+
+
+def test_cells_cache_written(fixture_rows, tmp_dirs):
+    """build_meeting writes a cells cache on first run."""
+    raw_dir, timing_dir, cache_dir, offsets_dir, roles_dir = tmp_dirs
+    whisper = _build_whisper_json(fixture_rows, full=True)
+    _write_timing(timing_dir, whisper)
+
+    cache_path = cache_dir / f"{MEETING_ID}.cells.json"
+    assert not cache_path.exists()
+
+    build_meeting(_meeting_row(), raw_dir, timing_dir, cache_dir)
+
+    assert cache_path.exists()
+    loaded = _load_cell_cache(cache_path)
+    assert loaded is not None
+    assert len(loaded) > 0
+    # Each loaded entry must have required keys.
+    for cell in loaded:
+        assert {"page", "x", "y", "text"}.issubset(cell)
+
+
+def test_cells_cache_reused(fixture_rows, tmp_dirs):
+    """build_meeting uses the existing cells cache and does not re-run Docling."""
+    raw_dir, timing_dir, cache_dir, offsets_dir, roles_dir = tmp_dirs
+    whisper = _build_whisper_json(fixture_rows, full=True)
+    _write_timing(timing_dir, whisper)
+
+    # First run: writes the cache.
+    build_meeting(_meeting_row(), raw_dir, timing_dir, cache_dir)
+
+    cache_path = cache_dir / f"{MEETING_ID}.cells.json"
+    mtime_first = cache_path.stat().st_mtime
+
+    # Second run: cache must not be rewritten (mtime unchanged).
+    build_meeting(_meeting_row(), raw_dir, timing_dir, cache_dir)
+    mtime_second = cache_path.stat().st_mtime
+
+    assert mtime_first == mtime_second, "cache file was rewritten on second run"

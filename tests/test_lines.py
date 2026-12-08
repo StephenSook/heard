@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from pipeline.lines import Row, body_rows, gate, pair_cells
+from pipeline.lines import Row, body_rows, gate, normalize_text, pair_cells
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -44,10 +44,11 @@ def test_pair_cells_basic():
 
 
 def test_pair_cells_ignores_high_x_number():
-    """A digit cell at x >= 110 is not treated as a margin number."""
+    """A digit cell at x >= 0.3 * page_width is not treated as a margin number."""
+    # 0.3 * 612 = 183.6; x=190 is above the cutoff.
     cells = [
-        {"page": 1, "x": 115.0, "y": 100.0, "text": "5"},
-        {"page": 1, "x": 180.0, "y": 100.0, "text": "Some text"},
+        {"page": 1, "x": 190.0, "y": 100.0, "text": "5", "width": 612.0},
+        {"page": 1, "x": 250.0, "y": 100.0, "text": "Some text", "width": 612.0},
     ]
     rows = pair_cells(cells)
     assert rows == []
@@ -102,6 +103,88 @@ def test_pair_cells_sorted_by_page_then_line():
     rows = pair_cells(cells)
     assert rows[0] == Row(page=1, line=1, text="page1 line1")
     assert rows[1] == Row(page=2, line=3, text="page2 line3")
+
+
+def test_pair_cells_merged_number_and_text():
+    """A cell whose text is '1 and online. We know ...' becomes one row."""
+    cells = [
+        {"page": 1, "x": 72.0, "y": 100.0, "text": "1 and online. We know that.", "width": 612.0},
+    ]
+    rows = pair_cells(cells)
+    assert rows == [Row(page=1, line=1, text="and online. We know that.")]
+
+
+def test_pair_cells_merged_cell_followed_by_more_body():
+    """Merged cell: leading text from the number cell is prepended to other body cells."""
+    cells = [
+        {"page": 1, "x": 72.0, "y": 100.0, "text": "5 Hello", "width": 612.0},
+        {"page": 1, "x": 150.0, "y": 100.5, "text": "world", "width": 612.0},
+    ]
+    rows = pair_cells(cells)
+    assert rows == [Row(page=1, line=5, text="Hello world")]
+
+
+def test_pair_cells_separate_number_cell_still_works():
+    """Separate number cell (original behavior) still functions."""
+    cells = [
+        {"page": 1, "x": 72.0, "y": 100.0, "text": "3", "width": 612.0},
+        {"page": 1, "x": 130.0, "y": 100.0, "text": "Separate text", "width": 612.0},
+    ]
+    rows = pair_cells(cells)
+    assert rows == [Row(page=1, line=3, text="Separate text")]
+
+
+def test_pair_cells_margin_at_x144_on_612_page():
+    """A margin number at x=144 on a 612-wide page (< 0.3*612=183.6) is found."""
+    cells = [
+        {"page": 1, "x": 144.0, "y": 100.0, "text": "7", "width": 612.0},
+        {"page": 1, "x": 220.0, "y": 100.0, "text": "Some testimony", "width": 612.0},
+    ]
+    rows = pair_cells(cells)
+    assert rows == [Row(page=1, line=7, text="Some testimony")]
+
+
+def test_pair_cells_page_number_at_right_ignored():
+    """A digit cell at x=522 on a 612-wide page (>= 0.3*612) is not a margin number."""
+    cells = [
+        {"page": 1, "x": 522.0, "y": 50.0, "text": "2", "width": 612.0},
+        {"page": 1, "x": 72.0, "y": 100.0, "text": "1", "width": 612.0},
+        {"page": 1, "x": 130.0, "y": 100.0, "text": "Real line", "width": 612.0},
+    ]
+    rows = pair_cells(cells)
+    # Only the real line 1 is found; the page number at x=522 is ignored.
+    assert rows == [Row(page=1, line=1, text="Real line")]
+
+
+# ---------------------------------------------------------------------------
+# normalize_text
+# ---------------------------------------------------------------------------
+
+
+def test_normalize_text_curly_apostrophe():
+    """Curly apostrophe (U+2019) is treated the same as straight apostrophe."""
+    assert normalize_text("don\u2019t") == normalize_text("don't")
+
+
+def test_normalize_text_curly_quotes():
+    """Curly double quotes are normalized to straight double quotes."""
+    assert normalize_text("\u201chello\u201d") == normalize_text('"hello"')
+
+
+def test_normalize_text_en_em_dash():
+    """En dash and em dash are normalized to hyphen-minus."""
+    assert normalize_text("2013\u20132014") == normalize_text("2013-2014")
+    assert normalize_text("word\u2014word") == normalize_text("word-word")
+
+
+def test_normalize_text_trailing_space():
+    """Trailing space in Docling text does not cause a text difference."""
+    assert normalize_text("hello world ") == normalize_text("hello world")
+
+
+def test_normalize_text_changed_word_is_a_difference():
+    """A genuinely changed word still shows up as different after normalization."""
+    assert normalize_text("cat") != normalize_text("dog")
 
 
 # ---------------------------------------------------------------------------
@@ -248,3 +331,58 @@ def test_planted_change_shows_up_in_gate():
 
     result = gate(rows_a, rows_b)
     assert (3, 5) in result["text_differences"]
+
+
+# ---------------------------------------------------------------------------
+# gate -- new fields
+# ---------------------------------------------------------------------------
+
+
+def test_gate_curly_apostrophe_not_a_difference():
+    """Curly apostrophe in one side vs straight in the other is NOT a text difference."""
+    rows_a = [Row(page=1, line=1, text="don\u2019t")]
+    rows_b = [Row(page=1, line=1, text="don't")]
+    result = gate(rows_a, rows_b)
+    assert result["text_differences"] == []
+
+
+def test_gate_changed_word_is_a_difference():
+    """A genuinely changed word IS a text difference."""
+    rows_a = [Row(page=1, line=1, text="cat")]
+    rows_b = [Row(page=1, line=1, text="dog")]
+    result = gate(rows_a, rows_b)
+    assert (1, 1) in result["text_differences"]
+
+
+def test_gate_row_agreement_half():
+    """row_agreement is 0.5 when one side has half the lines."""
+    rows_a = [Row(page=1, line=i, text=f"Line {i}") for i in range(1, 5)]  # 4 rows
+    rows_b = [Row(page=1, line=i, text=f"Line {i}") for i in range(1, 3)]  # 2 rows
+    result = gate(rows_a, rows_b)
+    assert result["row_agreement"] == 0.5
+
+
+def test_gate_row_agreement_full():
+    """row_agreement is 1.0 when both sides have identical keys."""
+    rows = [Row(page=1, line=i, text=f"Line {i}") for i in range(1, 6)]
+    result = gate(rows, list(rows))
+    assert result["row_agreement"] == 1.0
+
+
+def test_gate_duplicates_counted():
+    """Repeated (page, line) keys are counted in duplicates_a / duplicates_b."""
+    rows_a = [
+        Row(page=1, line=1, text="first"),
+        Row(page=1, line=1, text="duplicate"),
+    ]
+    rows_b = [Row(page=1, line=1, text="first")]
+    result = gate(rows_a, rows_b)
+    assert result["duplicates_a"] == 1
+    assert result["duplicates_b"] == 0
+
+
+def test_gate_no_duplicates_on_clean_data():
+    rows = [Row(page=1, line=i, text=f"Line {i}") for i in range(1, 6)]
+    result = gate(rows, list(rows))
+    assert result["duplicates_a"] == 0
+    assert result["duplicates_b"] == 0
