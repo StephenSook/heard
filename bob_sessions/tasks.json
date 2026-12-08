@@ -159,5 +159,13 @@
     "receipt_slugs": [
       "09d-lines-layouts"
     ]
+  },
+  "B12c": {
+    "plan_step": "Step 3 (transcript guard)",
+    "prompt_file": "12c-transcript-guard.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "12c-transcript-guard"
+    ]
   }
 }
