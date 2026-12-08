@@ -24,25 +24,44 @@ class Searcher:
                     self._chunks.append(json.loads(line))
 
         self._vectors: np.ndarray = np.load(str(index_dir / "vectors.npy"))
+        self._meeting_ids = np.array([c.get("meeting_id") for c in self._chunks], dtype=object)
 
         corpus = [tokens(" ".join(c["words"])) for c in self._chunks]
         self._bm25 = BM25Okapi(corpus)
         self._embedder = embedder
 
-    def search(self, query: str, k: int = 10, pool: int = 50) -> list[dict]:
+    def search(
+        self,
+        query: str,
+        k: int = 10,
+        pool: int = 50,
+        meeting_id: str | None = None,
+    ) -> list[dict]:
         """Return up to *k* chunk dicts ranked by RRF score.
 
-        Returns [] when *query* has no tokens.
+        With *meeting_id*, both rankings consider only that meeting's chunks
+        (BM25 scores still come from the full corpus). Returns [] when *query*
+        has no tokens or no chunk belongs to *meeting_id*.
         """
         qtokens = tokens(query)
         if not qtokens:
             return []
 
+        allowed = None
+        if meeting_id is not None:
+            allowed = self._meeting_ids == meeting_id
+            if not allowed.any():
+                return []
+
+        def _ranked(values: np.ndarray) -> np.ndarray:
+            order = np.argsort(values)[::-1]
+            return order if allowed is None else order[allowed[order]]
+
         # BM25 ranking
         scores = self._bm25.get_scores(qtokens)
         bm25_ids: list[str] = [
             self._chunks[i]["id"]
-            for i in np.argsort(scores)[::-1][:pool]
+            for i in _ranked(scores)[:pool]
             if scores[i] > 0
         ]
 
@@ -51,7 +70,7 @@ class Searcher:
         dot = self._vectors.dot(qvec)
         dense_ids: list[str] = [
             self._chunks[i]["id"]
-            for i in np.argsort(dot)[::-1][:pool]
+            for i in _ranked(dot)[:pool]
         ]
 
         # RRF fusion

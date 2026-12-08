@@ -402,3 +402,54 @@ def test_searcher_results_have_float_score(tmp_path):
     for r in results:
         assert "score" in r
         assert isinstance(r["score"], float)
+
+
+def _build_two_meeting_index(tmp_path: Path) -> Path:
+    """Six chunks over two meetings: C02 and C26."""
+    from pipeline.index import write_index
+
+    texts = {
+        "C02-1-1-0": ("C02", "chest pain at night woke me up and I could not breathe"),
+        "C02-2-1-0": ("C02", "brain fog made it hard to read a page of a book"),
+        "C02-3-1-0": ("C02", "the committee reviewed the annual financial budget report"),
+        "C26-1-1-0": ("C26", "chest pain during a crisis sent me to the hospital twice"),
+        "C26-2-1-0": ("C26", "hydroxyurea helped my pain but made me tired at night"),
+        "C26-3-1-0": ("C26", "zymurgy is the study of fermentation used in brewing"),
+    }
+    chunks = []
+    for cid, (mid, text) in texts.items():
+        words = text.split()
+        chunks.append({
+            "id": cid, "meeting_id": mid, "video_id": "vid", "page_start": 1, "line_start": 1,
+            "start_second": 0.0, "end_second": float(len(words)), "words": words,
+            "word_times": [float(j) for j in range(len(words))], "interpolated": False,
+        })
+    index_dir = tmp_path / "index2"
+    write_index(chunks, FakeEmbedder(), index_dir)
+    return index_dir
+
+
+def test_searcher_meeting_id_keeps_only_that_meeting(tmp_path):
+    from api.search import Searcher
+    searcher = Searcher(_build_two_meeting_index(tmp_path), FakeEmbedder())
+    for mid in ("C02", "C26"):
+        results = searcher.search("chest pain at night", k=10, meeting_id=mid)
+        assert results
+        assert all(r["meeting_id"] == mid for r in results)
+    assert searcher.search("chest pain crisis hospital", k=10, meeting_id="C26")[0]["id"] == "C26-1-1-0"
+    assert searcher.search("chest pain crisis hospital", k=10, meeting_id="C02")[0]["id"] == "C02-1-1-0"
+
+
+def test_searcher_unknown_meeting_id_returns_empty(tmp_path):
+    from api.search import Searcher
+    searcher = Searcher(_build_two_meeting_index(tmp_path), FakeEmbedder())
+    assert searcher.search("chest pain", meeting_id="C99") == []
+
+
+def test_searcher_meeting_id_none_is_unchanged(tmp_path):
+    from api.search import Searcher
+    searcher = Searcher(_build_two_meeting_index(tmp_path), FakeEmbedder())
+    for q in ("chest pain at night", "zymurgy", "pain"):
+        assert searcher.search(q, k=10, meeting_id=None) == searcher.search(q, k=10)
+    many = searcher.search("chest pain at night", k=10)
+    assert {r["meeting_id"] for r in many} == {"C02", "C26"}
