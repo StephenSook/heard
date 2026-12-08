@@ -10,21 +10,10 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import sys
 from pathlib import Path
 
-
-# ---------------------------------------------------------------------------
-# Token helpers
-# ---------------------------------------------------------------------------
-
-_TOKEN_RE = re.compile(r"[A-Za-z0-9']+")
-
-
-def tokens(text: str) -> list[str]:
-    """Return a list of lowercased word tokens from text."""
-    return [m.lower() for m in _TOKEN_RE.findall(text)]
+from pipeline.timing import tokens
 
 
 # ---------------------------------------------------------------------------
