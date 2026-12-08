@@ -207,5 +207,13 @@
     "receipt_slugs": [
       "14-chunks"
     ]
+  },
+  "B14b": {
+    "plan_step": "Step 4 (withhold names)",
+    "prompt_file": "14b-withhold.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "14b-withhold"
+    ]
   }
 }
