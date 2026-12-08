@@ -671,5 +671,13 @@
     "receipt_slugs": [
       "47-android-clip-window-and-edges"
     ]
+  },
+  "B48": {
+    "plan_step": "Step 8 (answer screen)",
+    "prompt_file": "48-ack-label-and-offline-card.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "48-ack-label-and-offline-card"
+    ]
   }
 }
