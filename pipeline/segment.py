@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,10 +31,13 @@ _CAPS_RE = re.compile(
 )
 
 # ---------------------------------------------------------------------------
-# Titles to strip when extracting surnames
+# Titles / credentials to strip when extracting surnames
 # ---------------------------------------------------------------------------
 
-_STRIP_TITLES = {"DR", "MR", "MS", "MRS", "MD", "PHD", "RN", "JR", "SR", "II", "III"}
+_STRIP_TITLES = {
+    "DR", "MR", "MS", "MRS", "MD", "PHD", "RN", "MPH", "PHARMD",
+    "JR", "SR", "II", "III",
+}
 
 # ---------------------------------------------------------------------------
 # Government affiliation pattern
@@ -42,6 +46,56 @@ _STRIP_TITLES = {"DR", "MR", "MS", "MRS", "MD", "PHD", "RN", "JR", "SR", "II", "
 _GOV_RE = re.compile(
     r"Food and Drug|FDA\b|Health and Human|Centers for Disease"
     r"|National Institutes|Public Health Service|CDER|CBER|CDRH|Office of New Drugs",
+    re.IGNORECASE,
+)
+
+# ---------------------------------------------------------------------------
+# Name line pattern for front matter (mixed-case, 2-5 words)
+# ---------------------------------------------------------------------------
+
+_NAME_LINE_RE = re.compile(
+    r"^([A-Z][A-Za-z'\-\.]*(?:\s+[A-Z][A-Za-z'\-\.]*){1,4})"
+    r"(?:,\s*(.*))?$"
+)
+
+# ---------------------------------------------------------------------------
+# Staff-section header / terminator patterns
+# ---------------------------------------------------------------------------
+
+_STAFF_HEADER_RE = re.compile(
+    r"\bFDA\b.*\b(STAFF|REPRESENTATIVES|PANEL|PANELISTS|SPEAKERS)\b"
+    r"|\bSTAFF PRESENTATIONS\b",
+    re.IGNORECASE,
+)
+
+_STAFF_SECTION_END_RE = re.compile(
+    r"\b(PARTICIPANTS?|PANELISTS?|PANEL|PATIENTS?|PUBLIC|EXTERNAL|AGENDA|CONTENTS|PROCEEDINGS)\b",
+    re.IGNORECASE,
+)
+
+# ---------------------------------------------------------------------------
+# Self-introduction staff detection patterns (body turns)
+# ---------------------------------------------------------------------------
+
+_SELF_INTRO_TITLE_RE = re.compile(
+    r"\b(?:[Mm]y name is|I am|I'm)\b[^.?!]{0,160}?"
+    r"\b(?:[Dd]irector|[Dd]eputy|[Oo]fficer|[Rr]eviewer|[Tt]eam [Ll]eader|"
+    r"[Cc]hief|[Ss]cientist|[Aa]nalyst|[Mm]anager|[Cc]ommissioner|"
+    r"[Cc]oordinator)\b[^.?!]{0,120}?"
+    r"\b(?:FDA|Food and Drug Administration|CDER|CBER|CDRH|"
+    r"Center for Drug|Center for Biologics|Office of|Division of)\b"
+)
+
+_SELF_INTRO_WORK_RE = re.compile(
+    r"\bI work (?:at|for|in) (?:the )?(?:FDA|Food and Drug Administration)\b"
+)
+
+# ---------------------------------------------------------------------------
+# OPERATOR / UNIDENTIFIED label patterns
+# ---------------------------------------------------------------------------
+
+_OTHER_LABEL_RE = re.compile(
+    r"^(?:OPERATOR|CALL OPERATOR|UNIDENTIFIED\b)",
     re.IGNORECASE,
 )
 
@@ -105,32 +159,96 @@ def _parse_label(text: str) -> tuple[str, str] | None:
 def staff_surnames(front_rows: list[Row]) -> set[str]:
     """Return surnames of staff members identified in the front matter.
 
-    A name line (all-caps, 2-5 words before any comma) followed within 8
-    rows by a government affiliation adds the name's surname to the set.
-    Surname = last word after removing known title tokens.
+    Rules applied in order for each name line:
+      (a) its inline tail matches a government affiliation pattern;
+      (b) one of the next 4 rows matches the government pattern, stopping
+          early at the next name line;
+      (c) the row sits inside a staff section (started by an FDA STAFF /
+          FDA REPRESENTATIVES / etc. header, ended by PANELISTS / PATIENT /
+          etc. header).
     """
-    _NAME_RE = re.compile(r"^([A-Z][A-Z\s\-\.]+)(?:,|$)")
-
     surnames: set[str] = set()
 
+    # Determine which rows are inside a staff section.
+    in_staff_section: list[bool] = [False] * len(front_rows)
+    active = False
+    for idx, row in enumerate(front_rows):
+        text = row.text.strip()
+        if _STAFF_HEADER_RE.search(text):
+            active = True
+            in_staff_section[idx] = False  # header itself is not a name row
+            continue
+        if active and _STAFF_SECTION_END_RE.search(text) and not _STAFF_HEADER_RE.search(text):
+            active = False
+        in_staff_section[idx] = active
+
     for i, row in enumerate(front_rows):
-        m = _NAME_RE.match(row.text)
+        # Strip trailing "(ph)" (phonetic spelling indicator)
+        text = row.text.strip()
+        text_clean = re.sub(r"\s*\(ph\)\s*$", "", text, flags=re.IGNORECASE)
+
+        m = _NAME_LINE_RE.match(text_clean)
         if not m:
             continue
-        words = m.group(1).split()
+        name_part = m.group(1)
+        tail = m.group(2) or ""
+        words = name_part.split()
         if not (2 <= len(words) <= 5):
             continue
-        # Look ahead up to 8 rows for a government affiliation.
-        window = front_rows[i + 1 : i + 9]
-        if not any(_GOV_RE.search(r.text) for r in window):
+
+        # (a) Tail on the same line contains government affiliation.
+        is_staff = bool(tail and _GOV_RE.search(tail))
+
+        # (b) Look ahead up to 4 rows, stop at next name line.
+        if not is_staff:
+            for j in range(i + 1, min(i + 5, len(front_rows))):
+                next_text = front_rows[j].text.strip()
+                next_clean = re.sub(r"\s*\(ph\)\s*$", "", next_text, flags=re.IGNORECASE)
+                if _NAME_LINE_RE.match(next_clean) and next_clean != text_clean:
+                    break
+                if _GOV_RE.search(next_text):
+                    is_staff = True
+                    break
+
+        # (c) Row sits inside a staff section.
+        if not is_staff and in_staff_section[i]:
+            is_staff = True
+
+        if not is_staff:
             continue
-        # Extract surname: last word after stripping titles.
-        filtered = [w for w in words if w.rstrip(".") not in _STRIP_TITLES]
+
+        # Surname = last word after removing titles/credentials, upper-cased.
+        words_upper = [w.upper().rstrip(".") for w in words]
+        filtered = [w for w in words_upper if w not in _STRIP_TITLES]
         if not filtered:
             continue
         surnames.add(filtered[-1])
 
     return surnames
+
+
+# ---------------------------------------------------------------------------
+# _surname_from_label
+# ---------------------------------------------------------------------------
+
+
+def _surname_from_label(label: str) -> str | None:
+    """Extract surname from a speaker label string."""
+    # Remove titled prefix (MR. / MS. etc.)
+    label_clean = re.sub(r"^(?:MR|MS|MRS|DR|MISS|MX)\.\s+", "", label)
+    words = label_clean.upper().split()
+    filtered = [w.rstrip(".") for w in words if w.rstrip(".") not in _STRIP_TITLES]
+    return filtered[-1] if filtered else None
+
+
+# ---------------------------------------------------------------------------
+# _is_other_label
+# ---------------------------------------------------------------------------
+
+
+def _is_other_label(label: str) -> bool:
+    """Return True for OPERATOR, CALL OPERATOR, or UNIDENTIFIED... labels."""
+    return bool(_OTHER_LABEL_RE.match(label))
 
 
 # ---------------------------------------------------------------------------
@@ -141,7 +259,8 @@ def staff_surnames(front_rows: list[Row]) -> set[str]:
 def segment(rows: list[Row], meeting_id: str) -> list[Turn]:
     """Split rows into speaker turns.
 
-    role priority: staff > moderator (12+ turns) > participant.
+    role priority: other > staff (roster + self-intro) > moderator (12+ turns)
+    > participant.
     """
     from pipeline.lines import body_rows as _body_rows
 
@@ -151,7 +270,7 @@ def segment(rows: list[Row], meeting_id: str) -> list[Turn]:
     front = rows[:start_body]
     _surnames = staff_surnames(front)
 
-    # Pass 1: collect raw turns (label_hash, page/line, text lines)
+    # Pass 1: collect raw turns (label, label_hash, page/line, text lines)
     raw: list[tuple[str, str, int, int, list[str], int, int]] = []
     # (label, label_hash, page_start, line_start, text_parts, page_end, line_end)
 
@@ -195,20 +314,35 @@ def segment(rows: list[Row], meeting_id: str) -> list[Turn]:
         ))
 
     # Count turns per hash to detect moderators.
-    from collections import Counter
     turn_counts: Counter[str] = Counter(r[1] for r in raw)
+
+    # Collect all turn texts per hash for self-intro check.
+    texts_by_hash: dict[str, list[str]] = {}
+    for label, lhash, _ps, _ls, parts, _pe, _le in raw:
+        texts_by_hash.setdefault(lhash, []).append(" ".join(parts))
+
+    # Determine which hashes are staff via self-introduction.
+    staff_by_intro: set[str] = set()
+    for lhash, turn_texts in texts_by_hash.items():
+        for txt in turn_texts:
+            snippet = txt[:400]
+            if _SELF_INTRO_TITLE_RE.search(snippet) or _SELF_INTRO_WORK_RE.search(snippet):
+                staff_by_intro.add(lhash)
+                break
 
     # Pass 2: assign roles.
     turns: list[Turn] = []
     for label, lhash, ps, ls, parts, pe, le in raw:
-        # Extract surname from label for staff check.
-        surname = _surname_from_label(label)
-        if surname and surname in _surnames:
-            role = "staff"
-        elif turn_counts[lhash] >= 12:
-            role = "moderator"
+        if _is_other_label(label):
+            role = "other"
         else:
-            role = "participant"
+            surname = _surname_from_label(label)
+            if (surname and surname in _surnames) or lhash in staff_by_intro:
+                role = "staff"
+            elif turn_counts[lhash] >= 12:
+                role = "moderator"
+            else:
+                role = "participant"
         text = " ".join(parts)
         turns.append(Turn(
             meeting_id=meeting_id,
@@ -224,13 +358,17 @@ def segment(rows: list[Row], meeting_id: str) -> list[Turn]:
     return turns
 
 
-def _surname_from_label(label: str) -> str | None:
-    """Extract surname from a speaker label string."""
-    # Remove titled prefix (MR. / MS. etc.)
-    label_clean = re.sub(r"^(?:MR|MS|MRS|DR|MISS|MX)\.\s+", "", label)
-    words = label_clean.split()
-    filtered = [w for w in words if w.rstrip(".") not in _STRIP_TITLES]
-    return filtered[-1] if filtered else None
+# ---------------------------------------------------------------------------
+# role_counts
+# ---------------------------------------------------------------------------
+
+
+def role_counts(turns: list[Turn]) -> dict[str, int]:
+    """Return number of distinct speakers (label_hash) per role."""
+    speakers_by_role: dict[str, set[str]] = {}
+    for t in turns:
+        speakers_by_role.setdefault(t.role, set()).add(t.label_hash)
+    return {role: len(hashes) for role, hashes in speakers_by_role.items()}
 
 
 # ---------------------------------------------------------------------------
