@@ -4,19 +4,19 @@ Each item is sized for one focused chat with an agent.
 See plans/PLAN.md for full context on each step.
 
 ## Step 1 -- Repo and CI
-- [ ] Add .gitignore (data/raw/, data/turns/, data/timing/, .env, __pycache__, .next/, node_modules/, *.pdf)
-- [ ] Add .env.example with OPENROUTER_API_KEY=, OPENROUTER_PROVIDER=, NEXT_PUBLIC_API_URL=
-- [ ] Create placeholder README.md (project name + one-line description only)
-- [ ] Add requirements.txt with pinned versions for pdfplumber, rank-bm25, onnxruntime, fastapi, uvicorn, httpx, pytest, mcp
-- [ ] Create package.json stub in web/ (Next.js App Router)
-- [ ] Add .github/workflows/ci.yml (Python tests + Node tests)
-- [ ] Add pre-commit hook script (hooks/pre-commit.sh) with ASCII-only fixture test
-- [ ] Create .bob/custom_modes.yaml with verbatim-only mode
-- [ ] Create .bob/rules/ and .bob/rules-verbatim-only/ with initial rule files
-- [ ] Create empty __init__.py in pipeline/, api/, tests/
-- [ ] Create data/offsets/.gitkeep, data/timing/.gitkeep, bob_sessions/.gitkeep, evals/labels/.gitkeep
-- [ ] Add scripts/export_bob_evidence.py stub and docs/BOB-TASKS.md placeholder
-- [ ] Write tests/test_bob_evidence.py
+- [x] Add .gitignore (data/raw/, data/turns/, data/timing/, .env, __pycache__, .next/, node_modules/, *.pdf)
+- [x] Add .env.example with OPENROUTER_API_KEY=, OPENROUTER_PROVIDER=, NEXT_PUBLIC_API_URL=
+- [x] Create placeholder README.md (project name + one-line description only)
+- [x] Add requirements.txt with pinned versions for pdfplumber, rank-bm25, onnxruntime, fastapi, uvicorn, httpx, pytest, mcp
+- [x] Create package.json stub in web/ (Next.js App Router)
+- [x] Add .github/workflows/ci.yml (Python tests + Node tests)
+- [x] Add pre-commit hook script (hooks/pre-commit.sh) with ASCII-only fixture test
+- [x] Create .bob/custom_modes.yaml with verbatim-only mode
+- [x] Create .bob/rules/ and .bob/rules-verbatim-only/ with initial rule files
+- [x] Create empty __init__.py in pipeline/, api/, tests/
+- [x] Create data/offsets/.gitkeep, data/timing/.gitkeep, bob_sessions/.gitkeep, evals/labels/.gitkeep
+- [x] Add scripts/export_bob_evidence.py stub and docs/BOB-TASKS.md placeholder
+- [x] Write tests/test_bob_evidence.py
 
 ## Step 2 -- Fetch and Parse
 - [ ] Write pipeline/fetch.py (reads data/meetings.csv, downloads PDFs to data/raw/)
