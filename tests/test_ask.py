@@ -15,6 +15,7 @@ from api.ask import (
     ask,
     ascii_punct,
     death_wish,
+    mask_names,
     notice_from,
     self_harm_method,
 )
@@ -560,3 +561,79 @@ def test_scoped_ask_no_results_meeting_id_none_gets_all_meetings_message():
     fake = Fake(results=[])
     out = _keep(_ask(fake, meeting_id=None))
     assert out == SILENT
+
+
+# ---------------------------------------------------------------------------
+# mask_names
+# ---------------------------------------------------------------------------
+
+def test_mask_names_title_period_masks_following_uppercase():
+    # "Mr. Smith, you look" -- Smith, -> [name],
+    result = mask_names(["Mr.", "Smith,", "you", "look"])
+    assert result == ["Mr.", "[name],", "you", "look"]
+
+
+def test_mask_names_dr_quoted_name_keeps_quote_and_period():
+    # '"Dr. Jones."' -- the next word is Jones." which starts uppercase
+    result = mask_names(['"Dr.', 'Jones."'])
+    assert result == ['"Dr.', '[name]."']
+
+
+def test_mask_names_title_without_period_masks():
+    # "Dr Smith" (no period on title)
+    result = mask_names(["Dr", "Smith"])
+    assert result == ["Dr", "[name]"]
+
+
+def test_mask_names_lowercase_following_does_not_mask():
+    # "Ms. smith" -- lowercase s, no masking
+    result = mask_names(["Ms.", "smith"])
+    assert result == ["Ms.", "smith"]
+
+
+def test_mask_names_title_at_end_changes_nothing():
+    # title as last word -- nothing to mask
+    result = mask_names(["Hello", "Dr."])
+    assert result == ["Hello", "Dr."]
+
+
+def test_mask_names_doctor_masks():
+    # "Doctor Jones" -- Doctor is a full-word title
+    result = mask_names(["Doctor", "Jones"])
+    assert result == ["Doctor", "[name]"]
+
+
+def test_mask_names_two_titles_both_mask():
+    # Two title+name pairs in one list
+    result = mask_names(["Mr.", "Smith,", "and", "Dr.", "Jones"])
+    assert result == ["Mr.", "[name],", "and", "Dr.", "[name]"]
+
+
+def test_mask_names_length_unchanged():
+    words = ["Mr.", "Smith", "said", "Dr.", "Jones", "is", "here"]
+    result = mask_names(words)
+    assert len(result) == len(words)
+
+
+def test_mask_names_empty_list():
+    assert mask_names([]) == []
+
+
+def test_mask_names_single_word():
+    assert mask_names(["Dr."]) == ["Dr."]
+
+
+def test_ask_masks_name_in_clip_words_and_preserves_word_times_length():
+    # Pick result index 2 (rerank=3 -> 1-based index 3 -> results[2])
+    words = ["The", "Dr.", "Smith", "said", "it", "hurts"]
+    fake = Fake(rerank=3, results=[
+        _chunk(0, "first passage".split()),
+        _chunk(1, "second passage".split()),
+        _chunk(2, words),
+    ])
+    out = _keep(_ask(fake))
+    assert out["status"] == "play"
+    clip = out["clip"]
+    assert "[name]" in clip["words"]
+    assert "Smith" not in clip["words"]
+    assert len(clip["words"]) == len(clip["word_times"])

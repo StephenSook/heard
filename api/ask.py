@@ -92,6 +92,57 @@ def ascii_punct(text: str) -> str:
     return text
 
 
+_TITLES = {
+    "Mr", "Mrs", "Ms", "Miss", "Mister",
+    "Dr", "Doctor", "Prof", "Professor",
+}
+
+_LEAD_STRIP = set("'\"([")
+
+
+def _strip_lead(word: str) -> str:
+    """Return word with leading quote marks and opening brackets removed."""
+    i = 0
+    while i < len(word) and word[i] in _LEAD_STRIP:
+        i += 1
+    return word[i:]
+
+
+def _is_title(word: str) -> bool:
+    """Return True when word (after stripping lead chars and one trailing period) is a title."""
+    core = _strip_lead(word)
+    if core.endswith("."):
+        core = core[:-1]
+    return core in _TITLES
+
+
+def mask_names(words: list[str]) -> list[str]:
+    """Return a new list of the same length with names after titles replaced by [name].
+
+    A word after a title whose first letter (after stripping leading quote marks and
+    opening brackets) is an uppercase A-Z letter is replaced with '[name]' plus any
+    leading quote/bracket and trailing punctuation preserved.
+    """
+    out = list(words)
+    for i in range(len(out) - 1):
+        if not _is_title(out[i]):
+            continue
+        nxt = out[i + 1]
+        core = _strip_lead(nxt)
+        if not core or not ("A" <= core[0] <= "Z"):
+            continue
+        # Preserve leading chars (quotes/brackets) and trailing punctuation.
+        lead_len = len(nxt) - len(core)
+        lead = nxt[:lead_len]
+        # Find where the alphabetic name ends to preserve trailing punctuation.
+        j = 0
+        while j < len(core) and core[j].isalpha():
+            j += 1
+        tail = core[j:]
+        out[i + 1] = lead + "[name]" + tail
+    return out
+
+
 def notice_from(*cards: dict | None) -> dict | None:
     """Merge the lines and links of *cards* in order, once each.
 
@@ -262,7 +313,7 @@ def ask(
     pick = results[best - 1]
     m = deps.meetings[pick["meeting_id"]]
     clip = {field: pick[field] for field in _CLIP_FIELDS}
-    clip["words"] = [ascii_punct(w) for w in pick["words"]]
+    clip["words"] = mask_names([ascii_punct(w) for w in pick["words"]])
     return {
         "status": "play",
         "clip": clip,
