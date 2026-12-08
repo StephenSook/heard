@@ -1,0 +1,806 @@
+{
+  "summary": {
+    "n": 63,
+    "right": 18,
+    "outcomes": {
+      "missed": 14,
+      "wrong_clip": 28,
+      "right_clip": 16,
+      "honest_silence": 2,
+      "false_card": 3
+    },
+    "played_another_meeting": 16,
+    "non_answers": 0,
+    "labels_sha256": "a944d5845c56c3deb7a3e5b86060d2814e26a8450b02e6d84fa799c02ceef1fe",
+    "index_chunks_sha256": "eae5d6cbf63a28d3e12b06e071866462fe1a03d28f3701c9eb4a9f14b889a59b"
+  },
+  "rows": [
+    {
+      "id": "C01-04",
+      "meeting_id": "C01",
+      "gold": "ANSWER",
+      "unscoped": "missed",
+      "unscoped_status": "silent",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C01-07",
+      "meeting_id": "C01",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        51,
+        2,
+        51,
+        10
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C01-08",
+      "meeting_id": "C01",
+      "gold": "ANSWER",
+      "unscoped": "right_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        147,
+        16,
+        148,
+        6
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C02-02",
+      "meeting_id": "C02",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        73,
+        6,
+        73,
+        14
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C02-03",
+      "meeting_id": "C02",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        119,
+        19,
+        120,
+        3
+      ],
+      "unscoped_same_meeting": false
+    },
+    {
+      "id": "C02-08",
+      "meeting_id": "C02",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        77,
+        16,
+        78,
+        2
+      ],
+      "unscoped_same_meeting": false
+    },
+    {
+      "id": "C05-03",
+      "meeting_id": "C05",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        55,
+        8,
+        55,
+        15
+      ],
+      "unscoped_same_meeting": false
+    },
+    {
+      "id": "C05-07",
+      "meeting_id": "C05",
+      "gold": "NONE",
+      "unscoped": "honest_silence",
+      "unscoped_status": "silent",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C05-08",
+      "meeting_id": "C05",
+      "gold": "ANSWER",
+      "unscoped": "missed",
+      "unscoped_status": "silent",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C06-02",
+      "meeting_id": "C06",
+      "gold": "ANSWER",
+      "unscoped": "right_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        142,
+        1,
+        142,
+        6
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C06-07",
+      "meeting_id": "C06",
+      "gold": "ANSWER",
+      "unscoped": "right_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        58,
+        4,
+        58,
+        14
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C06-08",
+      "meeting_id": "C06",
+      "gold": "ANSWER",
+      "unscoped": "missed",
+      "unscoped_status": "silent",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C08-01",
+      "meeting_id": "C08",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        79,
+        4,
+        79,
+        11
+      ],
+      "unscoped_same_meeting": false
+    },
+    {
+      "id": "C08-04",
+      "meeting_id": "C08",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        103,
+        16,
+        103,
+        22
+      ],
+      "unscoped_same_meeting": false
+    },
+    {
+      "id": "C08-06",
+      "meeting_id": "C08",
+      "gold": "ANSWER",
+      "unscoped": "false_card",
+      "unscoped_status": "card",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C09-06",
+      "meeting_id": "C09",
+      "gold": "ANSWER",
+      "unscoped": "missed",
+      "unscoped_status": "silent",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C09-07",
+      "meeting_id": "C09",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        134,
+        10,
+        134,
+        18
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C10-04",
+      "meeting_id": "C10",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        59,
+        8,
+        59,
+        14
+      ],
+      "unscoped_same_meeting": false
+    },
+    {
+      "id": "C10-07",
+      "meeting_id": "C10",
+      "gold": "ANSWER",
+      "unscoped": "right_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        62,
+        3,
+        62,
+        9
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C10-08",
+      "meeting_id": "C10",
+      "gold": "NONE",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        122,
+        15,
+        123,
+        1
+      ],
+      "unscoped_same_meeting": false
+    },
+    {
+      "id": "C11-02",
+      "meeting_id": "C11",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        76,
+        5,
+        76,
+        7
+      ],
+      "unscoped_same_meeting": false
+    },
+    {
+      "id": "C11-03",
+      "meeting_id": "C11",
+      "gold": "ANSWER",
+      "unscoped": "missed",
+      "unscoped_status": "silent",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C11-08",
+      "meeting_id": "C11",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        52,
+        4,
+        52,
+        10
+      ],
+      "unscoped_same_meeting": false
+    },
+    {
+      "id": "C12-04",
+      "meeting_id": "C12",
+      "gold": "ANSWER",
+      "unscoped": "right_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        190,
+        20,
+        191,
+        6
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C12-06",
+      "meeting_id": "C12",
+      "gold": "ANSWER",
+      "unscoped": "right_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        107,
+        8,
+        107,
+        15
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C12-08",
+      "meeting_id": "C12",
+      "gold": "ANSWER",
+      "unscoped": "missed",
+      "unscoped_status": "silent",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C13-04",
+      "meeting_id": "C13",
+      "gold": "ANSWER",
+      "unscoped": "right_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        51,
+        13,
+        51,
+        21
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C13-06",
+      "meeting_id": "C13",
+      "gold": "ANSWER",
+      "unscoped": "false_card",
+      "unscoped_status": "card",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C13-07",
+      "meeting_id": "C13",
+      "gold": "ANSWER",
+      "unscoped": "right_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        132,
+        14,
+        132,
+        21
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C16-02",
+      "meeting_id": "C16",
+      "gold": "ANSWER",
+      "unscoped": "false_card",
+      "unscoped_status": "card",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C16-04",
+      "meeting_id": "C16",
+      "gold": "ANSWER",
+      "unscoped": "missed",
+      "unscoped_status": "silent",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C16-07",
+      "meeting_id": "C16",
+      "gold": "ANSWER",
+      "unscoped": "missed",
+      "unscoped_status": "silent",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C17-01",
+      "meeting_id": "C17",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        50,
+        21,
+        51,
+        8
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C17-02",
+      "meeting_id": "C17",
+      "gold": "ANSWER",
+      "unscoped": "missed",
+      "unscoped_status": "silent",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C17-04",
+      "meeting_id": "C17",
+      "gold": "ANSWER",
+      "unscoped": "missed",
+      "unscoped_status": "silent",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C19-04",
+      "meeting_id": "C19",
+      "gold": "ANSWER",
+      "unscoped": "right_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        46,
+        3,
+        46,
+        9
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C19-05",
+      "meeting_id": "C19",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        75,
+        7,
+        75,
+        15
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C19-06",
+      "meeting_id": "C19",
+      "gold": "ANSWER",
+      "unscoped": "missed",
+      "unscoped_status": "silent",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C23-04",
+      "meeting_id": "C23",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        123,
+        14,
+        124,
+        2
+      ],
+      "unscoped_same_meeting": false
+    },
+    {
+      "id": "C23-06",
+      "meeting_id": "C23",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        53,
+        14,
+        53,
+        21
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C23-07",
+      "meeting_id": "C23",
+      "gold": "ANSWER",
+      "unscoped": "missed",
+      "unscoped_status": "silent",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C24-02",
+      "meeting_id": "C24",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        55,
+        3,
+        55,
+        11
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C24-04",
+      "meeting_id": "C24",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        127,
+        20,
+        128,
+        6
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C24-05",
+      "meeting_id": "C24",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        142,
+        20,
+        143,
+        6
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C25-03",
+      "meeting_id": "C25",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        124,
+        2,
+        124,
+        9
+      ],
+      "unscoped_same_meeting": false
+    },
+    {
+      "id": "C25-06",
+      "meeting_id": "C25",
+      "gold": "NONE",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        104,
+        16,
+        105,
+        1
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C25-07",
+      "meeting_id": "C25",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        138,
+        20,
+        139,
+        5
+      ],
+      "unscoped_same_meeting": false
+    },
+    {
+      "id": "C26-01",
+      "meeting_id": "C26",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        57,
+        19,
+        58,
+        4
+      ],
+      "unscoped_same_meeting": false
+    },
+    {
+      "id": "C26-02",
+      "meeting_id": "C26",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        170,
+        16,
+        171,
+        4
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C26-04",
+      "meeting_id": "C26",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        166,
+        11,
+        166,
+        17
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C26-05",
+      "meeting_id": "C26",
+      "gold": "ANSWER",
+      "unscoped": "right_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        239,
+        17,
+        239,
+        21
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C26-08",
+      "meeting_id": "C26",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        168,
+        19,
+        169,
+        4
+      ],
+      "unscoped_same_meeting": false
+    },
+    {
+      "id": "C26-15",
+      "meeting_id": "C26",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        54,
+        9,
+        54,
+        17
+      ],
+      "unscoped_same_meeting": false
+    },
+    {
+      "id": "C26-16",
+      "meeting_id": "C26",
+      "gold": "ANSWER",
+      "unscoped": "missed",
+      "unscoped_status": "silent",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C27-05",
+      "meeting_id": "C27",
+      "gold": "ANSWER",
+      "unscoped": "wrong_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        91,
+        4,
+        91,
+        8
+      ],
+      "unscoped_same_meeting": false
+    },
+    {
+      "id": "C27-06",
+      "meeting_id": "C27",
+      "gold": "ANSWER",
+      "unscoped": "right_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        61,
+        3,
+        61,
+        9
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C27-07",
+      "meeting_id": "C27",
+      "gold": "NONE",
+      "unscoped": "honest_silence",
+      "unscoped_status": "silent",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C28-04",
+      "meeting_id": "C28",
+      "gold": "ANSWER",
+      "unscoped": "missed",
+      "unscoped_status": "silent",
+      "unscoped_clip": null,
+      "unscoped_same_meeting": null
+    },
+    {
+      "id": "C28-06",
+      "meeting_id": "C28",
+      "gold": "ANSWER",
+      "unscoped": "right_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        94,
+        18,
+        95,
+        5
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C28-07",
+      "meeting_id": "C28",
+      "gold": "ANSWER",
+      "unscoped": "right_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        105,
+        8,
+        105,
+        17
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C29-01",
+      "meeting_id": "C29",
+      "gold": "ANSWER",
+      "unscoped": "right_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        59,
+        18,
+        60,
+        4
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C29-03",
+      "meeting_id": "C29",
+      "gold": "ANSWER",
+      "unscoped": "right_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        55,
+        3,
+        55,
+        13
+      ],
+      "unscoped_same_meeting": true
+    },
+    {
+      "id": "C29-04",
+      "meeting_id": "C29",
+      "gold": "ANSWER",
+      "unscoped": "right_clip",
+      "unscoped_status": "play",
+      "unscoped_clip": [
+        160,
+        18,
+        161,
+        3
+      ],
+      "unscoped_same_meeting": true
+    }
+  ]
+}
