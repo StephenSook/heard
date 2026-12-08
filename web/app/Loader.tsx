@@ -20,12 +20,15 @@ export default function Loader({ done, total, onDone }: LoaderProps) {
 
   const shownRef = useRef(shown);
   const readyRef = useRef(ready);
+  // forcedRef is set only by the 15 s timer and is never reset by renders
+  const forcedRef = useRef(false);
+  const doneFiredRef = useRef(false);
   const rafRef = useRef<number | null>(null);
   const lastTimeRef = useRef<number | null>(null);
   const skipTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const forceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Keep refs in sync
+  // Keep readyRef in sync with props (but NOT forcedRef)
   shownRef.current = shown;
   readyRef.current = ready;
 
@@ -34,11 +37,19 @@ export default function Loader({ done, total, onDone }: LoaderProps) {
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Helper: fire onDone at most once
+  function fireDone() {
+    if (doneFiredRef.current) return;
+    doneFiredRef.current = true;
+    setSrText("Loaded");
+    onDone();
+  }
+
   // Skip-button timer (3 s) and force-ready timer (15 s)
   useEffect(() => {
     skipTimerRef.current = setTimeout(() => setShowSkip(true), 3000);
     forceTimerRef.current = setTimeout(() => {
-      readyRef.current = true;
+      forcedRef.current = true;
     }, 15000);
     return () => {
       if (skipTimerRef.current) clearTimeout(skipTimerRef.current);
@@ -50,13 +61,17 @@ export default function Loader({ done, total, onDone }: LoaderProps) {
   useEffect(() => {
     if (prefersReducedMotion) {
       setShown(Math.round(target));
+      if (readyRef.current || forcedRef.current) {
+        fireDone();
+      }
       return;
     }
 
     function frame(ts: number) {
       const dt = lastTimeRef.current === null ? 0 : (ts - lastTimeRef.current) / 1000;
       lastTimeRef.current = ts;
-      const next = chase(shownRef.current, targetOf(done, total), dt, readyRef.current || done === total);
+      const isReady = readyRef.current || forcedRef.current;
+      const next = chase(shownRef.current, targetOf(done, total), dt, isReady);
       setShown(next);
       shownRef.current = next;
       if (next < 100) {
@@ -64,14 +79,9 @@ export default function Loader({ done, total, onDone }: LoaderProps) {
       } else {
         // Count reached 100: wait 350 ms then fade
         setTimeout(() => {
-          if (prefersReducedMotion) {
-            setSrText("Loaded");
-            onDone();
-          } else {
-            setSrText("Loaded");
-            setFading(true);
-            setTimeout(() => onDone(), 500);
-          }
+          setSrText("Loaded");
+          setFading(true);
+          setTimeout(() => fireDone(), 500);
         }, 350);
       }
     }
@@ -88,8 +98,7 @@ export default function Loader({ done, total, onDone }: LoaderProps) {
   const ticks = Array.from({ length: 10 }, (_, i) => shown >= (i + 1) * 10);
 
   function handleSkip() {
-    setSrText("Loaded");
-    onDone();
+    fireDone();
   }
 
   return (
