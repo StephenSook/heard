@@ -243,8 +243,10 @@ def participant_turns(turns: list[Turn]) -> list[Turn]:
     return [t for t in turns if t.role == "participant"]
 
 
+# Match "my name is" case-insensitively, then one to four Capitalised words.
+# The name group uses explicit [A-Z] (not (?i)) to stay case-sensitive.
 _NAME_INTRO_RE = re.compile(
-    r"(?i)my name is\s+([A-Z][a-z]*(?:\s+[A-Z][a-z]*){0,3})\b"
+    r"(?i:my name is)\s+([A-Z][a-z]*(?:\s+[A-Z][a-z]*){0,3})\b"
 )
 
 
