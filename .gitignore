@@ -24,6 +24,8 @@ data/index/
 *.log
 evals/split/test.tsv
 evals/labels/test*
+# published after the single final run (2026-12-08 14:23 EST)
+!evals/labels/test-raw.tsv
 
 # PDFs
 *.pdf

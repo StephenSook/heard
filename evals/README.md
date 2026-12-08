@@ -12,6 +12,14 @@ and missed answers, plus an exact McNemar test against the keyword baseline.
 - `labels/dev.tsv`: spans from two blind labelers from different model families
   (a Claude labeler and Codex). Each row is a transcript page and line span where a
   patient answers the question, or NONE. No transcript text.
+- `labels/test-raw.tsv`: the same two readers' labels for the 152 test questions, as
+  they were before settlement. `labels/adjudication.tsv`: one row per settled or
+  audited item (id, split, settle or audit, the decision, whose reading won). The
+  adjudicated test labels the final run used are `data/evidence/test-labels.tsv`.
+- `results/final.json`: the single final run on the test split (2026-12-08 14:23 EST):
+  engine 41 of 107 right (30 right clips, 11 honest silences), 95% interval 29% to
+  48%; keyword 17; never-play 18; exact McNemar against keyword p = 0.0004. 45 test
+  questions are on meetings outside the index and are left out and counted.
 - `score.py`: the scoring rule. `run.py`: runs the systems and writes a JSON report
   with page and line numbers only, never transcript words.
 

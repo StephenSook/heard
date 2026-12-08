@@ -1,0 +1,46 @@
+id	split	kind	decision	winner	confidence
+C01-05	test	settle	none	none	medium
+C03-05	test	audit	ok		high
+C03-08	dev	audit	ok		medium
+C04-01	test	audit	ok		medium
+C05-03	dev	audit	bothbad		high
+C05-04	test	audit	unsure		low
+C07-05	test	settle	none	none	medium
+C07-06	dev	settle	r1	claude	medium
+C08-04	dev	audit	bothbad		medium
+C09-02	test	audit	unsure		low
+C09-03	dev	settle	r2	codex	high
+C09-04	test	settle	r1	codex	high
+C09-07	dev	audit	r2bad		medium
+C12-03	test	audit	ok		high
+C12-07	test	settle	r2	codex	medium
+C15-08	test	audit	r2bad		high
+C16-02	dev	audit	ok		high
+C16-03	test	audit	ok		high
+C16-05	test	audit	ok		medium
+C16-08	test	settle	r1	codex	medium
+C17-01	dev	audit	ok		high
+C17-03	test	settle	r2	codex	high
+C17-07	test	settle	r2	codex	high
+C18-07	test	settle	r1	claude	medium
+C20-05	dev	audit	bothbad		medium
+C20-06	test	settle	r2	claude	medium
+C20-08	dev	audit	ok		high
+C22-02	test	audit	ok		high
+C22-06	dev	audit	unsure		low
+C22-07	dev	audit	unsure		low
+C23-04	dev	settle	both	both	high
+C24-01	test	audit	ok		high
+C24-04	dev	audit	ok		high
+C24-05	dev	audit	ok		high
+C24-06	test	audit	ok		high
+C26-03	test	audit	ok		high
+C26-07	dev	settle	r2	claude	high
+C26-08	dev	audit	bothbad		medium
+C26-14	test	audit	bothbad		high
+C26-15	dev	settle	none	none	low
+C26-16	dev	audit	ok		high
+C26-20	test	settle	r1	codex	high
+C27-04	test	audit	ok		high
+C28-01	test	audit	unsure		low
+C28-03	test	audit	ok		medium
