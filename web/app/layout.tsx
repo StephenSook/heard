@@ -1,4 +1,27 @@
 import type { Metadata } from "next";
+import { IBM_Plex_Sans, IBM_Plex_Mono, VT323 } from "next/font/google";
+import "./tokens.css";
+
+const sans = IBM_Plex_Sans({
+  weight: ["400", "600"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-sans",
+});
+
+const mono = IBM_Plex_Mono({
+  weight: ["500"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-mono",
+});
+
+const pixel = VT323({
+  weight: ["400"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-pixel",
+});
 
 export const metadata: Metadata = {
   title: "Heard",
@@ -11,7 +34,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${sans.variable} ${mono.variable} ${pixel.variable}`}>
       <body>{children}</body>
     </html>
   );
