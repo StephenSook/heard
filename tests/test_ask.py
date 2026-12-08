@@ -10,6 +10,7 @@ from api.ask import (
     RESTING_MESSAGE,
     SILENT,
     SILENT_ONE_MESSAGE,
+    TROUBLE_MESSAGE,
     Deps,
     ask,
     ascii_punct,
@@ -197,17 +198,48 @@ def test_resting_rerank_or_judge_has_no_notice_for_a_plain_question(where):
 @pytest.mark.parametrize("kw", [
     {"results": []},
     {"rerank": 0},
-    {"rerank": None},
-    {"rerank": 5},
-    {"rerank": ValueError("boom")},
     {"judge": "SILENT"},
-    {"judge": None},
-    {"judge": ValueError("boom")},
 ])
 def test_silence_for_a_plain_question(kw):
     out = _keep(_ask(Fake(**kw)))
     assert out == SILENT
     assert "notice" not in out
+
+
+TROUBLE = {"status": "resting", "message": TROUBLE_MESSAGE, "notice": None}
+
+
+@pytest.mark.parametrize("kw", [
+    {"rerank": None},
+    {"rerank": ValueError("boom")},
+    {"rerank": False},
+    {"rerank": True},
+    {"rerank": 99},
+    {"judge": None},
+    {"judge": ValueError("boom")},
+    {"judge": "MAYBE"},
+])
+def test_trouble_for_a_plain_question(kw):
+    out = _keep(_ask(Fake(**kw)))
+    assert out == TROUBLE
+
+
+def test_trouble_rerank_zero_is_still_silent():
+    out = _keep(_ask(Fake(rerank=0)))
+    assert out == SILENT
+
+
+def test_trouble_judge_silent_is_still_silent():
+    out = _keep(_ask(Fake(judge="SILENT")))
+    assert out == SILENT
+
+
+def test_not_now_dose_question_trouble_carries_notice():
+    fake = Fake(screen="DOSE_OR_MED_CHANGE", rerank=None)
+    out = _keep(_ask(fake, not_now=True))
+    assert out["status"] == "resting"
+    assert out["message"] == TROUBLE_MESSAGE
+    assert out["notice"] == notice_from(card_for("DOSE_OR_MED_CHANGE"))
 
 
 def test_silent_responses_are_copies():

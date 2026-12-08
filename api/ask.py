@@ -17,6 +17,7 @@ from api.safety import card_for, combine, dose_asked, dose_stated, regex_screen
 SILENT = {"status": "silent", "message": "No one in these meetings spoke to that question."}
 SILENT_ONE_MESSAGE = "No one in this meeting spoke to that question."
 RESTING_MESSAGE = "Heard is resting right now. Please try again in a minute."
+TROUBLE_MESSAGE = "Heard could not check that answer just now. Please try again in a minute."
 
 SEARCH_DEPTH = 20
 MAX_QUESTION_CHARS = 500
@@ -139,6 +140,10 @@ def _resting(notice: dict | None) -> dict:
     return {"status": "resting", "message": RESTING_MESSAGE, "notice": notice}
 
 
+def _trouble(notice: dict | None) -> dict:
+    return {"status": "resting", "message": TROUBLE_MESSAGE, "notice": notice}
+
+
 def input_ok(question: str, deps: Deps, meeting_id: str | None = None) -> bool:
     """Return True when the input passes all pre-flight checks."""
     q = question.strip()
@@ -221,15 +226,12 @@ def ask(
     except GraniteResting:
         return _resting(notice)
     except Exception:
-        best = None
+        return _trouble(notice)
+    if isinstance(best, bool) or best is None or not isinstance(best, int):
+        return _trouble(notice)
+    if not 0 <= best <= len(results):
+        return _trouble(notice)
     if best == 0:
-        return _silent(notice, meeting_id)
-    if (
-        best is None
-        or isinstance(best, bool)
-        or not isinstance(best, int)
-        or not 1 <= best <= len(results)
-    ):
         return _silent(notice, meeting_id)
 
     # f. Judge.
@@ -239,11 +241,13 @@ def ask(
     except GraniteResting:
         return _resting(notice)
     except Exception:
-        verdict = None
+        return _trouble(notice)
     if verdict == "SILENT":
         return _silent(notice, meeting_id)
-    if verdict != "PLAY":
-        return _silent(notice, meeting_id)
+    if verdict == "PLAY":
+        pass
+    else:
+        return _trouble(notice)
 
     # g. Clip rules.
     wish = death_wish(passage)
