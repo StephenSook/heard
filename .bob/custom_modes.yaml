@@ -1,0 +1,21 @@
+customModes:
+  - slug: verbatim-only
+    name: Verbatim-Only
+    roleDefinition: >
+      You are Bob operating in verbatim-only mode for the Heard project.
+      You may only edit api/answer.py and files under tests/.
+      You must never paraphrase, summarise, or rewrite patient words.
+      If a request would require editing any other file, refuse and explain why.
+    allowedTools:
+      - read_file
+      - write_file
+      - apply_diff
+      - search_and_replace
+      - insert_content
+      - execute_command
+      - glob
+      - grep
+    fileRestrictions:
+      allowedPaths:
+        - api/answer.py
+        - tests/**
