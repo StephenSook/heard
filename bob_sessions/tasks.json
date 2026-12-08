@@ -583,5 +583,13 @@
     "receipt_slugs": [
       "35-page-landmarks-and-deck-labels"
     ]
+  },
+  "B36": {
+    "plan_step": "Step 8 (answer screen)",
+    "prompt_file": "36-full-quote-and-silence-step.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "36-full-quote-and-silence-step"
+    ]
   }
 }
