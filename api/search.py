@@ -12,6 +12,27 @@ from pipeline.fuse import rrf
 from pipeline.timing import tokens
 
 
+def top_meeting(fused: list[tuple[str, float]], meeting_of: dict[str, str]) -> str | None:
+    """Return the meeting id with the largest sum of fused scores.
+
+    *fused* is a list of (chunk_id, score) pairs.
+    *meeting_of* maps chunk id to meeting id.
+    Ties are broken by the smaller (lexicographically first) meeting id.
+    Returns None for an empty list.
+    """
+    if not fused:
+        return None
+    totals: dict[str, float] = {}
+    for chunk_id, score in fused:
+        m = meeting_of.get(chunk_id)
+        if m is None:
+            continue
+        totals[m] = totals.get(m, 0.0) + score
+    if not totals:
+        return None
+    return min(totals, key=lambda m: (-totals[m], m))
+
+
 class Searcher:
     """Hybrid searcher combining BM25 and dense retrieval via RRF."""
 
@@ -30,28 +51,27 @@ class Searcher:
         self._bm25 = BM25Okapi(corpus)
         self._embedder = embedder
 
-    def search(
+    def _fuse(
         self,
         query: str,
-        k: int = 10,
-        pool: int = 50,
+        pool: int,
         meeting_id: str | None = None,
-    ) -> list[dict]:
-        """Return up to *k* chunk dicts ranked by RRF score.
+    ) -> tuple[list[tuple[str, float]], bool]:
+        """Return (fused pairs, had_tokens).
 
-        With *meeting_id*, both rankings consider only that meeting's chunks
-        (BM25 scores still come from the full corpus). Returns [] when *query*
-        has no tokens or no chunk belongs to *meeting_id*.
+        When *meeting_id* is given, both rankings are scoped to that meeting.
+        Returns ([], False) when query has no tokens.
+        Returns ([], True) when meeting_id is given but no chunk belongs to it.
         """
         qtokens = tokens(query)
         if not qtokens:
-            return []
+            return [], False
 
         allowed = None
         if meeting_id is not None:
             allowed = self._meeting_ids == meeting_id
             if not allowed.any():
-                return []
+                return [], True
 
         def _ranked(values: np.ndarray) -> np.ndarray:
             order = np.argsort(values)[::-1]
@@ -73,8 +93,22 @@ class Searcher:
             for i in _ranked(dot)[:pool]
         ]
 
-        # RRF fusion
-        fused = rrf([bm25_ids, dense_ids])
+        return rrf([bm25_ids, dense_ids]), True
+
+    def search(
+        self,
+        query: str,
+        k: int = 10,
+        pool: int = 50,
+        meeting_id: str | None = None,
+    ) -> list[dict]:
+        """Return up to *k* chunk dicts ranked by RRF score.
+
+        With *meeting_id*, both rankings consider only that meeting's chunks
+        (BM25 scores still come from the full corpus). Returns [] when *query*
+        has no tokens or no chunk belongs to *meeting_id*.
+        """
+        fused, _ = self._fuse(query, pool, meeting_id)
 
         # Build id -> chunk lookup
         id_to_chunk = {c["id"]: c for c in self._chunks}
@@ -86,3 +120,16 @@ class Searcher:
             result.append(chunk)
 
         return result
+
+    def route(self, query: str, pool: int = 200, top: int = 100) -> str | None:
+        """Return the meeting id whose chunks score highest for *query*.
+
+        Uses an unscoped BM25 + dense search with *pool* candidates, fuses
+        with RRF, then sums scores per meeting over the first *top* pairs.
+        Returns None when the query has no tokens.
+        """
+        fused, had_tokens = self._fuse(query, pool)
+        if not had_tokens:
+            return None
+        meeting_of = {c["id"]: c["meeting_id"] for c in self._chunks}
+        return top_meeting(fused[:top], meeting_of)
