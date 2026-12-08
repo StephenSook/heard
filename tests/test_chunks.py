@@ -241,6 +241,56 @@ def test_withhold_jr_suffix_still_works():
     assert result == ["my", "name", "is", "[withheld]", "[withheld]", "[withheld]", "and"]
 
 
+# B14e -- greeting trigger tests
+
+def test_greeting_hi_period_name_period():
+    """'Hi. Jane. If I could' withholds Jane only."""
+    words = ["Hi.", "Jane.", "If", "I", "could"]
+    result = withhold_names(words)
+    assert result == ["Hi.", "[withheld]", "If", "I", "could"]
+
+
+def test_greeting_good_morning_two_names():
+    """'Good morning, Jane Roe, and' withholds both names."""
+    # "Good" is not a greeting trigger; "morning," has core "morning" -> trigger
+    words = ["Good", "morning,", "Jane", "Roe,", "and"]
+    result = withhold_names(words)
+    assert result == ["Good", "morning,", "[withheld]", "[withheld]", "and"]
+
+
+def test_greeting_hello_dr_roe():
+    """'Hello Dr. Roe, thanks' withholds Dr. and Roe."""
+    words = ["Hello", "Dr.", "Roe,", "thanks"]
+    result = withhold_names(words)
+    assert result == ["Hello", "[withheld]", "[withheld]", "thanks"]
+
+
+def test_greeting_hi_everyone_no_withhold():
+    """'Hi everyone. I'm Jane' -- everyone stops greeting scan; Jane unchanged."""
+    words = ["Hi", "everyone.", "I'm", "Jane"]
+    result = withhold_names(words)
+    # "everyone" is a greeting stop, so Hi scan stops; then "I'm" triggers normally
+    assert result == ["Hi", "everyone.", "I'm", "[withheld]"]
+
+
+def test_greeting_hi_my_name_is():
+    """'Hi, My name is Jane' withholds only Jane (greeting stop at My)."""
+    words = ["Hi,", "My", "name", "is", "Jane"]
+    result = withhold_names(words)
+    # "Hi," core is "Hi" -> greeting trigger; "My" core lowercased is "my" -> stop
+    # Then "My name is" is NOT a _TRIGGERS match because "My" != "my" core? No --
+    # _TRIGGERS matches core().lower() so "My" -> core "My" -> lower "my" -> matches.
+    # So "my name is Jane" at index 1 is also caught -> Jane withheld.
+    assert result == ["Hi,", "My", "name", "is", "[withheld]"]
+
+
+def test_greeting_good_morning_today_unchanged():
+    """'Good morning. Today I' is unchanged (Today is a greeting stop after morning)."""
+    words = ["Good", "morning.", "Today", "I"]
+    result = withhold_names(words)
+    assert result == ["Good", "morning.", "Today", "I"]
+
+
 # ---------------------------------------------------------------------------
 # chunks_for_record -- item 2 tests
 # ---------------------------------------------------------------------------

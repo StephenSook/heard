@@ -181,18 +181,36 @@ _TRIGGERS: list = [
     ("this", "is"),
 ]
 
+# Greeting words: a single word whose core lowercased matches one of these
+# acts as a one-word trigger, the same as _TRIGGERS entries.
+_GREETINGS: frozenset = frozenset({
+    "hi", "hello", "hey", "morning", "afternoon", "evening",
+})
+
+# Extra stop words for greeting triggers: if the next word's core lowercased
+# matches one of these, do NOT replace it and stop scanning.
+_GREETING_STOPS: frozenset = frozenset({
+    "everyone", "everybody", "all", "there", "again", "folks",
+    "my", "i'm", "this", "thank", "thanks", "today", "and", "so",
+    "we", "it",
+})
+
 
 def withhold_names(words: list) -> list:
     """Replace name words after self-introduction triggers with '[withheld]'.
 
     Triggers (case-insensitive, with leading/trailing punctuation stripped):
       'my name is', "name's", "I'm", "I am", "This is".
+      Also single greeting words: hi, hello, hey, morning, afternoon, evening.
 
     After a trigger, replaces each following word (up to 4) whose core starts
     with an uppercase letter A-Z and contains only letters, apostrophes
     (straight or curly), hyphens, and periods.  Stops at the first word that
     does not qualify, at the single word 'I', or after replacing a word that
     ends a sentence (unless it is a single initial like 'J.').
+
+    For greeting triggers an additional stop applies: a word whose core
+    lowercased is in _GREETING_STOPS is never replaced and ends the scan.
 
     Output length always equals input length.
     """
@@ -202,6 +220,7 @@ def withhold_names(words: list) -> list:
     while i < n:
         # Try each trigger at position i.
         trigger_len = 0
+        is_greeting = False
         for trig in _TRIGGERS:
             tlen = len(trig)
             if i + tlen > n:
@@ -214,6 +233,10 @@ def withhold_names(words: list) -> list:
             if match:
                 trigger_len = tlen
                 break
+        # Also check for a greeting word trigger.
+        if trigger_len == 0 and _core(out[i]).lower() in _GREETINGS:
+            trigger_len = 1
+            is_greeting = True
         if trigger_len == 0:
             i += 1
             continue
@@ -226,8 +249,11 @@ def withhold_names(words: list) -> list:
             # Stop at the word "I" (bare subject, not a name).
             if c == "I":
                 break
-            # Stop if this word is itself a trigger token (e.g. "I'm").
             c_lo = c.lower()
+            # For greeting triggers: stop at greeting-stop words.
+            if is_greeting and c_lo in _GREETING_STOPS:
+                break
+            # Stop if this word is itself a trigger token (e.g. "I'm").
             is_trigger_token = any(
                 len(trig) == 1 and c_lo == trig[0] for trig in _TRIGGERS
             )
