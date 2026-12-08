@@ -343,5 +343,13 @@
     "receipt_slugs": [
       "21e3-deck-fixes"
     ]
+  },
+  "B21e4": {
+    "plan_step": "Step 8 (tape deck)",
+    "prompt_file": "21e4-deck-layout.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "21e4-deck-layout"
+    ]
   }
 }
