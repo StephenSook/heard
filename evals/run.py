@@ -209,6 +209,9 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
         out = args.out or results / f"dev-{stamp}.json"
+        if out.resolve() == (results / "final.json").resolve():
+            print("refusing: only the --final run writes final.json", file=sys.stderr)
+            return 2
         tuned = None
 
     questions = load_questions(questions_path)

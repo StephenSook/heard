@@ -2,9 +2,11 @@
 
     python -m evals.publish REPORT LABELS QUESTIONS --name dev|test
 
-Writes data/evidence/<name>.json, <name>-labels.tsv, <name>-questions.tsv, byte
-copies of evals/score.py and evals/verify.py, and data/evidence/manifest.json with
-the sha256 of each file. Refuses unless evals.verify passes all four checks.
+Writes data/evidence/<name>.json, <name>-labels.tsv, <name>-questions.tsv,
+<name>-gates.json (a copy of data/gates.json), byte copies of evals/score.py and
+evals/verify.py, and data/evidence/manifest.json with the sha256 of each file.
+Refuses unless evals.verify passes all four checks, and unless the report was run
+on the index that is here now (sha256 of data/index/chunks.jsonl and its meetings).
 
 PREREG: "dev" must be the frozen dev questions file and "test" the frozen test
 questions file (by sha256, not by any field in the report), and the test report
@@ -30,7 +32,20 @@ EVIDENCE = ROOT / "data/evidence"
 FROZEN = {"dev": DEV_SHA256, "test": TEST_SHA256}
 
 
-def publish(report_path: Path, labels_path: Path, questions_path: Path, name: str, out_dir: Path = EVIDENCE) -> dict:
+def index_meetings(chunks: Path) -> list[str]:
+    with open(chunks) as fh:
+        return sorted({json.loads(line)["meeting_id"] for line in fh if line.strip()})
+
+
+def publish(
+    report_path: Path,
+    labels_path: Path,
+    questions_path: Path,
+    name: str,
+    out_dir: Path = EVIDENCE,
+    gates_path: Path = ROOT / "data/gates.json",
+    chunks_path: Path = ROOT / "data/index/chunks.jsonl",
+) -> dict:
     """Verify, copy and hash. Returns the new manifest. Raises ValueError on refusal."""
     if name not in FROZEN:
         raise ValueError("name must be dev or test")
@@ -41,7 +56,10 @@ def publish(report_path: Path, labels_path: Path, questions_path: Path, name: st
     report = json.loads(Path(report_path).read_text())
     if report.get("config", {}).get("split") != name:
         raise ValueError(f"report says it is not the {name} split")
-    result = verify(report, Path(labels_path), Path(questions_path), score)
+    cfg = report.get("config", {})
+    if sha256(chunks_path) != cfg.get("index_chunks_sha256") or index_meetings(chunks_path) != sorted(cfg.get("indexed_meetings", [])):
+        raise ValueError("the report was not run on the index that is here now")
+    result = verify(report, Path(labels_path), Path(questions_path), Path(gates_path), score)
     if not result["ok"]:
         raise ValueError("verify failed: " + "; ".join(result["errors"]))
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -53,6 +71,7 @@ def publish(report_path: Path, labels_path: Path, questions_path: Path, name: st
         "report": (report_path, f"{name}.json"),
         "labels": (labels_path, f"{name}-labels.tsv"),
         "questions": (questions_path, f"{name}-questions.tsv"),
+        "gates": (gates_path, f"{name}-gates.json"),
     }
     for src, dest in files.values():
         shutil.copyfile(src, out_dir / dest)

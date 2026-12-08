@@ -288,14 +288,19 @@ def _verified_report(tmp_path):
         "index_chunks_sha256": "0" * 64, "keyword_threshold": None, "keyword_never_plays": True,
         "systems": ["engine", "never"], "indexed_meetings": ["C26"], "scorer_sha256": sha256(R.ROOT / "evals/score.py"),
     }
-    return json.loads(json.dumps(rep)), p, qp
+    gp = tmp_path / "gates.json"
+    gp.write_text(json.dumps({
+        "C26": {"meeting_id": "C26", "passed": True, "coverage": 0.97, "speakers": {"participant": 3}},
+        "C14": {"meeting_id": "C14", "passed": False, "coverage": 0.4, "speakers": {"participant": 2}},
+    }))
+    return json.loads(json.dumps(rep)), p, qp, gp
 
 
 def test_verify_matches_a_real_report(tmp_path):
     from evals.verify import verify
-    rep, p, qp = _verified_report(tmp_path)
+    rep, p, qp, gp = _verified_report(tmp_path)
     assert {r["id"]: r["engine"] for r in rep["rows"]} == {"C26-01": "right_clip", "C26-02": "wrong_clip", "C26-04": "wrong_clip"}
-    res = verify(rep, p, qp)
+    res = verify(rep, p, qp, gp)
     assert res["ok"], res["errors"]
 
 
@@ -323,46 +328,59 @@ def _plant(rep, plant):
         rep["config"]["split"] = "preview"
     elif plant == "scorer_hash":
         rep["config"]["scorer_sha256"] = "1" * 64
+    elif plant == "drop_meeting":  # a full attack: prune a meeting and recompute everything else
+        from evals.score import summarize
+        rep["excluded"]["not_indexed"] += [r["id"] for r in rows if r["meeting_id"] == "C26"]
+        rep["excluded"]["disputed"] = []
+        rep["excluded"]["unlabeled"] = [i for i in rep["excluded"]["unlabeled"] if not i.startswith("C26")]
+        rep["excluded"]["not_indexed"] += ["C26-03", "C26-09"]
+        rep["rows"] = []
+        rep["config"]["indexed_meetings"] = []
+        rep["summary"] = json.loads(json.dumps(summarize([], rep["config"]["systems"])))
 
 
 PLANTS = ["outcome", "clip", "meeting", "summary", "duplicate_row", "drop_exclusion",
-          "move_to_excluded", "extra_field", "text_in_clip", "split_field", "scorer_hash"]
+          "move_to_excluded", "extra_field", "text_in_clip", "split_field", "scorer_hash", "drop_meeting"]
 
 
 @pytest.mark.parametrize("plant", PLANTS)
 def test_verify_catches_a_planted_change(tmp_path, plant):
     from evals.verify import verify
-    rep, p, qp = _verified_report(tmp_path)
+    rep, p, qp, gp = _verified_report(tmp_path)
     _plant(rep, plant)
-    assert not verify(rep, p, qp)["ok"]
+    assert not verify(rep, p, qp, gp)["ok"]
 
 
 def test_verify_refuses_text_in_the_label_or_question_files(tmp_path):
     from evals.run import sha256
     from evals.verify import verify
-    rep, p, qp = _verified_report(tmp_path)
+    rep, p, qp, gp = _verified_report(tmp_path)
     p.write_text(p.read_text().replace("\t1\t10\t8\t11\t4\n", "\t1\t10\t8\t11\t4 some words\n", 1))
     rep["config"]["labels_sha256"] = sha256(p)
-    assert not verify(rep, p, qp)["ok"]
-    rep, p, qp = _verified_report(tmp_path)
+    assert not verify(rep, p, qp, gp)["ok"]
+    rep, p, qp, gp = _verified_report(tmp_path)
     qp.write_text(qp.read_text().replace(QHEADER, "id\tcondition\tquestion\textra\n"))
     rep["config"]["questions_sha256"] = sha256(qp)
-    assert not verify(rep, p, qp)["ok"]
+    assert not verify(rep, p, qp, gp)["ok"]
+    rep, p, qp, gp = _verified_report(tmp_path)
+    gp.write_text(json.dumps({"C26": {"meeting_id": "C26", "passed": True, "note": "some words"}}))
+    assert not verify(rep, p, qp, gp)["ok"]
 
 
 def test_verify_main_exit_codes_and_manifest(tmp_path, capsys):
     from evals.verify import main, sha256
-    rep, p, qp = _verified_report(tmp_path)
+    rep, p, qp, gp = _verified_report(tmp_path)
     good = tmp_path / "dev.json"
     good.write_text(json.dumps(rep))
-    assert main([str(good), str(p), str(qp)]) == 0
+    assert main([str(good), str(p), str(qp), str(gp)]) == 0
     assert capsys.readouterr().out.strip().endswith("MATCH")
     other = tmp_path / "other.tsv"
     other.write_text(p.read_text() + "C26-09\tclaude\tNONE\t\t\t\t\t\n")
-    assert main([str(good), str(other), str(qp)]) == 1
+    assert main([str(good), str(other), str(qp), str(gp)]) == 1
     (tmp_path / "manifest.json").write_text(json.dumps({"splits": {"dev": {
-        "report": {"sha256": "0" * 64}, "labels": {"sha256": sha256(p)}, "questions": {"sha256": sha256(qp)}}}}))
-    assert main([str(good), str(p), str(qp)]) == 1
+        "report": {"sha256": "0" * 64}, "labels": {"sha256": sha256(p)}, "questions": {"sha256": sha256(qp)},
+        "gates": {"sha256": sha256(gp)}}}}))
+    assert main([str(good), str(p), str(qp), str(gp)]) == 1
 
 
 # --- publish --------------------------------------------------------------
@@ -370,22 +388,37 @@ def test_verify_main_exit_codes_and_manifest(tmp_path, capsys):
 def test_publish_writes_a_hashed_bundle_and_refuses_bad_input(tmp_path, monkeypatch):
     from evals import publish as P
     from evals.verify import sha256
-    rep, p, qp = _verified_report(tmp_path)
+    rep, p, qp, gp = _verified_report(tmp_path)
+    chunks = tmp_path / "chunks.jsonl"
+    chunks.write_text(json.dumps({"id": "a", "meeting_id": "C26"}) + "\n")
+    rep["config"]["index_chunks_sha256"] = sha256(chunks)
     rp = tmp_path / "report.json"
     rp.write_text(json.dumps(rep))
     out = tmp_path / "evidence"
+    kw = {"gates_path": gp, "chunks_path": chunks}
     with pytest.raises(ValueError):  # not the frozen dev questions file
-        P.publish(rp, p, qp, "dev", out)
+        P.publish(rp, p, qp, "dev", out, **kw)
     monkeypatch.setitem(P.FROZEN, "dev", sha256(qp))
-    man = P.publish(rp, p, qp, "dev", out)
+    with pytest.raises(ValueError):  # a different index
+        P.publish(rp, p, qp, "dev", out, gates_path=gp, chunks_path=qp)
+    man = P.publish(rp, p, qp, "dev", out, **kw)
+    assert man["splits"]["dev"]["gates"]["sha256"] == sha256(gp)
     assert man["splits"]["dev"]["questions"]["sha256"] == sha256(out / "dev-questions.tsv")
     assert (out / "score.py").read_bytes() == (R.ROOT / "evals/score.py").read_bytes()
     assert man["verify_sha256"] == sha256(R.ROOT / "evals/verify.py")
     monkeypatch.setitem(P.FROZEN, "test", sha256(qp))
     with pytest.raises(ValueError):  # a test report must be evals/results/final.json
-        P.publish(rp, p, qp, "test", out)
+        P.publish(rp, p, qp, "test", out, **kw)
     with pytest.raises(ValueError):
-        P.publish(rp, p, qp, "preview", out)
+        P.publish(rp, p, qp, "preview", out, **kw)
     (out / "score.py").write_text("# another scorer\n")
     with pytest.raises(ValueError):
-        P.publish(rp, p, qp, "dev", out)
+        P.publish(rp, p, qp, "dev", out, **kw)
+
+
+def test_dev_run_cannot_write_final_json(tmp_path, monkeypatch):
+    monkeypatch.setattr(R, "ROOT", tmp_path)
+    q = tmp_path / "q.tsv"
+    q.write_text("id\tcondition\tquestion\n")
+    assert R.main(["--questions", str(q), "--labels", str(q), "--out", str(tmp_path / "evals/results/final.json")]) == 2
+    assert not (tmp_path / "evals/results/final.json").exists()
