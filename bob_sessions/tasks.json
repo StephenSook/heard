@@ -447,5 +447,13 @@
     "receipt_slugs": [
       "25-safety-before-quota"
     ]
+  },
+  "B25b": {
+    "plan_step": "Step 6 (deploy hardening)",
+    "prompt_file": "25b-rest-and-stale-clients.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "25b-rest-and-stale-clients"
+    ]
   }
 }
