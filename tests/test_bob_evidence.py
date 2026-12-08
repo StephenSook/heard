@@ -283,3 +283,31 @@ def test_status_empty_stopped(tmp_path):
     assert r["status"] == "empty (stopped)", f"got: {r['status']}"
 
 
+
+# ---------------------------------------------------------------------------
+# (e) Every non-empty receipt ends with a result line with numeric session_costs
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "path",
+    [p for p in RECEIPTS_DIR.glob("*.jsonl") if p.stat().st_size > 0],
+    ids=lambda p: p.name,
+)
+def test_receipt_result_has_numeric_session_costs(path: Path):
+    """The last result line in a non-empty receipt must have a numeric session_costs."""
+    last_result = None
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if obj.get("type") == "result":
+            last_result = obj
+    assert last_result is not None, f"{path.name}: no result line found"
+    costs = last_result.get("stats", {}).get("session_costs")
+    assert isinstance(costs, (int, float)), (
+        f"{path.name}: stats.session_costs is {costs!r}, expected a number"
+    )
