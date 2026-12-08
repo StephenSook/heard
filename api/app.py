@@ -21,8 +21,9 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from api import granite
-from api.ask import Deps, ask
+from api.ask import RESTING_MESSAGE, Deps, ask
 from api.evidence import load_evidence
+from api.ratelimit import RateLimiter, client_key
 from api.safety import card_for
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -126,6 +127,7 @@ def create_app(
     allowed_hosts: list[str] | None = None,
     *,
     evidence_factory: Callable[[], dict] | None = None,
+    limiter: RateLimiter | None = None,
 ) -> FastAPI:
     """Build the FastAPI app around injected factories."""
     from heard_mcp.server import allowed_hosts_from_env, build_server
@@ -136,8 +138,11 @@ def create_app(
     deps = _Lazy(deps_factory)
     meetings = _Lazy(meetings_factory)
     evidence = _Lazy(evidence_factory or (lambda: load_evidence(ROOT)))
+    _limiter = limiter if limiter is not None else RateLimiter()
 
     def _answer(question: str, meeting_id: str | None) -> dict:
+        if not _limiter.allow("mcp"):
+            return {"status": "resting", "message": RESTING_MESSAGE, "notice": None}
         try:
             loaded = deps.get()
         except Exception:
@@ -191,6 +196,10 @@ def create_app(
         not_now = body.get("not_now", False)
         if not isinstance(not_now, bool):
             return _json({"status": "invalid"})
+
+        key = client_key(request.headers, request.client.host if request.client else "unknown")
+        if not _limiter.allow(key):
+            return _json({"status": "resting", "message": RESTING_MESSAGE, "notice": None})
 
         def _ask_body() -> dict:
             try:

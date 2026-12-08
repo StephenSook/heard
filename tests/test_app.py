@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 
 from api.app import ROOT, create_app, granite_fns, index_meetings, load_meetings
 from api.ask import Deps
+from api.ratelimit import RateLimiter
 from api.safety import card_for
 
 QUESTION = {"question": "How do you sleep?"}
@@ -242,3 +243,37 @@ def test_ask_deeply_nested_json_is_invalid_not_a_500():
     assert r.status_code == 200
     assert r.json() == {"status": "invalid"}
     assert r.headers["cache-control"] == "no-store"
+
+
+def test_rate_limit_per_client_returns_resting_and_blocks_answer():
+    factory = FakeFactory()
+    limiter = RateLimiter(per_client=2, window_seconds=60.0, global_per_hour=400)
+    app = create_app(factory, lambda: MEETING_LIST, limiter=limiter)
+    client = TestClient(app)
+    headers = {"x-forwarded-for": "203.0.113.1"}
+    for _ in range(2):
+        r = client.post("/api/ask", json=QUESTION, headers=headers)
+        assert r.json()["status"] == "play"
+    # 3rd call from same IP must be resting
+    r = client.post("/api/ask", json=QUESTION, headers=headers)
+    assert r.status_code == 200
+    assert r.json()["status"] == "resting"
+    # answer path was called only twice (not a third time)
+    assert len(factory.search_calls) == 2
+
+
+def test_rate_limit_different_client_still_gets_answer():
+    factory = FakeFactory()
+    limiter = RateLimiter(per_client=2, window_seconds=60.0, global_per_hour=400)
+    app = create_app(factory, lambda: MEETING_LIST, limiter=limiter)
+    client = TestClient(app)
+    headers_a = {"x-forwarded-for": "203.0.113.1"}
+    headers_b = {"x-forwarded-for": "203.0.113.2"}
+    for _ in range(2):
+        client.post("/api/ask", json=QUESTION, headers=headers_a)
+    # client A is now at limit
+    r_a = client.post("/api/ask", json=QUESTION, headers=headers_a)
+    assert r_a.json()["status"] == "resting"
+    # client B gets a normal answer
+    r_b = client.post("/api/ask", json=QUESTION, headers=headers_b)
+    assert r_b.json()["status"] == "play"
