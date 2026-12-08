@@ -436,6 +436,11 @@ export default function Home() {
       </form>
 
       <div aria-live="polite">{renderResult()}</div>
+
+      <footer>
+        <p>Heard is not affiliated with or endorsed by FDA.</p>
+        <p><a href="https://github.com/StephenSook/heard">Source code</a></p>
+      </footer>
     </main>
   );
 }
