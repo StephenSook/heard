@@ -295,5 +295,13 @@
     "receipt_slugs": [
       "21b-footer-latest"
     ]
+  },
+  "B21c": {
+    "plan_step": "Step 8 (TV shell)",
+    "prompt_file": "21c-tv-shell.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "21c-tv-shell"
+    ]
   }
 }
