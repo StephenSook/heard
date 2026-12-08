@@ -271,5 +271,13 @@
     "receipt_slugs": [
       "20-mcp"
     ]
+  },
+  "B20b": {
+    "plan_step": "Step 7 (MCP tests)",
+    "prompt_file": "20b-mcp-tests.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "20b-mcp-tests"
+    ]
   }
 }
