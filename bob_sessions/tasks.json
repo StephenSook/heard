@@ -319,5 +319,13 @@
     "receipt_slugs": [
       "21d2-loader-wire"
     ]
+  },
+  "B21e": {
+    "plan_step": "Step 8 (tape deck)",
+    "prompt_file": "21e-tape-deck.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "21e-tape-deck"
+    ]
   }
 }
