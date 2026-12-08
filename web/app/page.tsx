@@ -501,7 +501,7 @@ export default function Home() {
               </select>
             </div>
 
-            <div>
+            <div className="question-row">
               <label htmlFor="question-input">Your question</label>
               <input
                 id="question-input"
@@ -509,12 +509,12 @@ export default function Home() {
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 disabled={waiting}
+                placeholder="Type your question"
               />
+              <button type="submit" disabled={waiting}>
+                {waiting ? "Listening..." : "Ask"}
+              </button>
             </div>
-
-            <button type="submit" disabled={waiting}>
-              {waiting ? "Listening..." : "Ask"}
-            </button>
           </form>
 
           <span className="sr-only" role="status">{srMessage}</span>
