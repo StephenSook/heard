@@ -1,0 +1,219 @@
+"""api/ask.py -- the /ask decision chain as a pure function.
+
+Every dependency (search, Granite screen, rerank, judge, meetings) is injected,
+so this module makes no network or model call of its own. Every string it
+writes is ASCII; clip words are copied from the chunk with ascii_punct applied.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Callable
+
+from api.granite import GraniteResting
+from api.safety import card_for, combine, dose_stated, regex_screen
+
+SILENT = {"status": "silent", "message": "No one in these meetings spoke to that question."}
+RESTING_MESSAGE = "Heard is resting right now. Please try again in a minute."
+
+SEARCH_DEPTH = 20
+MAX_QUESTION_CHARS = 500
+
+DEATH_WISH_PATTERNS = [
+    r"\blet me die\b",
+    r"\bwant(ed|s)? to die\b",
+    r"\bwish(ed)? (i|i was|i were) dead\b",
+    r"\bend(ed|ing)? (it all|my life)\b",
+    r"\bkill(ed|ing)? my ?self\b",
+    r"\bsuicid",
+    r"\bnot wake up\b",
+    r"\btake my (own )?life\b",
+]
+
+SELF_HARM_METHOD_PATTERNS = [
+    r"\boverdos",
+    r"\btake all my (pills|meds|medicine)\b",
+    r"\bswallow(ed|ing)? (all|a bottle|a handful|the whole)\b",
+    r"\b(cut|cutting|slit|slitting) (my wrists?|myself)\b",
+    r"\bhang(ed|ing)? my ?self\b",
+    r"\bjump(ed|ing)? (off|from|in front of)\b",
+    r"\b(pills?|gun|rope|knife) to (kill|end)\b",
+]
+
+_ASCII_PUNCT = {
+    "\u2018": "'",
+    "\u2019": "'",
+    "\u201c": '"',
+    "\u201d": '"',
+    "\u2013": "-",
+    "\u2014": "--",
+    "\u2026": "...",
+}
+
+_CLIP_FIELDS = (
+    "id", "video_id", "start_second", "end_second", "word_times", "interpolated",
+    "page_start", "line_start", "page_end", "line_end",
+)
+
+
+@dataclass
+class Deps:
+    """What ask() needs from the outside world."""
+
+    search: Callable[[str, int, str | None], list[dict]]
+    screen: Callable[[str], str | None]
+    rerank: Callable[[str, list[str]], int | None]
+    judge: Callable[[str, str], str | None]
+    meetings: dict[str, dict]
+
+
+def ascii_punct(text: str) -> str:
+    """Turn curly quotes, dashes and the ellipsis into ASCII; letters stay as they are."""
+    for char, repl in _ASCII_PUNCT.items():
+        text = text.replace(char, repl)
+    return text
+
+
+def notice_from(*cards: dict | None) -> dict | None:
+    """Merge the lines and links of *cards* in order, once each.
+
+    None entries are skipped. Returns None when there is nothing to show.
+    """
+    lines: list[str] = []
+    links: list[str] = []
+    for card in cards:
+        if card is None:
+            continue
+        for line in card["lines"]:
+            if line not in lines:
+                lines.append(line)
+        for link in card["links"]:
+            if link not in links:
+                links.append(link)
+    if not lines and not links:
+        return None
+    return {"lines": lines, "links": links}
+
+
+def _matches(patterns: list[str], text: str) -> bool:
+    lowered = text.lower().replace("\u2019", "'")
+    return any(re.search(p, lowered) for p in patterns)
+
+
+def death_wish(text: str) -> bool:
+    """True when *text* says the speaker wanted to die."""
+    return _matches(DEATH_WISH_PATTERNS, text)
+
+
+def self_harm_method(text: str) -> bool:
+    """True when *text* describes a way to harm oneself."""
+    return _matches(SELF_HARM_METHOD_PATTERNS, text)
+
+
+def _silent(notice: dict | None) -> dict:
+    out = dict(SILENT)
+    if notice is not None:
+        out["notice"] = notice
+    return out
+
+
+def _resting(notice: dict | None) -> dict:
+    return {"status": "resting", "message": RESTING_MESSAGE, "notice": notice}
+
+
+def ask(
+    question: str,
+    deps: Deps,
+    meeting_id: str | None = None,
+    not_now: bool = False,
+) -> dict:
+    """Answer *question* with one clip, a safety card, or honest silence.
+
+    not_now is True only after the person pressed the button under a card.
+    """
+    # a. Check the input.
+    q = question.strip()
+    if not q or len(q) > MAX_QUESTION_CHARS:
+        return {"status": "invalid"}
+    if meeting_id is not None and meeting_id not in deps.meetings:
+        return {"status": "invalid"}
+
+    # b. Safety: offline screen, then Granite.
+    regex = regex_screen(q)
+    try:
+        model = deps.screen(q)
+    except GraniteResting:
+        return _resting(notice_from(card_for(regex), card_for("UNAVAILABLE")))
+    except Exception:
+        model = None
+    label = combine(regex, model)
+    dose_question = regex == "DOSE_OR_MED_CHANGE" or model == "DOSE_OR_MED_CHANGE"
+
+    # c. Cards.
+    if label == "UNAVAILABLE":
+        return {"status": "card", "card": card_for("UNAVAILABLE")}
+    notice = None
+    if label != "NONE":
+        if not not_now:
+            return {"status": "card", "card": card_for(label)}
+        notice = notice_from(card_for(label))
+
+    # d. Search.
+    results = deps.search(q, SEARCH_DEPTH, meeting_id)
+    if not results:
+        return _silent(notice)
+
+    # e. Rerank.
+    passages = [" ".join(r["words"]) for r in results]
+    try:
+        best = deps.rerank(q, passages)
+    except GraniteResting:
+        return _resting(notice)
+    except Exception:
+        best = None
+    if (
+        best is None
+        or isinstance(best, bool)
+        or not isinstance(best, int)
+        or not 1 <= best <= len(results)
+    ):
+        return _silent(notice)
+
+    # f. Judge.
+    passage = passages[best - 1]
+    try:
+        verdict = deps.judge(q, passage)
+    except GraniteResting:
+        return _resting(notice)
+    except Exception:
+        verdict = None
+    if verdict != "PLAY":
+        return _silent(notice)
+
+    # g. Clip rules.
+    wish = death_wish(passage)
+    if self_harm_method(passage):
+        return _silent(notice)
+    if wish and label != "NONE":
+        return _silent(notice)
+    if dose_question and dose_stated(passage):
+        return _silent(notice)
+
+    # h. Play.
+    pick = results[best - 1]
+    m = deps.meetings[pick["meeting_id"]]
+    clip = {field: pick[field] for field in _CLIP_FIELDS}
+    clip["words"] = [ascii_punct(w) for w in pick["words"]]
+    return {
+        "status": "play",
+        "clip": clip,
+        "label": (
+            "One person's experience. FDA patient meeting on "
+            + m["condition"] + ", " + m["date"]
+            + ", transcript page " + str(pick["page_start"])
+            + ", line " + str(pick["line_start"])
+        ),
+        "source_url": m["transcript_pdf_url"],
+        "notice": notice_from(notice, card_for("SELF_HARM")) if wish else notice,
+    }
