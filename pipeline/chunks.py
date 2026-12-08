@@ -302,6 +302,21 @@ def _after_introduction(withheld: list, a: int, b: int) -> int | None:
     return start if start < b else None
 
 
+def _name_mask(withheld: list) -> list:
+    """Mark each "[withheld]" word and the up to 2 capitalized words (not "I")
+    that follow each run of them, over the whole record."""
+    n = len(withheld)
+    mask = [w == WITHHELD for w in withheld]
+    for i in range(n):
+        if withheld[i] == WITHHELD and (i + 1 == n or withheld[i + 1] != WITHHELD):
+            k = i + 1
+            for _ in range(2):
+                if k < n and withheld[k][:1].isupper() and withheld[k] != "I":
+                    mask[k] = True
+                    k += 1
+    return mask
+
+
 def chunks_for_record(record: dict, words: list, positions: list | None = None) -> list:
     """Cut one offsets record into playable chunk dicts.
 
@@ -316,8 +331,13 @@ def chunks_for_record(record: dict, words: list, positions: list | None = None) 
 
     A chunk that holds a withheld name starts after it, with no 0.7 s lead
     (the lead would replay the end of the name), and is dropped when fewer
-    than 12 words remain. The chunk id always uses the record's start line and
-    the chunk's original first word index.
+    than 12 words remain. Name words carried over from the previous chunk are
+    skipped the same way. A clip's start never reaches back into a name before
+    it, and its end never reaches a name after it: the end stops at the next
+    name's first word time, or at the last timed word before it when that time
+    is unknown, and the chunk is dropped when there is no such word. The chunk
+    id always uses the record's start line and the chunk's original first word
+    index.
 
     Returns:
         List of chunk dicts (may be empty).
@@ -347,18 +367,40 @@ def chunks_for_record(record: dict, words: list, positions: list | None = None) 
     page_start = record["page_start"]
     line_start = record["line_start"]
 
+    mask = _name_mask(withheld)
+    all_times = record["word_times"]
+
     result = []
     for a0, b in ranges:
         a = _after_introduction(withheld, a0, b)
-        if a is None or (a != a0 and b - a < MIN_CHUNK_WORDS):
+        while a is not None and a < b and mask[a]:
+            a += 1
+        if a is None or a == b or (a != a0 and b - a < MIN_CHUNK_WORDS):
             continue
-        wt_slice = record["word_times"][a:b]
+        wt_slice = all_times[a:b]
         times = [t for t in wt_slice if t is not None]
         if not times or len(times) < 0.6 * (b - a):
             continue
         lead = 0.7 if a == a0 else 0.0
-        start_sec = round(max(record["start_second"], times[0] - lead), 2)
-        end_sec = round(min(record["end_second"], times[-1] + 0.5), 2)
+        start_sec = max(record["start_second"], times[0] - lead)
+        prev = max((i for i in range(a) if mask[i]), default=None)
+        if prev is not None:
+            # First known time after the name; times[0] (at or after a) exists.
+            start_sec = max(start_sec, next(t for t in all_times[prev + 1:] if t is not None))
+        end_sec = min(record["end_second"], times[-1] + 0.5)
+        nxt = next((j for j in range(b, n) if mask[j]), None)
+        if nxt is not None:
+            if all_times[nxt] is not None:
+                end_sec = min(end_sec, all_times[nxt])
+            else:
+                known = [t for t in all_times[b:nxt] if t is not None]
+                if not known:
+                    continue
+                end_sec = min(end_sec, known[-1])
+        start_sec = round(start_sec, 2)
+        end_sec = round(end_sec, 2)
+        if end_sec <= start_sec:
+            continue
         if positions is not None:
             (p0, l0), (p1, l1) = positions[a], positions[b - 1]
         else:

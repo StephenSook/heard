@@ -474,3 +474,64 @@ def test_clip_without_withheld_name_keeps_its_lead():
     c0 = chunks_for_record(record, words)[0]
     assert c0["start_second"] == round(max(5.0, times[0] - 0.7), 2)
     assert c0["words"][0] == "w0"
+
+
+# ---------------------------------------------------------------------------
+# A clip's lead and end pad never reach a name in a neighbouring chunk
+# ---------------------------------------------------------------------------
+
+def _two_chunk_record(first: list, second: list, step: float):
+    words = first + second
+    times = [round(10.0 + i * step, 2) for i in range(len(words))]
+    return words, times
+
+
+def test_clip_lead_never_reaches_back_into_a_name():
+    first = [f"p{i}" for i in range(56)] + ["my", "name", "is", "Ann."]
+    second = [f"q{i}" for i in range(29)] + ["end."]
+    words, times = _two_chunk_record(first, second, 0.3)
+    chunks = chunks_for_record(_make_record(90, times, start_second=0.0, end_second=500.0), words)
+    assert [c["id"] for c in chunks] == ["mtg1-3-10-60"]
+    # The 0.7 s lead would replay "Ann." (word 59); the clip starts at word 60.
+    assert chunks[0]["start_second"] == times[60]
+
+
+def test_clip_skips_name_words_carried_over_from_the_previous_chunk():
+    first = [f"p{i}" for i in range(56)] + ["my", "name", "is", "Ann."]
+    second = ["Lee", "and"] + [f"q{i}" for i in range(27)] + ["end."]
+    words, times = _two_chunk_record(first, second, 0.3)
+    chunks = chunks_for_record(_make_record(90, times, start_second=0.0, end_second=500.0), words)
+    c = chunks[0]
+    assert c["id"] == "mtg1-3-10-60"
+    assert c["words"][0] == "and"
+    assert "Lee" not in c["words"]
+    assert c["start_second"] == times[61]
+
+
+def _name_after_first_chunk():
+    first = [f"p{i}" for i in range(59)] + ["stop."]
+    second = ["I", "am", "Ann", "Lee", "and"] + [f"q{i}" for i in range(24)] + ["end."]
+    return _two_chunk_record(first, second, 0.1)
+
+
+def test_clip_pad_stops_where_the_next_name_starts():
+    words, times = _name_after_first_chunk()
+    chunks = chunks_for_record(_make_record(90, times, start_second=0.0, end_second=500.0), words)
+    # The 0.5 s pad after word 59 would reach "Ann" (word 62).
+    assert chunks[0]["id"] == "mtg1-3-10-0"
+    assert chunks[0]["end_second"] == times[62]
+
+
+def test_clip_pad_stops_at_last_timed_word_when_name_time_is_unknown():
+    words, times = _name_after_first_chunk()
+    times[62] = None
+    chunks = chunks_for_record(_make_record(90, times, start_second=0.0, end_second=500.0), words)
+    assert chunks[0]["id"] == "mtg1-3-10-0"
+    assert chunks[0]["end_second"] == times[61]
+
+
+def test_clip_dropped_when_next_name_cannot_be_bounded():
+    words, times = _name_after_first_chunk()
+    times[60] = times[61] = times[62] = None
+    chunks = chunks_for_record(_make_record(90, times, start_second=0.0, end_second=500.0), words)
+    assert [c["id"] for c in chunks] == ["mtg1-3-10-60"]
