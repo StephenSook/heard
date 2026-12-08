@@ -185,9 +185,17 @@ def _is_git_commit(value: str) -> bool:
         return False
 
 
+# Xcode and SwiftPM name their SDK stat cache files
+# "<sdk>-<build>-<64 hex>.sdkstatcache"; a receipt quotes those names when Bob
+# prints `git status` during a Swift build. The hex is a content hash in a local
+# build-cache file name, not a secret. Only that exact file-name shape is
+# removed before scanning, so the same hex anywhere else is still flagged.
+_SDK_STAT_CACHE_NAME_RE = re.compile(r"-[0-9a-fA-F]{40,}\.sdkstatcache\b")
+
+
 def _scan_file_for_tokens(path: Path) -> list[str]:
     """Return list of suspicious matches found in file."""
-    text = path.read_text(errors="replace")
+    text = _SDK_STAT_CACHE_NAME_RE.sub("-HASH.sdkstatcache", path.read_text(errors="replace"))
     # Collect known-safe hex strings from JSON checksum fields in the file itself.
     safe_hashes = set(_CHECKSUM_FIELD_RE.findall(text))
     # Also treat all sha256 values from vectors.json as safe (exact match or substring).
@@ -263,6 +271,22 @@ def test_token_scan_flags_unknown_hex(tmp_path):
     f.write_text(f'{{"type": "message", "content": "{fake_token}"}}\n')
     hits = _scan_file_for_tokens(f)
     assert hits, "Expected the 64-hex string to be flagged but it was not"
+
+
+def test_token_scan_allows_only_the_sdk_stat_cache_file_name(tmp_path):
+    """A hex inside an .sdkstatcache file name passes; the same hex elsewhere,
+    or with another extension, is still flagged."""
+    h = "b" * 64
+    f = tmp_path / "status.jsonl"
+    f.write_text(
+        '{"text": "new file:   .build/SDKStatCaches.noindex/macosx27.2-26B118-' + h + '.sdkstatcache"}\n'
+    )
+    assert _scan_file_for_tokens(f) == []
+    f.write_text(
+        '{"text": "macosx27.2-26B118-' + h + '.sdkstatcache and key ' + h + '"}\n'
+        + '{"text": "macosx27.2-26B118-' + h + '.cache"}\n'
+    )
+    assert _scan_file_for_tokens(f) == [h, h]
 
 
 # ---------------------------------------------------------------------------
