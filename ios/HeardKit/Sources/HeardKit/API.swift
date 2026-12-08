@@ -36,6 +36,13 @@ public struct CardData: Decodable, Sendable {
     public let play: Bool
     public let lines: [String]
     public let links: [String]
+
+    public init(label: String, play: Bool, lines: [String], links: [String]) {
+        self.label = label
+        self.play = play
+        self.lines = lines
+        self.links = links
+    }
 }
 
 // MARK: - AskResult

@@ -1,6 +1,8 @@
 import SwiftUI
 import HeardKit
 
+// MARK: - Safety bootstrap
+
 private enum SafetyLoad {
     case ok(SafetyScreen)
     case failed
@@ -14,12 +16,28 @@ private func loadSafety() -> SafetyLoad {
     }
 }
 
+// MARK: - Ask state
+
+private enum AskState {
+    case idle
+    case loading
+    case play(clip: ClipData, label: String, sourceURL: String, notice: NoticeData?)
+    case silent(message: String, notice: NoticeData?)
+    case card(card: CardData)
+    case resting(message: String, notice: NoticeData?)
+    case invalid
+}
+
+// MARK: - ContentView
+
 struct ContentView: View {
     private let loaded: SafetyLoad = loadSafety()
+    private let api = HeardAPI()
 
     @State private var question = ""
-    @State private var safetyLabel = "NONE"
-    @State private var safetyCard: SafetyCard? = nil
+    @State private var meetings: [MeetingInfo] = []
+    @State private var selectedMeetingID: String? = nil
+    @State private var askState: AskState = .idle
 
     var body: some View {
         switch loaded {
@@ -32,38 +50,160 @@ struct ContentView: View {
         }
     }
 
+    // MARK: - Main content
+
     private func mainContent(safety: SafetyScreen) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            TextField("Your question", text: $question)
-                .textFieldStyle(.roundedBorder)
-                .submitLabel(.done)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
 
-            Button("Ask") {
-                let label = safety.label(for: question)
-                safetyLabel = label
-                safetyCard = safety.card(for: label)
-            }
-            .buttonStyle(.borderedProminent)
-
-            if safetyLabel != "NONE", let card = safetyCard {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(card.lines, id: \.self) { line in
-                        cardLine(line)
+                // Meeting picker
+                Picker("Meeting", selection: $selectedMeetingID) {
+                    Text("All meetings").tag(String?.none)
+                    ForEach(meetings, id: \.meeting_id) { m in
+                        Text("\(m.condition) -- \(m.date)").tag(Optional(m.meeting_id))
                     }
                 }
+                .pickerStyle(.menu)
+
+                // Question field
+                TextField("Your question", text: $question)
+                    .textFieldStyle(.roundedBorder)
+                    .submitLabel(.done)
+
+                // Ask button
+                Button("Ask") {
+                    runAsk(safety: safety)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(question.trimmingCharacters(in: .whitespaces).isEmpty || askState == .loading)
+
+                // Result area
+                resultView
+
+                Spacer(minLength: 32)
+
+                // Persistent footer
+                Text("Not affiliated with or endorsed by FDA.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .padding()
+        }
+        .task {
+            meetings = await api.meetings()
+        }
+    }
+
+    // MARK: - Result view
+
+    @ViewBuilder
+    private var resultView: some View {
+        switch askState {
+        case .idle:
+            EmptyView()
+
+        case .loading:
+            ProgressView("Asking...")
                 .padding(.top, 8)
+
+        case .play(let clip, let label, let sourceURL, _):
+            playView(clip: clip, label: label, sourceURL: sourceURL)
+
+        case .silent(let message, _):
+            Text(message)
+                .font(.body)
+                .padding(.top, 8)
+
+        case .card(let card):
+            VStack(alignment: .leading, spacing: 8) {
+                ForEach(card.lines, id: \.self) { line in
+                    cardLine(line)
+                }
+            }
+            .padding(.top, 8)
+
+        case .resting(let message, _):
+            VStack(alignment: .leading, spacing: 12) {
+                Text(message)
+                    .font(.body)
+                Button("Try again") {
+                    askState = .idle
+                }
+                .buttonStyle(.bordered)
+            }
+            .padding(.top, 8)
+
+        case .invalid:
+            Text("That question could not be understood. Please try again.")
+                .font(.body)
+                .padding(.top, 8)
+        }
+    }
+
+    // MARK: - Play view
+
+    @State private var playerError = false
+
+    @ViewBuilder
+    private func playView(clip: ClipData, label: String, sourceURL: String) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+
+            if playerError {
+                // Fallback when YouTube player fails
+                let ytURL = "https://www.youtube.com/watch?v=\(clip.video_id)&t=\(Int(clip.start_second))s"
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("The video did not load here.")
+                        .font(.body)
+                    Link("Open on YouTube at this second",
+                         destination: URL(string: ytURL)!)
+                        .font(.body)
+                }
+                .padding(.bottom, 4)
             } else {
-                Text("Online answers come in the next step.")
-                    .font(.title3)
+                // 16:9 player, at least 200 pt tall
+                GeometryReader { geo in
+                    YouTubePlayerView(
+                        videoID: clip.video_id,
+                        startSecond: clip.start_second,
+                        onError: { playerError = true }
+                    )
+                    .frame(width: geo.size.width, height: max(200, geo.size.width * 9 / 16))
+                }
+                .aspectRatio(16 / 9, contentMode: .fit)
+                .frame(minHeight: 200)
             }
 
-            Spacer()
+            // Words
+            Text(clip.words.joined(separator: " "))
+                .font(.body)
 
-            Text("Not affiliated with or endorsed by FDA.")
-                .font(.footnote)
+            // Label
+            Text(label)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            // Transcript link
+            if let url = URL(string: sourceURL) {
+                Link("Read the FDA transcript", destination: url)
+                    .font(.caption)
+            }
+
+            // Medical advice disclaimer
+            Text("Not medical advice. Talk to your own care team before you change anything.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            // YouTube link
+            let ytURL = "https://www.youtube.com/watch?v=\(clip.video_id)&t=\(Int(clip.start_second))s"
+            if let url = URL(string: ytURL) {
+                Link("Open on YouTube at this second", destination: url)
+                    .font(.caption)
+            }
         }
-        .padding()
+        .padding(.top, 8)
     }
+
+    // MARK: - Card line helper
 
     @ViewBuilder
     private func cardLine(_ line: String) -> some View {
@@ -82,6 +222,60 @@ struct ContentView: View {
         } else {
             Text(line)
                 .font(.title3)
+        }
+    }
+
+    // MARK: - Ask logic
+
+    private func runAsk(safety: SafetyScreen) {
+        let q = question.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return }
+
+        // Offline safety screen first
+        let safetyLabel = safety.label(for: q)
+        if safetyLabel != "NONE" {
+            if let card = safety.card(for: safetyLabel) {
+                askState = .card(card: CardData(
+                    label: card.lines.first ?? safetyLabel,
+                    play: false,
+                    lines: card.lines,
+                    links: card.links
+                ))
+            }
+            return
+        }
+
+        // Network ask
+        askState = .loading
+        playerError = false
+
+        Task {
+            let result = await api.ask(question: q, meetingID: selectedMeetingID)
+            await MainActor.run {
+                switch result {
+                case .play(let clip, let label, let src, let notice):
+                    askState = .play(clip: clip, label: label, sourceURL: src, notice: notice)
+                case .silent(let msg, let notice):
+                    askState = .silent(message: msg, notice: notice)
+                case .card(let card):
+                    askState = .card(card: card)
+                case .resting(let msg, let notice):
+                    askState = .resting(message: msg, notice: notice)
+                case .invalid:
+                    askState = .invalid
+                }
+            }
+        }
+    }
+}
+
+// MARK: - AskState Equatable (for disabled check)
+
+extension AskState: Equatable {
+    static func == (lhs: AskState, rhs: AskState) -> Bool {
+        switch (lhs, rhs) {
+        case (.loading, .loading): return true
+        default: return false
         }
     }
 }
