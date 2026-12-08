@@ -1,0 +1,67 @@
+:root {
+  --screen: #111111;
+  --surround: #050505;
+  --text-primary: #ece9e1;
+  --text-secondary: #b2aeab;
+  --text-tertiary: #a19e99;
+  --text-accent: #f2b84b;
+  --text-link: #78a9ff;
+  --text-card: #ffffff;
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-in: cubic-bezier(.7, 0, .84, 0);
+  --dur-in: .8s;
+  --dur-out: .42s;
+}
+
+body {
+  background: var(--surround);
+  color: var(--text-primary);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+  background: var(--screen);
+}
+
+h1,
+label,
+button {
+  font-family: var(--font-mono), monospace;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+}
+
+a {
+  color: var(--text-link);
+}
+
+mark {
+  background: transparent;
+  color: var(--text-accent);
+}
+
+select,
+input,
+button {
+  background: var(--screen);
+  color: var(--text-primary);
+  border: 1px solid var(--text-tertiary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--text-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
+}
