@@ -232,6 +232,7 @@ export default function Home() {
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const wordsRef = useRef<HTMLParagraphElement>(null);
   const lastRequestRef = useRef<{ question: string; meeting_id: string | null; not_now: boolean } | null>(null);
+  const resultDivRef = useRef<HTMLDivElement>(null);
   const latestRef = useRef(makeLatest());
 
   // Answer moment state
@@ -362,6 +363,22 @@ export default function Home() {
       }
     };
   }, [playerRef, result]);
+
+  // Scroll result into view once per new result (play, silent, card)
+  useEffect(() => {
+    if (!result) return;
+    if (result.status !== "play" && result.status !== "silent" && result.status !== "card") return;
+    requestAnimationFrame(() => {
+      const el = resultDivRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom <= window.innerHeight) return;
+      const behavior = (reducedMotionRef.current || (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) ? "auto" : "smooth";
+      const block = rect.height > window.innerHeight ? "start" : "end";
+      el.scrollIntoView({ behavior, block });
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [result]);
 
   // Toggle html.safety class when a card is shown/hidden
   useEffect(() => {
@@ -684,7 +701,7 @@ export default function Home() {
           </form>
 
           <span className="sr-only" role="status">{srMessage}</span>
-          <div>{renderResult()}</div>
+          <div ref={resultDivRef}>{renderResult()}</div>
 
           <footer>
             <p>Heard is not affiliated with or endorsed by FDA.</p>
