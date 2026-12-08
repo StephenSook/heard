@@ -423,5 +423,13 @@
     "receipt_slugs": [
       "23-evidence-polish"
     ]
+  },
+  "B24": {
+    "plan_step": "Step 6 (live checks)",
+    "prompt_file": "24-live-probe.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "24-live-probe"
+    ]
   }
 }
