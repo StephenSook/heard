@@ -936,3 +936,22 @@ html.safety .deck-wrapper::before {
 .ev-sha {
   color: var(--text-tertiary);
 }
+
+/* ---------------------------------------------------------------------------
+   Judge page command blocks -- mono font, scroll horizontally, never widen.
+   Used by web/app/judge/page.tsx.
+   ---------------------------------------------------------------------------
+*/
+
+.judge-cmd {
+  font-family: var(--font-mono), monospace;
+  font-size: max(11px, calc(13 * var(--u, 1px)));
+  background: #0a0a0a;
+  border: 1px solid var(--text-tertiary);
+  color: var(--text-primary);
+  padding: 0.5em 0.75em;
+  margin: 0.4em 0 0;
+  overflow-x: auto;
+  white-space: pre;
+  max-width: 100%;
+}

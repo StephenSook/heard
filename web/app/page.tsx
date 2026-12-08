@@ -831,6 +831,7 @@ export default function Home() {
             <p>Heard is not affiliated with or endorsed by FDA.</p>
             <p><a href="https://github.com/StephenSook/heard">Source code</a></p>
             <p><a href="/evidence">How we measured</a></p>
+            <p><a href="/judge">For judges</a></p>
           </footer>
         </div>
       </div>
