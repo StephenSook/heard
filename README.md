@@ -72,6 +72,11 @@ numbers, word times and hashes. A test checks every committed offset record for
 exactly those fields, and a pre-commit hook blocks any run of more than 25 words
 that appears in a transcript. Speaker names are never shown.
 
+## Not affiliated with FDA
+
+Heard is not affiliated with or endorsed by FDA. It links to FDA's public meeting
+videos and transcripts and uses no FDA logo.
+
 ## License
 
 Apache-2.0. See `LICENSE`.
