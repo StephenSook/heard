@@ -5,6 +5,7 @@ import { activeWordIndex, mergeNotice } from "../lib/highlight.mjs";
 import { makeLatest } from "../lib/latest.mjs";
 import { formatTimecode } from "../lib/timecode.mjs";
 import { meetingIdOf, yearOf } from "../lib/meeting.mjs";
+import Loader from "./Loader";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -204,12 +205,39 @@ export default function Home() {
   const lastRequestRef = useRef<{ question: string; meeting_id: string | null; not_now: boolean } | null>(null);
   const latestRef = useRef(makeLatest());
 
+  // Loader state: 3 jobs (meetings fetch, fonts, YT API)
+  const [loaderDone, setLoaderDone] = useState(0);
+  const [loaderGone, setLoaderGone] = useState(false);
+  const loaderJobsRef = useRef({ meetings: false, fonts: false, yt: false });
+
+  function bumpLoader(job: keyof typeof loaderJobsRef.current) {
+    if (loaderJobsRef.current[job]) return;
+    loaderJobsRef.current[job] = true;
+    setLoaderDone((n) => n + 1);
+  }
+
   // Fetch meetings on mount
   useEffect(() => {
     fetch("/api/meetings")
       .then((r) => r.json())
-      .then((data) => setMeetings(data.meetings ?? []))
-      .catch(() => setMeetings([]));
+      .then((data) => {
+        setMeetings(data.meetings ?? []);
+        bumpLoader("meetings");
+      })
+      .catch(() => {
+        setMeetings([]);
+        bumpLoader("meetings");
+      });
+  }, []);
+
+  // document.fonts.ready job
+  useEffect(() => {
+    document.fonts.ready.then(() => bumpLoader("fonts"));
+  }, []);
+
+  // loadYTApi job (call on mount so the script starts loading immediately)
+  useEffect(() => {
+    loadYTApi().then(() => bumpLoader("yt"));
   }, []);
 
   // Polling highlight + timecode
@@ -435,6 +463,14 @@ export default function Home() {
   }
 
   return (
+    <>
+      {!loaderGone && (
+        <Loader
+          done={loaderDone}
+          total={3}
+          onDone={() => setLoaderGone(true)}
+        />
+      )}
     <div className="stage">
       <div className="tv">
         <div className="screen">
@@ -491,5 +527,6 @@ export default function Home() {
         </div>
       </div>
     </div>
+    </>
   );
 }
