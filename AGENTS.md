@@ -96,9 +96,9 @@ No em dashes, no en dashes, no curly quotes, no ellipsis character.
   Safety categories: DOSE_OR_MED_CHANGE, IDENTITY, MEDICAL_EMERGENCY, NONE,
   SELF_HARM. See tests/vectors.json (161 synthetic cases).
 - **Custom mode**: verbatim-only mode may edit only api/answer.py and tests/.
-- **Hook**: a pre-commit hook blocks any quoted patient text not found in the source
-  transcript. The hook ships with a fixture test (step 1). It checks real transcripts
-  once step 2 is complete (step 3).
+- **Hook**: the pre-commit hook blocks any double-quoted passage longer than 25 words
+  that appears in the source transcript, because transcript text must not enter git;
+  it ships with a fixture test and is wired to real transcripts in step 3.
 - **Transcript highlighting**: follows the YouTube IFrame Player API getCurrentTime(),
   not a timer.
 - **Hosting**: one Vercel project (heard-web) contains both web and API. The API is
