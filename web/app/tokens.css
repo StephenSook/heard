@@ -235,6 +235,37 @@ form label {
   overflow: hidden;
 }
 
+/* Channel-change animation */
+@keyframes channel-frames {
+  0%   { background-color: #111111; }
+  33%  { background-color: #0b1a3a; }
+  66%  { background-color: #111111; }
+}
+
+.channel-change {
+  background-color: #111111;
+  animation: channel-frames 450ms steps(1, end) 1 forwards;
+  overflow: hidden;
+}
+
+.channel-change .channel-static {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .channel-change {
+    animation: none;
+  }
+}
+
+html.reduce-effects .channel-change {
+  animation: none;
+}
+
 /* Bottom chrome row */
 .chrome-bottom {
   font-family: var(--font-mono), monospace;
