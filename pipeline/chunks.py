@@ -288,7 +288,7 @@ MIN_CHUNK_WORDS = 12
 # capitalized name word follows them.
 _NAME_PARTICLES = frozenset({
     "de", "da", "del", "della", "di", "du", "la", "le", "van", "von", "der",
-    "den", "ter", "bin", "ibn", "al", "el", "dos", "das",
+    "den", "ter", "bin", "ibn", "al", "el", "dos", "das", "los", "las", "des",
 })
 
 

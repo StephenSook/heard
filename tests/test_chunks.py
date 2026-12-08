@@ -579,3 +579,11 @@ def test_trailing_particle_without_a_name_is_kept():
     words, times, record = _intro_record(head, 30)
     c0 = chunks_for_record(record, words)[0]
     assert c0["words"][0] == "de"
+
+
+@pytest.mark.parametrize("particles", [["de", "los"], ["de", "las"], ["des"]])
+def test_name_mask_covers_spanish_and_french_particles(particles):
+    from pipeline.chunks import _name_mask
+    words = ["My", "name", "is", "[withheld]"] + particles + ["Santos", "and", "I"]
+    mask = _name_mask(words)
+    assert [w for w, m in zip(words, mask) if m] == ["[withheld]"] + particles + ["Santos"]

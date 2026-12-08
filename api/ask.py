@@ -29,7 +29,8 @@ DEATH_WISH_PATTERNS = [
     r"\bsuicid",
     r"\bnot wake up\b",
     r"\btake my (own )?life\b",
-    r"\b(did ?not|didn'?t|do ?not|don'?t|never) want(ed)? to (be alive|be here"
+    r"\b(did ?not|didn'?t|do ?not|don'?t|never) want(ed)? to (be alive"
+    r"|be here(?! (today|tonight|at|in|on|for|with|this|that|right)\b)"
     r"|live(?! (in|at|near|on|by|there|alone|nearby|far|close)\b))",
     r"\bwant(ed|s)? to be dead\b",
     r"\bbetter off dead\b",

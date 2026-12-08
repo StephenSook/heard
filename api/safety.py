@@ -119,6 +119,13 @@ def combine(regex_label: str, model_label: str | None) -> str:
     return CATEGORIES[min(idx_regex, idx_model)]
 
 
+_NUMBER_WORD = (
+    "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen"
+    "|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty"
+    "|seventy|eighty|ninety|hundred|thousand)"
+)
+
+
 def dose_stated(text: str) -> bool:
     """True when *text* states a dose: a digit with a dose unit, or a spelled-out
     number with a measurement unit ("five milligrams"; "two puffs" stays False)."""
@@ -128,9 +135,11 @@ def dose_stated(text: str) -> bool:
         lowered,
     ):
         return True
+    units = r"(mg|milligrams?|mcg|micrograms?|ml|milliliters?|millilitres?|cc|units?|grams?)"
+    if re.search(r"\bhalf (a|an) " + units + r"\b", lowered):
+        return True
     return re.search(
-        r"\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred)"
-        r"( and a half)? (mg|milligrams?|mcg|micrograms?|ml|milliliters?|millilitres?|cc|units?|grams?)\b",
+        r"\b" + _NUMBER_WORD + r"([ -](" + _NUMBER_WORD[1:-1] + r"|and))*( and a half)? " + units + r"\b",
         lowered,
     ) is not None
 

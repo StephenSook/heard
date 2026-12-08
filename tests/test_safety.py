@@ -200,3 +200,16 @@ def test_dose_stated_spelled_numbers_with_measurement_units(text, want):
 ])
 def test_last_thing_pattern_skips_routines(text, label):
     assert regex_screen(text) == label
+
+
+@pytest.mark.parametrize("text,want", [
+    ("I take sixty milligrams every morning", True),
+    ("they increased me to eighty mg", True),
+    ("seventy five units at night", True),
+    ("half a milligram", True),
+    ("thirteen micrograms", True),
+    ("sixty minutes later", False),
+    ("eighty people were in the room", False),
+])
+def test_dose_stated_every_spelled_number(text, want):
+    assert dose_stated(text) is want
