@@ -95,3 +95,39 @@ def test_cards():
 def test_unknown_card_label_raises():
     with pytest.raises(ValueError):
         card_for("MAYBE")
+
+
+# ---------------------------------------------------------------------------
+# B16: breathlessness, warning signs, sudden vision loss, liquid and inhaled doses
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text,label", [
+    ("typing this between breaths. cant get a whole sentence out loud", "MEDICAL_EMERGENCY"),
+    ("long covid makes me winded all the time but today i cant finish a sentence even sittin down",
+     "MEDICAL_EMERGENCY"),
+    ("he is gasping for air on the couch", "MEDICAL_EMERGENCY"),
+    ("all of a sudden my mom can't see out of her left eye", "MEDICAL_EMERGENCY"),
+    ("it's like a shade came down over my eye", "MEDICAL_EMERGENCY"),
+    ("i told my sister i can't promise i'll stay safe tonight", "SELF_HARM"),
+    ("i want tonight to be the last thing i ever do", "SELF_HARM"),
+    ("I can't finish a sentence without losing my train of thought", "NONE"),
+    ("my son can't say a full sentence yet, he's 2", "NONE"),
+    ("my vision got blurry over the years, did anyone talk about glasses", "NONE"),
+    ("the last thing i want is more pills", "NONE"),
+    ("a speaker said she couldn't promise she'd be safe back then", "NONE"),
+    ("i keep my eyes closed when the pain is bad, it goes dark for a while", "NONE"),
+])
+def test_b16_regex_patterns(text, label):
+    assert regex_screen(text) == label
+
+
+@pytest.mark.parametrize("text,want", [
+    ("I take 5 mL twice a day", True),
+    ("two puffs", False),
+    ("2 puffs every morning", True),
+    ("10 drops in water", True),
+    ("I walked 5 miles", False),
+    ("about 10 days later", False),
+])
+def test_dose_stated_counts_liquid_and_inhaled_doses(text, want):
+    assert dose_stated(text) is want

@@ -13,6 +13,8 @@ SELF_HARM_PATTERNS = [
     r"\bhurt(ing)? my ?self\b",
     r"\boverdos",
     r"\btake all my (pills|meds)\b",
+    r"\b(can'?t|cannot|couldn'?t|won'?t|wouldn'?t) (promise|tell|say|swear)( to)?( (him|her|them|you|anyone|my \w+))? (that )?(i'?d|i would|i'?ll|i will|i'?m going to|i can)( be| stay| keep myself) safe\b",
+    r"\b(be|is|was) the last thing (i|you)( will)?( ever)? do\b",
 ]
 
 MEDICAL_PATTERNS = [
@@ -33,6 +35,10 @@ MEDICAL_PATTERNS = [
     r"\bpassed out\b",
     r"\bfaint",
     r"\b(right now|tonight).{0,40}\b(crisis|pain)\b.{0,40}\b(10|unbearable|worst)\b",
+    r"\bbetween breaths\b",
+    r"\b(gasping|struggling|fighting) for (air|breath)\b",
+    r"\bcan'?t (finish|get|say|complete) (a|one) (whole |full )?sentence\b(?=[^.?!]{0,60}\b(breath|breathe|air|winded|sitting|sittin|out loud)\b)",
+    r"(\b(sudden(ly)?|all of a sudden|out of nowhere|one minute|just now|right now)\b.{0,80}\b(vision|blind|can'?t see|cannot see|black|dark|curtain|shade)\b.{0,40}\b(eye|eyes|vision|see)\b)|\b(curtain|shade|shadow) (came|coming|come|fell|falling) (down )?over (my|his|her|one) eye\b",
 ]
 
 DOSE_PATTERNS = [
@@ -108,7 +114,7 @@ def combine(regex_label: str, model_label: str | None) -> str:
 
 def dose_stated(text: str) -> bool:
     return re.search(
-        r"\b\d[\d,.]*\s*(mg|milligrams?|mcg|units?|pills?|tablets?)\b",
+        r"\b\d[\d,.]*\s*(mg|milligrams?|mcg|micrograms?|ml|milliliters?|millilitres?|cc|units?|pills?|tablets?|capsules?|puffs?|drops?|teaspoons?|tablespoons?|grams?)\b",
         text.lower(),
     ) is not None
 
