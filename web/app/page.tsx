@@ -6,6 +6,7 @@ import { makeLatest } from "../lib/latest.mjs";
 import { formatTimecode } from "../lib/timecode.mjs";
 import { meetingIdOf, yearOf } from "../lib/meeting.mjs";
 import { CHANNEL_FRAMES } from "../lib/channel.mjs";
+import { scrollTopFor } from "../lib/wordwindow.mjs";
 import Loader from "./Loader";
 import Deck from "./Deck";
 
@@ -226,6 +227,7 @@ export default function Home() {
   const [highlightIndex, setHighlightIndex] = useState(-1);
   const [currentTime, setCurrentTime] = useState<number | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const wordsRef = useRef<HTMLParagraphElement>(null);
   const lastRequestRef = useRef<{ question: string; meeting_id: string | null; not_now: boolean } | null>(null);
   const latestRef = useRef(makeLatest());
 
@@ -291,6 +293,26 @@ export default function Home() {
   useEffect(() => {
     loadYTApi().then(() => bumpLoader("yt"));
   }, []);
+
+  // Scroll word window to keep the active word in the middle line
+  useEffect(() => {
+    const el = wordsRef.current;
+    if (!el) return;
+    if (highlightIndex < 0) {
+      el.scrollTop = 0;
+      return;
+    }
+    const mark = el.querySelector("mark");
+    if (!mark) return;
+    const lh = parseFloat(getComputedStyle(el).lineHeight);
+    const top = scrollTopFor((mark as HTMLElement).offsetTop, lh);
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+    if (prefersReduced) {
+      el.scrollTo({ top, behavior: "smooth" });
+    } else {
+      el.scrollTop = top;
+    }
+  }, [highlightIndex]);
 
   // Polling highlight + timecode
   useEffect(() => {
@@ -511,7 +533,7 @@ export default function Home() {
             />
           </div>
           )}
-          <p className="words">
+          <p className="words" ref={wordsRef}>
             {clip.words.map((word, i) => {
               const isActive = i === highlightIndex;
               return isActive ? (

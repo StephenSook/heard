@@ -222,14 +222,17 @@ form label {
   border: 0;
 }
 
-/* Word line under the player */
+/* Word window under the player -- shows three lines at a time */
 .words {
   font-family: var(--font-sans), system-ui, sans-serif;
   font-weight: 600;
-  font-size: max(20px, calc(44 * var(--u)));
+  font-size: max(20px, calc(36 * var(--u)));
   line-height: 1.25;
   text-align: center;
   color: var(--text-primary);
+  position: relative;
+  max-height: 3.75em;
+  overflow: hidden;
 }
 
 /* Bottom chrome row */
