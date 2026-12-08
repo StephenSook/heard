@@ -663,5 +663,13 @@
     "receipt_slugs": [
       "42-android-ask-and-play"
     ]
+  },
+  "B47": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "47-android-clip-window-and-edges.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "47-android-clip-window-and-edges"
+    ]
   }
 }
