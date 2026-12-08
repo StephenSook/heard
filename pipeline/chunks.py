@@ -280,6 +280,28 @@ def withhold_names(words: list) -> list:
 # chunks_for_record
 # ---------------------------------------------------------------------------
 
+WITHHELD = "[withheld]"
+MIN_CHUNK_WORDS = 12
+
+
+def _after_introduction(withheld: list, a: int, b: int) -> int | None:
+    """Return where a clip over [a, b) may start without playing a name.
+
+    When the range holds a "[withheld]" word, the clip starts after the last
+    one, then skips up to 2 more capitalized words that are not "I"
+    (withhold_names stops after 4 name words). Returns a itself when there is
+    no withheld word, and None when the range has a name but nothing after it.
+    """
+    last = max((i for i in range(a, b) if withheld[i] == WITHHELD), default=None)
+    if last is None:
+        return a
+    start = last + 1
+    for _ in range(2):
+        if start < b and withheld[start][:1].isupper() and withheld[start] != "I":
+            start += 1
+    return start if start < b else None
+
+
 def chunks_for_record(record: dict, words: list, positions: list | None = None) -> list:
     """Cut one offsets record into playable chunk dicts.
 
@@ -292,8 +314,10 @@ def chunks_for_record(record: dict, words: list, positions: list | None = None) 
                 cites the lines of its own first and last word; without it,
                 the record's start and end lines.
 
-    The chunk id always uses the record's start line and the chunk's first
-    word index.
+    A chunk that holds a withheld name starts after it, with no 0.7 s lead
+    (the lead would replay the end of the name), and is dropped when fewer
+    than 12 words remain. The chunk id always uses the record's start line and
+    the chunk's original first word index.
 
     Returns:
         List of chunk dicts (may be empty).
@@ -325,12 +349,15 @@ def chunks_for_record(record: dict, words: list, positions: list | None = None) 
 
     result = []
     for a0, b in ranges:
-        a = a0
+        a = _after_introduction(withheld, a0, b)
+        if a is None or (a != a0 and b - a < MIN_CHUNK_WORDS):
+            continue
         wt_slice = record["word_times"][a:b]
         times = [t for t in wt_slice if t is not None]
         if not times or len(times) < 0.6 * (b - a):
             continue
-        start_sec = round(max(record["start_second"], times[0] - 0.7), 2)
+        lead = 0.7 if a == a0 else 0.0
+        start_sec = round(max(record["start_second"], times[0] - lead), 2)
         end_sec = round(min(record["end_second"], times[-1] + 0.5), 2)
         if positions is not None:
             (p0, l0), (p1, l1) = positions[a], positions[b - 1]

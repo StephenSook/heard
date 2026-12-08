@@ -383,10 +383,13 @@ def test_chunks_name_withheld():
     times = [round(10.0 + i * 0.5, 2) for i in range(90)]
     record = _make_record(90, times)
     chunks = chunks_for_record(record, base)
-    # First chunk starts at 0
     c0 = chunks[0]
-    # "Alice." is at index 3; after withhold_names it should be "[withheld]"
-    assert c0["words"][3] == "[withheld]"
+    # "Alice." (index 3) is withheld, so the clip starts after the introduction,
+    # at "w0." (index 4), with no lead before it.
+    assert "[withheld]" not in c0["words"]
+    assert c0["words"][0] == "w0."
+    assert c0["start_second"] == times[4]
+    assert c0["id"] == "mtg1-3-10-0"
 
 
 # ---------------------------------------------------------------------------
@@ -427,3 +430,47 @@ def test_chunks_without_positions_use_record_lines():
     for c in chunks:
         assert (c["page_start"], c["line_start"]) == (3, 10)
         assert (c["page_end"], c["line_end"]) == (3, 20)
+
+
+# ---------------------------------------------------------------------------
+# B14g -- a clip starts after a spoken introduction
+# ---------------------------------------------------------------------------
+
+def _intro_record(head: list, n_tail: int):
+    words = head + [f"t{i}" for i in range(n_tail - 1)] + ["end."]
+    times = [round(20.0 + i * 0.5, 2) for i in range(len(words))]
+    return words, times, _make_record(len(words), times, start_second=0.0, end_second=500.0)
+
+
+def test_clip_starts_after_withheld_name_with_no_lead():
+    head = "Hi my name is Ann Lee and I have had sickle cell for thirty years".split()
+    words, times, record = _intro_record(head, 30)
+    c0 = chunks_for_record(record, words)[0]
+    assert c0["words"][0] == "and"
+    assert "[withheld]" not in c0["words"]
+    assert c0["start_second"] == times[head.index("and")]
+    assert c0["word_times"][0] == times[head.index("and")]
+
+
+def test_clip_skips_a_fifth_capitalized_name_word():
+    head = "my name is Mary Ann Lou Jo Smith and I have had pain for years".split()
+    words, times, record = _intro_record(head, 30)
+    c0 = chunks_for_record(record, words)[0]
+    assert c0["words"][0] == "and"
+    assert "Smith" not in c0["words"]
+
+
+def test_clip_too_short_after_name_is_dropped():
+    words = "Hi my name is Ann Lee and I hurt".split() + ["a"] * 4 + ["end."]
+    times = [round(5.0 + i * 0.5, 2) for i in range(len(words))]
+    record = _make_record(len(words), times, start_second=0.0, end_second=100.0)
+    assert chunks_for_record(record, words) == []
+
+
+def test_clip_without_withheld_name_keeps_its_lead():
+    words = _sentences([30, 30, 30])
+    times = [round(10.0 + i * 0.5, 2) for i in range(90)]
+    record = _make_record(90, times)
+    c0 = chunks_for_record(record, words)[0]
+    assert c0["start_second"] == round(max(5.0, times[0] - 0.7), 2)
+    assert c0["words"][0] == "w0"
