@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { activeWordIndex, mergeNotice } from "../lib/highlight.mjs";
 import { makeLatest } from "../lib/latest.mjs";
+import { formatTimecode } from "../lib/timecode.mjs";
+import { meetingIdOf, yearOf } from "../lib/meeting.mjs";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -139,8 +141,8 @@ function YouTubePlayer({ clip, onPlayerReady }: PlayerProps) {
     loadYTApi().then(() => {
       if (cancelled || !divRef.current) return;
       player = new window.YT.Player(divRef.current, {
-        width: 480,
-        height: 270,
+        width: 960,
+        height: 540,
         events: {
           onReady: (e) => {
             e.target.loadVideoById({
@@ -167,12 +169,7 @@ function YouTubePlayer({ clip, onPlayerReady }: PlayerProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clip.id]);
 
-  return (
-    <div
-      ref={divRef}
-      style={{ maxWidth: "100%", width: 480, height: 270, position: "relative" }}
-    />
-  );
+  return <div ref={divRef} />;
 }
 
 // ---------------------------------------------------------------------------
@@ -188,6 +185,7 @@ export default function Home() {
   const [pendingNotice, setPendingNotice] = useState<Notice | null>(null);
   const [playerRef, setPlayerRef] = useState<YTPlayer | null>(null);
   const [highlightIndex, setHighlightIndex] = useState(-1);
+  const [currentTime, setCurrentTime] = useState<number | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastRequestRef = useRef<{ question: string; meeting_id: string | null; not_now: boolean } | null>(null);
   const latestRef = useRef(makeLatest());
@@ -200,7 +198,7 @@ export default function Home() {
       .catch(() => setMeetings([]));
   }, []);
 
-  // Polling highlight
+  // Polling highlight + timecode
   useEffect(() => {
     if (intervalRef.current) {
       clearInterval(intervalRef.current);
@@ -208,6 +206,7 @@ export default function Home() {
     }
     if (!playerRef || result?.status !== "play") {
       setHighlightIndex(-1);
+      setCurrentTime(null);
       return;
     }
     const clip = (result as Extract<AskResponse, { status: "play" }>).clip;
@@ -215,6 +214,7 @@ export default function Home() {
       try {
         const t = playerRef.getCurrentTime();
         setHighlightIndex(activeWordIndex(clip.word_times, t));
+        setCurrentTime(t);
       } catch (_) {
         // player may have been destroyed
       }
@@ -242,6 +242,7 @@ export default function Home() {
       setPlayerRef(null);
     }
     setHighlightIndex(-1);
+    setCurrentTime(null);
   }, [playerRef]);
 
   const sendRequest = useCallback(
@@ -280,6 +281,24 @@ export default function Home() {
     e.preventDefault();
     sendRequest({ question, meeting_id: meetingId, not_now: false });
   };
+
+  // ---------------------------------------------------------------------------
+  // Derived display values
+  // ---------------------------------------------------------------------------
+
+  const isPlaying = result?.status === "play";
+  const playClip = isPlaying ? (result as Extract<AskResponse, { status: "play" }>).clip : null;
+
+  const timecodeStr = isPlaying && currentTime !== null
+    ? formatTimecode(currentTime)
+    : "--:--:--";
+
+  const meetingYear = (() => {
+    if (!isPlaying || !playClip) return "";
+    const mid = meetingIdOf(playClip.id);
+    const m = meetings.find((x) => x.meeting_id === mid);
+    return m ? yearOf(m.date) : "";
+  })();
 
   // ---------------------------------------------------------------------------
   // Render result area
@@ -358,15 +377,15 @@ export default function Home() {
       const displayNotice = pendingNotice ?? result.notice;
 
       return (
-        <div>
+        <>
           {displayNotice && <NoticeView notice={displayNotice} />}
-          <div style={{ maxWidth: "100%" }}>
+          <div className="player">
             <YouTubePlayer
               clip={clip}
               onPlayerReady={(p) => setPlayerRef(p)}
             />
           </div>
-          <p style={{ fontSize: "1.2em" }}>
+          <p className="words">
             {clip.words.map((word, i) => {
               const isActive = i === highlightIndex;
               return isActive ? (
@@ -376,21 +395,23 @@ export default function Home() {
               );
             })}
           </p>
-          <p>{label}</p>
-          <p>
-            <a href={source_url}>Read the FDA transcript</a>
-          </p>
-          <p>
-            <a
-              href={
-                "https://github.com/StephenSook/heard/issues/new?title=" +
-                encodeURIComponent("Remove clip " + clip.id)
-              }
-            >
-              Ask to remove this clip
-            </a>
-          </p>
-        </div>
+          <div className="chrome-bottom">
+            <span>{label}</span>
+            <span>
+              <a href={source_url}>Read the FDA transcript</a>
+            </span>
+            <span>
+              <a
+                href={
+                  "https://github.com/StephenSook/heard/issues/new?title=" +
+                  encodeURIComponent("Remove clip " + clip.id)
+                }
+              >
+                Ask to remove this clip
+              </a>
+            </span>
+          </div>
+        </>
       );
     }
 
@@ -398,49 +419,60 @@ export default function Home() {
   }
 
   return (
-    <main>
-      <h1>Heard</h1>
-      <p>Ask a health question. Hear a patient who answered it at an FDA meeting.</p>
+    <div className="stage">
+      <div className="tv">
+        <div className="screen">
+          <div className="chrome-top">
+            <span className="brand">HEARD</span>
+            <div className="timecode-block">
+              <span className="timecode">{timecodeStr}</span>
+              {meetingYear && <span className="year">{meetingYear}</span>}
+            </div>
+          </div>
 
-      <form onSubmit={handleSubmit}>
-        <div>
-          <label htmlFor="condition-select">Condition</label>
-          <select
-            id="condition-select"
-            value={meetingId ?? ""}
-            onChange={(e) => setMeetingId(e.target.value || null)}
-          >
-            <option value="">All meetings</option>
-            {meetings.map((m) => (
-              <option key={m.meeting_id} value={m.meeting_id}>
-                {m.condition}
-              </option>
-            ))}
-          </select>
+          <p>Ask a health question. Hear a patient who answered it at an FDA meeting.</p>
+
+          <form onSubmit={handleSubmit}>
+            <div>
+              <label htmlFor="condition-select">Condition</label>
+              <select
+                id="condition-select"
+                value={meetingId ?? ""}
+                onChange={(e) => setMeetingId(e.target.value || null)}
+              >
+                <option value="">All meetings</option>
+                {meetings.map((m) => (
+                  <option key={m.meeting_id} value={m.meeting_id}>
+                    {m.condition}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="question-input">Your question</label>
+              <input
+                id="question-input"
+                type="text"
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                disabled={waiting}
+              />
+            </div>
+
+            <button type="submit" disabled={waiting}>
+              {waiting ? "Listening..." : "Ask"}
+            </button>
+          </form>
+
+          <div aria-live="polite">{renderResult()}</div>
+
+          <footer>
+            <p>Heard is not affiliated with or endorsed by FDA.</p>
+            <p><a href="https://github.com/StephenSook/heard">Source code</a></p>
+          </footer>
         </div>
-
-        <div>
-          <label htmlFor="question-input">Your question</label>
-          <input
-            id="question-input"
-            type="text"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            disabled={waiting}
-          />
-        </div>
-
-        <button type="submit" disabled={waiting}>
-          {waiting ? "Listening..." : "Ask"}
-        </button>
-      </form>
-
-      <div aria-live="polite">{renderResult()}</div>
-
-      <footer>
-        <p>Heard is not affiliated with or endorsed by FDA.</p>
-        <p><a href="https://github.com/StephenSook/heard">Source code</a></p>
-      </footer>
-    </main>
+      </div>
+    </div>
   );
 }

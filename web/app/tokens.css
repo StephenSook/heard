@@ -14,16 +14,10 @@
 }
 
 body {
+  margin: 0;
   background: var(--surround);
   color: var(--text-primary);
   font-family: var(--font-sans), system-ui, sans-serif;
-}
-
-main {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 2rem 1rem;
-  background: var(--screen);
 }
 
 h1,
@@ -55,6 +49,152 @@ button {
 :focus-visible {
   outline: 2px solid var(--text-accent);
   outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
+   TV stage
+   ---------------------------------------------------------------------------
+   The full-viewport stage centres the .tv bezel.
+   .tv has a fixed 1728x1117 aspect ratio and sizes to fit the viewport.
+*/
+
+.stage {
+  min-height: 100dvh;
+  background: var(--surround);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tv {
+  aspect-ratio: 1728 / 1117;
+  width: min(100vw, calc(100dvh * 1728 / 1117));
+  container-type: size;
+
+  /* Bezel: dark vertical gradient with rounded corners and outer shadow */
+  padding: calc(40 * var(--u, 12px)) calc(48 * var(--u, 12px));
+  border-radius: calc(48 * var(--u, 12px));
+  background: linear-gradient(to bottom, #1c1c1c, #0b0b0b);
+  box-shadow:
+    0 0 0 2px #2a2a2a,
+    0 8px 48px 0 #000c,
+    0 32px 80px 0 #0008;
+}
+
+.screen {
+  /* --u is 1px when 1728cqw == 1117cqh; derived from the container size */
+  --u: min(100cqw / 1728, 100cqh / 1117);
+
+  background: var(--screen);
+  border-radius: calc(28 * var(--u));
+  box-shadow: inset 0 0 calc(120 * var(--u)) #0009;
+  padding: calc(32 * var(--u));
+  overflow-y: auto;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: calc(20 * var(--u));
+  font-size: max(12px, calc(18 * var(--u)));
+}
+
+/* Top chrome row */
+.chrome-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+  flex-shrink: 0;
+}
+
+.chrome-top .brand {
+  font-family: var(--font-mono), monospace;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.chrome-top .timecode-block {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  flex-shrink: 0;
+}
+
+.chrome-top .timecode,
+.chrome-top .year {
+  font-family: var(--font-pixel), monospace;
+  font-size: max(16px, calc(36 * var(--u)));
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  line-height: 1;
+}
+
+/* ---------------------------------------------------------------------------
+   YouTube player wrapper
+   ---------------------------------------------------------------------------
+   HARD RULE: Nothing may sit in front of the YouTube player. No CSS filter,
+   transform, mask, clip-path, opacity below 1, or mix-blend-mode may be
+   applied to .player or to any element that contains it. This is required by
+   YouTube's embed policy.
+*/
+
+.player {
+  width: min(100%, max(480px, calc(960 * var(--u, 1px))));
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+  position: relative;
+  z-index: 1;
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+
+.player iframe {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+}
+
+/* Word line under the player */
+.words {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-weight: 600;
+  font-size: max(20px, calc(44 * var(--u)));
+  line-height: 1.25;
+  text-align: center;
+  color: var(--text-primary);
+}
+
+/* Bottom chrome row */
+.chrome-bottom {
+  font-family: var(--font-mono), monospace;
+  font-size: max(12px, calc(14 * var(--u)));
+  color: var(--text-tertiary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+
+/* Narrow viewports: stack vertically, drop fixed aspect ratio */
+@media (max-width: 700px) {
+  .tv {
+    width: 100vw;
+    height: auto;
+    aspect-ratio: auto;
+    min-height: 100dvh;
+    container-type: inline-size;
+    border-radius: 0;
+    padding: 12px;
+  }
+
+  .screen {
+    --u: calc(100cqw / 820);
+    height: auto;
+    min-height: calc(100dvh - 24px);
+    border-radius: calc(28 * var(--u));
+    padding: calc(32 * var(--u));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
