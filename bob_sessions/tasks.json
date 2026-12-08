@@ -112,6 +112,14 @@
       "10b-evidence-exporter"
     ]
   },
+  "B10c": {
+    "plan_step": "Step 2 (segment roles)",
+    "prompt_file": "10c-segment-roles.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "10c-segment-roles"
+    ]
+  },
   "B11": {
     "plan_step": "Step 3 (align)",
     "prompt_file": "11-step3-align.md",
