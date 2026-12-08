@@ -57,22 +57,26 @@ class RateLimiter:
                     break
                 del self._clients[oldest_key]
 
-            # Enforce max_clients cap (drop oldest)
-            while len(self._clients) >= self._max_clients:
-                self._clients.popitem(last=False)
-
-            # Prune per-client window and move client to end (most recently seen)
+            # Prune per-client window
             q = self._clients.get(client)
+            is_new = q is None
             if q is None:
                 q = deque()
+            else:
+                while q and q[0] <= cutoff_client:
+                    q.popleft()
+
+            if len(q) >= self._per_client:
+                # Refused -- do not insert a new client and do not move_to_end
+                return False
+
+            if is_new:
+                # Enforce max_clients cap (drop oldest) only when inserting a new client
+                while len(self._clients) >= self._max_clients:
+                    self._clients.popitem(last=False)
                 self._clients[client] = q
             else:
                 self._clients.move_to_end(client)
-            while q and q[0] <= cutoff_client:
-                q.popleft()
-
-            if len(q) >= self._per_client:
-                return False
 
             # Both limits pass -- record
             q.append(now)

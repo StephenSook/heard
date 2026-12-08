@@ -134,3 +134,34 @@ def test_max_clients_cap_and_per_client_still_refused():
     assert len(rl._clients) <= 3
     # client-4 is the most recently seen; it used its one slot -- must be refused
     assert rl.allow("client-4") is False
+
+
+# ---------------------------------------------------------------------------
+# B25d: allow() order bugs
+# ---------------------------------------------------------------------------
+
+def test_refused_call_does_not_evict_another_client():
+    """max_clients=2, A at its limit, then B, then A again: A is refused; B still present."""
+    clock = FakeClock(0.0)
+    rl = RateLimiter(per_client=1, window_seconds=60.0, global_per_hour=10000, clock=clock, max_clients=2)
+    rl.allow("A")          # A uses its one slot
+    rl.allow("B")          # B takes one slot; map is [A, B]
+    result = rl.allow("A") # A is at limit -- must be refused
+    assert result is False
+    # B must still be in the map (A's refused call must not evict B)
+    assert "B" in rl._clients
+    assert "A" in rl._clients
+
+
+def test_refused_call_does_not_change_key_order():
+    """A refused call must not move a client to the end of the map."""
+    clock = FakeClock(0.0)
+    rl = RateLimiter(per_client=1, window_seconds=60.0, global_per_hour=10000, clock=clock, max_clients=10)
+    rl.allow("A")  # A at limit
+    rl.allow("B")
+    # Map order before refused call
+    before = list(rl._clients.keys())
+    rl.allow("A")  # refused
+    after = list(rl._clients.keys())
+    assert before == after
+
