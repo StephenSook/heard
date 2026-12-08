@@ -156,6 +156,20 @@ def _ends_sentence(raw: str) -> bool:
     return True
 
 
+# Title words: replaced when they follow a trigger or another replaced word,
+# do NOT count toward the 4-word limit, and do NOT end the scan.
+_TITLES: set = {
+    "dr", "mr", "mrs", "ms", "miss", "prof", "rev", "st", "sr",
+    "sister", "father", "captain", "sgt",
+}
+
+
+def _is_title(raw: str) -> bool:
+    """Return True when *raw* is an honorific/title word."""
+    c = _core(raw).lower()
+    return c in _TITLES
+
+
 # Triggers: (token sequence that must match, case-insensitive core).
 # Each entry is a tuple of core strings to match in order.
 _TRIGGERS: list = [
@@ -219,6 +233,11 @@ def withhold_names(words: list) -> list:
             )
             if is_trigger_token:
                 break
+            # Title word: replace it, do NOT count toward limit, do NOT end scan.
+            if _is_title(raw):
+                out[j] = "[withheld]"
+                j += 1
+                continue
             if not _is_name_core(c):
                 break
             out[j] = "[withheld]"

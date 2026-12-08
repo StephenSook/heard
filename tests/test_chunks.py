@@ -204,6 +204,43 @@ def test_withhold_sentence_stops_after_name():
     assert result == ["my", "name", "is", "[withheld]", "I", "have"]
 
 
+# B14c -- title/honorific tests
+
+def test_withhold_title_dr_does_not_stop():
+    """'my name is Dr. Jane Roe and' withholds Dr., Jane and Roe; keeps 'and'."""
+    words = ["my", "name", "is", "Dr.", "Jane", "Roe", "and"]
+    result = withhold_names(words)
+    assert result == ["my", "name", "is", "[withheld]", "[withheld]", "[withheld]", "and"]
+
+
+def test_withhold_title_mrs():
+    """'I'm Mrs. Jane Roe.' withholds all three."""
+    words = ["I'm", "Mrs.", "Jane", "Roe."]
+    result = withhold_names(words)
+    assert result == ["I'm", "[withheld]", "[withheld]", "[withheld]"]
+
+
+def test_withhold_title_ms_single():
+    """'this is Ms. Roe.' withholds both."""
+    words = ["this", "is", "Ms.", "Roe."]
+    result = withhold_names(words)
+    assert result == ["this", "is", "[withheld]", "[withheld]"]
+
+
+def test_withhold_title_does_not_count_to_limit():
+    """'I am Dr. Jane Q. Roe Smith,' withholds title and four name words."""
+    words = ["I", "am", "Dr.", "Jane", "Q.", "Roe", "Smith,", "extra"]
+    result = withhold_names(words)
+    assert result == ["I", "am", "[withheld]", "[withheld]", "[withheld]", "[withheld]", "[withheld]", "extra"]
+
+
+def test_withhold_jr_suffix_still_works():
+    """'my name is Jane Roe Jr. and' withholds three words."""
+    words = ["my", "name", "is", "Jane", "Roe", "Jr.", "and"]
+    result = withhold_names(words)
+    assert result == ["my", "name", "is", "[withheld]", "[withheld]", "[withheld]", "and"]
+
+
 # ---------------------------------------------------------------------------
 # chunks_for_record -- item 2 tests
 # ---------------------------------------------------------------------------
