@@ -6,7 +6,8 @@ bundled scorer (data/evidence/score.py, a byte copy of evals/score.py) and the
 bundled verifier, and re-scores every question of every published split from its
 stored clip range and the labels. Anyone can run the same check from a clone:
 
-    python -m evals.verify data/evidence/<split>.json data/evidence/<split>-labels.tsv data/evidence/<split>-questions.tsv
+    python -m evals.verify data/evidence/<split>.json data/evidence/<split>-labels.tsv \
+        data/evidence/<split>-questions.tsv data/evidence/<split>-gates.json
 """
 
 from __future__ import annotations
@@ -51,8 +52,9 @@ def load_evidence(root: Path) -> dict:
         report_path = _checked(base, entry["report"])
         labels_path = _checked(base, entry["labels"])
         questions_path = _checked(base, entry["questions"])
+        gates_path = _checked(base, entry["gates"])
         report = json.loads(report_path.read_text())
-        result = verify.verify(report, labels_path, questions_path, score)
+        result = verify.verify(report, labels_path, questions_path, gates_path, score)
         if result["summary"] is None:
             raise ValueError(f"{name}: " + "; ".join(result["errors"]))
         summary = result["summary"]
@@ -66,10 +68,10 @@ def load_evidence(root: Path) -> dict:
             "problems": result["errors"],
             "files": {
                 kind: {"path": f"{EVIDENCE_DIR}/{entry[kind]['path']}", "sha256": entry[kind]["sha256"]}
-                for kind in ("report", "labels", "questions")
+                for kind in ("report", "labels", "questions", "gates")
             } | {"scorer": {"path": f"{EVIDENCE_DIR}/score.py", "sha256": manifest["scorer_sha256"]}},
             "check_offline": "python -m evals.verify " + " ".join(
-                f"{EVIDENCE_DIR}/{entry[kind]['path']}" for kind in ("report", "labels", "questions")
+                f"{EVIDENCE_DIR}/{entry[kind]['path']}" for kind in ("report", "labels", "questions", "gates")
             ),
         }
     return {"status": "ok", "splits": splits}

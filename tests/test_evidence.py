@@ -29,7 +29,7 @@ def test_committed_bundle_recomputes_and_matches():
     assert set(dev["systems"]) == {"engine", "keyword", "never"}
     published = json.loads((BUNDLE / "dev.json").read_text())["summary"]
     assert dev["systems"] == published["systems"] and dev["mcnemar"] == published["mcnemar"]
-    assert dev["check_offline"] == "python -m evals.verify data/evidence/dev.json data/evidence/dev-labels.tsv data/evidence/dev-questions.tsv"
+    assert dev["check_offline"] == "python -m evals.verify data/evidence/dev.json data/evidence/dev-labels.tsv data/evidence/dev-questions.tsv data/evidence/dev-gates.json"
     assert dev["problems"] == [] and dev["excluded"] == {"not_indexed": 27, "unlabeled": 0, "disputed": 2}
 
 
@@ -39,7 +39,7 @@ def _copy_root(tmp_path: Path) -> Path:
     return root
 
 
-@pytest.mark.parametrize("target", ["dev.json", "dev-labels.tsv", "dev-questions.tsv", "score.py", "verify.py"])
+@pytest.mark.parametrize("target", ["dev.json", "dev-labels.tsv", "dev-questions.tsv", "dev-gates.json", "score.py", "verify.py"])
 def test_one_changed_byte_is_refused(tmp_path, target):
     root = _copy_root(tmp_path)
     path = root / "data/evidence" / target
