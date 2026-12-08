@@ -1,0 +1,13 @@
+Agent mode. Tell people which meetings Heard will search. Touch only web/app/page.tsx, web/app/tokens.css and bob_sessions/tasks.json. Add no npm dependencies. Do not change web/app/Deck.tsx or anything under web/lib/. Be brief: about 14 turns. Read only web/app/page.tsx lines 215 to 240 and 440 to 680, and the form rules in web/app/tokens.css.
+
+This task is B26. Its prompt is already at bob_sessions/prompts/26-scope-line.md. Add B26 to bob_sessions/tasks.json (receipt slug 26-scope-line, plan step "Step 8 (tape deck)", prompt 26-scope-line.md, mode "Agent") in its own commit, first. Never create, edit or delete files in bob_sessions/receipts/. Commit each item as soon as its checks pass, before starting the next item; never end the session with uncommitted work.
+
+One commit per item. Write a real subject in the form "<type>: <what changed>", at most 72 characters; the body ends with the trailer "Bob-Task: B26". No Co-authored-by line. No push. Stage named paths only. ASCII only in every file and every string on screen. Never use an FDA logo or image, and never write anything that says or suggests FDA made, sponsors or endorses Heard. Keep the rule in tokens.css: nothing sits in front of the YouTube player, and no filter, transform, mask, clip-path, opacity below 1 or blend mode applies to the player's wrapper or anything containing it.
+
+1. Heard was tested with each question asked inside its own meeting, but the page never says that picking a meeting matters. Between the Deck and the form, add one line, class "scope crt", with role "status" not set (it is not an alert):
+   - When meetingId is null: the text "Searching all " + meetings.length + " meetings. Pick yours on the deck for the best match." (use the real count from the meetings list; if the list is empty, render nothing).
+   - When a meeting is selected: "Searching only: " + that meeting's condition + ", " + its date, then a small button with the text "Search all" that calls setMeetingId(null). The button has type "button" and a visible focus ring like the other buttons.
+   - The line uses the pixel font at max(12px, calc(14 * var(--u))) and never wraps under the player or overlaps the form; at 390px wide it may wrap to two lines.
+   Run npm test, npm run build and npx tsc --noEmit in web/ (PATH must start with /opt/homebrew/opt/node@22/bin) and make all three pass. Commit.
+
+Before the last commit run npm test in web/ and .venv/bin/python -m pytest -q at the repo root. Everything must pass except test_guarded_commits_have_bob_task_receipt and test_bob_ledger_is_current, which fail until the runner adds the receipt and regenerates docs/BOB-LEDGER.md; never edit docs/ yourself. Reply with the commit list and the check results.
