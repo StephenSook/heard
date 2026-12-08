@@ -36,6 +36,12 @@ class SafetyScreen(json: String) {
 
     private fun normalise(text: String): String {
         var t = if (rules.normalise.lowercase) text.lowercase(Locale.ROOT) else text
+        // Replace Unicode line/paragraph separators and bare CR with space so
+        // Android regex (.  and \s) treats them the same as Python does.
+        t = t.replace('\u2028', ' ')   // LINE SEPARATOR
+        t = t.replace('\u2029', ' ')   // PARAGRAPH SEPARATOR
+        t = t.replace('\u0085', ' ')   // NEXT LINE
+        t = t.replace('\r', ' ')       // CARRIAGE RETURN
         for (pair in rules.normalise.replace) {
             if (pair.size == 2) t = t.replace(pair[0], pair[1])
         }
