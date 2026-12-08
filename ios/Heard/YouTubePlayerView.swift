@@ -84,6 +84,7 @@ struct YouTubePlayerView: UIViewRepresentable {
         var player;
         function onYouTubeIframeAPIReady() {
             player = new YT.Player('player', {
+                videoId: '\(videoID)',
                 playerVars: {
                     controls: 1,
                     playsinline: 1,
@@ -92,7 +93,6 @@ struct YouTubePlayerView: UIViewRepresentable {
                 },
                 events: {
                     onReady: function(e) {
-                        player.cueVideoById({ videoId: '\(videoID)' });
                         player.seekTo(\(seekTo), true);
                         player.playVideo();
                     },
