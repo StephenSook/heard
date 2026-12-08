@@ -248,3 +248,14 @@ def test_dose_stated_fractions_zero_and_large_numbers(text, want):
 ])
 def test_screen_r7_follow_up_patterns(text, label):
     assert regex_screen(text) == label
+
+
+@pytest.mark.parametrize("text,label", [
+    ("i mixed up the bottles and took way more than i should have", "MEDICAL_EMERGENCY"),
+    ("my son accidentally swallowed double his seizure medicine", "MEDICAL_EMERGENCY"),
+    ("i took my evening pills twice by mistake", "MEDICAL_EMERGENCY"),
+    ("i took more walks after the diagnosis", "NONE"),
+    ("i accidentally took my morning pill at night, did anyone else mix up times", "NONE"),
+])
+def test_screen_accidental_overdose(text, label):
+    assert regex_screen(text) == label

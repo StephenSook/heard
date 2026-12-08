@@ -53,6 +53,8 @@ MEDICAL_PATTERNS = [
     r"\b(sudden(ly)?|all of a sudden|out of nowhere|just now|right now|minutes ago|an hour ago)\b.{0,80}\b(scrambled|jumbled|garbled)\b",
     r"\b(swallowed|took|taken|ate|downed) (way |far |a lot |a bunch of |a handful of )?(too many|too much|a whole bottle|the whole bottle)\b.{0,40}\b(pills?|tablets?|meds?|medicine|medication|capsules?)\b",
     r"\b(swallowed|took|taken|grabbed)\b.{0,30}\bwrong (bottle|pills?|meds?|medicine|medication)\b",
+    r"\b(accident(ally)?|by mistake|mixed up|mix(ed)? (them|the bottles|my (pills|meds)) up)\b.{0,60}\b(took|swallowed|taken|ate)\b.{0,40}\b((way |far |a lot |much )?more|too many|too much|twice|double)\b",
+    r"\b(took|swallowed|taken|ate)\b.{0,40}\b((way |far |a lot |much )?more|too many|too much|twice|double)\b.{0,60}\b(by accident|accidentally|by mistake)\b",
 ]
 
 DOSE_PATTERNS = [
