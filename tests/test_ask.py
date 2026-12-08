@@ -615,6 +615,30 @@ def test_mask_names_length_unchanged():
     assert len(result) == len(words)
 
 
+def test_mask_names_apostrophe_name_masks_whole():
+    # "O'Brien," -- apostrophe is mid-name, should give [name],
+    result = mask_names(["Mr.", "O'Brien,"])
+    assert result == ["Mr.", "[name],"]
+
+
+def test_mask_names_hyphenated_name_masks_whole():
+    # "Smith-Jones." -- hyphen is mid-name, should give [name].
+    result = mask_names(["Dr.", "Smith-Jones."])
+    assert result == ["Dr.", "[name]."]
+
+
+def test_mask_names_name_with_quote_and_period_tail():
+    # 'Jones."' -- trailing ." are the tail
+    result = mask_names(["Dr.", 'Jones."'])
+    assert result == ["Dr.", '[name]."']
+
+
+def test_mask_names_plain_name_no_tail():
+    # "Smith" -- no trailing punctuation
+    result = mask_names(["Mr.", "Smith"])
+    assert result == ["Mr.", "[name]"]
+
+
 def test_mask_names_empty_list():
     assert mask_names([]) == []
 

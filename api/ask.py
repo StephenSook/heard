@@ -131,13 +131,14 @@ def mask_names(words: list[str]) -> list[str]:
         core = _strip_lead(nxt)
         if not core or not ("A" <= core[0] <= "Z"):
             continue
-        # Preserve leading chars (quotes/brackets) and trailing punctuation.
+        # Preserve leading chars (quotes/brackets) and trailing non-alnum chars.
         lead_len = len(nxt) - len(core)
         lead = nxt[:lead_len]
-        # Find where the alphabetic name ends to preserve trailing punctuation.
-        j = 0
-        while j < len(core) and core[j].isalpha():
-            j += 1
+        # Tail is the run of non-letter/non-digit chars at the END of core.
+        # Everything between the leading uppercase and that tail is the name.
+        j = len(core)
+        while j > 0 and not core[j - 1].isalnum():
+            j -= 1
         tail = core[j:]
         out[i + 1] = lead + "[name]" + tail
     return out
