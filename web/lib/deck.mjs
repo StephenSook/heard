@@ -27,6 +27,18 @@ export function loopOffset(i, center, n) {
 }
 
 /**
+ * The number equal to idx modulo n that is closest to prev.
+ * Equivalent to prev + loopOffset(idx, prev, n).
+ * @param {number} prev  current (possibly unwrapped) target
+ * @param {number} idx   logical index (will be wrapped)
+ * @param {number} n     number of tapes
+ * @returns {number}
+ */
+export function nearestTarget(prev, idx, n) {
+  return prev + loopOffset(idx, prev, n);
+}
+
+/**
  * Compute the CSS pose of a tape card at a given offset from the centre slot.
  * R = 4 * spacing is the arc radius.
  * @param {number} offset  signed distance in px from the centre slot

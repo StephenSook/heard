@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import { wrapIndex, loopOffset, tapePose } from "../lib/deck.mjs";
+import { wrapIndex, loopOffset, tapePose, nearestTarget } from "../lib/deck.mjs";
 import { yearOf } from "../lib/meeting.mjs";
 import { springStep } from "../lib/spring.mjs";
 
@@ -137,7 +137,7 @@ export default function Deck({ meetings, selectedId, onSelect, spinTo, playingId
     if (!spinTo) return;
     const idx = tapes.findIndex((t) => t.id === spinTo);
     if (idx !== -1) {
-      setTarget(idx);
+      setTarget((prev) => nearestTarget(prev, idx, n));
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spinTo]);
@@ -167,7 +167,7 @@ export default function Deck({ meetings, selectedId, onSelect, spinTo, playingId
       wheelCooldownRef.current = true;
       setTimeout(() => { wheelCooldownRef.current = false; }, 120);
       const dir = e.deltaY > 0 ? 1 : -1;
-      setTarget((prev) => wrapIndex(prev + dir, n));
+      setTarget((prev) => prev + dir);
     };
     el.addEventListener("wheel", handler, { passive: false });
     return () => el.removeEventListener("wheel", handler);
@@ -177,16 +177,16 @@ export default function Deck({ meetings, selectedId, onSelect, spinTo, playingId
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowLeft") {
       e.preventDefault();
-      setTarget((prev) => wrapIndex(prev - 1, n));
+      setTarget((prev) => prev - 1);
     } else if (e.key === "ArrowRight") {
       e.preventDefault();
-      setTarget((prev) => wrapIndex(prev + 1, n));
+      setTarget((prev) => prev + 1);
     } else if (e.key === "Home") {
       e.preventDefault();
-      setTarget(0);
+      setTarget((prev) => nearestTarget(prev, 0, n));
     } else if (e.key === "End") {
       e.preventDefault();
-      setTarget(n - 1);
+      setTarget((prev) => nearestTarget(prev, n - 1, n));
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       const tape = tapes[wrapIndex(target, n)];
@@ -237,7 +237,7 @@ export default function Deck({ meetings, selectedId, onSelect, spinTo, playingId
                 visibility: isHidden ? "hidden" : "visible",
               }}
               onClick={() => {
-                setTarget(i);
+                setTarget((prev) => nearestTarget(prev, i, n));
                 onSelect(tape.id);
               }}
             >

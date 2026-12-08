@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { wrapIndex, loopOffset, tapePose } from "./deck.mjs";
+import { wrapIndex, loopOffset, tapePose, nearestTarget } from "./deck.mjs";
 
 const EPS = 1e-6;
 
@@ -53,4 +53,20 @@ test("tapePose(500, 100): hidden true", () => {
   // R = 400, theta = 500/400 = 1.25 > 1.2
   const p = tapePose(500, 100);
   assert.strictEqual(p.hidden, true);
+});
+
+test("nearestTarget(0, 20, 21) === -1", () => {
+  assert.strictEqual(nearestTarget(0, 20, 21), -1);
+});
+
+test("nearestTarget(20, 0, 21) === 21", () => {
+  assert.strictEqual(nearestTarget(20, 0, 21), 21);
+});
+
+test("nearestTarget(5, 7, 21) === 7", () => {
+  assert.strictEqual(nearestTarget(5, 7, 21), 7);
+});
+
+test("nearestTarget(-1, 3, 21) === 3", () => {
+  assert.strictEqual(nearestTarget(-1, 3, 21), 3);
 });
