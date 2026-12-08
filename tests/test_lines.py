@@ -386,3 +386,86 @@ def test_gate_no_duplicates_on_clean_data():
     result = gate(rows, list(rows))
     assert result["duplicates_a"] == 0
     assert result["duplicates_b"] == 0
+
+
+# ---------------------------------------------------------------------------
+# pair_cells -- margin-column filter (B09e)
+# ---------------------------------------------------------------------------
+
+
+def _make_aligned_cells():
+    """12 lines: 10-12 at x=65.4 (2-digit column), 1-9 at x=73.2 (1-digit column).
+    Each has a body cell at x=100 on the same y. Page width 612."""
+    cells = []
+    # Two-digit numbers 10, 11, 12 at x=65.4
+    for ln in range(10, 13):
+        y = float(ln * 20)
+        cells.append({"page": 1, "x": 65.4, "y": y, "text": str(ln), "width": 612.0})
+        cells.append({"page": 1, "x": 100.0, "y": y, "text": f"body {ln}", "width": 612.0})
+    # One-digit numbers 1-9 at x=73.2
+    for ln in range(1, 10):
+        y = float(ln * 20)
+        cells.append({"page": 1, "x": 73.2, "y": y, "text": str(ln), "width": 612.0})
+        cells.append({"page": 1, "x": 100.0, "y": y, "text": f"body {ln}", "width": 612.0})
+    return cells
+
+
+def test_margin_column_all_12_rows_unique():
+    """Right-aligned page: all 12 rows come out with unique (page, line) keys."""
+    cells = _make_aligned_cells()
+    rows = pair_cells(cells)
+    assert len(rows) == 12
+    keys = [(r.page, r.line) for r in rows]
+    assert len(keys) == len(set(keys)), "duplicate (page, line) keys found"
+    for ln in range(1, 13):
+        assert any(r.line == ln for r in rows), f"line {ln} missing"
+
+
+def test_margin_column_body_cell_starting_with_12():
+    """'12 patients said' at x=90 on line 3 y: no duplicate line 12, line 3 has the text."""
+    cells = _make_aligned_cells()
+    # y of line 3 is 3*20 = 60.0
+    cells.append({"page": 1, "x": 90.0, "y": 60.0, "text": "12 patients said", "width": 612.0})
+    rows = pair_cells(cells)
+    # Exactly one row for line 12
+    line12_rows = [r for r in rows if r.line == 12]
+    assert len(line12_rows) == 1, f"expected 1 row for line 12, got {len(line12_rows)}"
+    # Line 3 contains the body text
+    line3_rows = [r for r in rows if r.line == 3]
+    assert len(line3_rows) == 1
+    assert "12 patients said" in line3_rows[0].text
+
+
+def test_margin_column_merged_body_cell_high_number():
+    """'24 months and more' at x=117 on line 5 y: no row for line 24, line 5 has it."""
+    cells = _make_aligned_cells()
+    # y of line 5 is 5*20 = 100.0
+    cells.append({"page": 1, "x": 117.0, "y": 100.0, "text": "24 months and more", "width": 612.0})
+    rows = pair_cells(cells)
+    # No row for line 24 (max on-column = 12, 24 > 12+1)
+    assert not any(r.line == 24 for r in rows), "unexpected row for line 24"
+    # Line 5 row contains the text
+    line5_rows = [r for r in rows if r.line == 5]
+    assert len(line5_rows) == 1
+    assert "24 months and more" in line5_rows[0].text
+
+
+def test_margin_column_jitter_off_column_next_line_kept():
+    """Line 22 as merged cell at x=87.9 (off 2-digit column 81.1) is kept as max+1."""
+    cells = []
+    # Two-digit numbers 10-21 at x=81.1
+    for ln in range(10, 22):
+        y = float(ln * 20)
+        cells.append({"page": 1, "x": 81.1, "y": y, "text": str(ln), "width": 612.0})
+        cells.append({"page": 1, "x": 150.0, "y": y, "text": f"body {ln}", "width": 612.0})
+    # One-digit numbers 1-9 at x=88.3
+    for ln in range(1, 10):
+        y = float(ln * 20)
+        cells.append({"page": 1, "x": 88.3, "y": y, "text": str(ln), "width": 612.0})
+        cells.append({"page": 1, "x": 150.0, "y": y, "text": f"body {ln}", "width": 612.0})
+    # Line 22 as merged cell at x=87.9 (off-column: |87.9-81.1|=6.8 > 3, max=21, 22<=22)
+    cells.append({"page": 1, "x": 87.9, "y": 440.0, "text": "22 last line", "width": 612.0})
+    rows = pair_cells(cells)
+    line22_rows = [r for r in rows if r.line == 22]
+    assert len(line22_rows) == 1, f"expected 1 row for line 22, got {len(line22_rows)}"
+    assert line22_rows[0].text == "last line"
