@@ -5,6 +5,9 @@ __pycache__/
 .venv/
 *.egg-info/
 
+# Models (downloaded at build time, never committed)
+models/
+
 # Data -- raw and rebuilt files (never committed)
 data/raw/
 data/turns/
