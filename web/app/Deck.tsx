@@ -20,6 +20,7 @@ interface DeckProps {
 interface TapeItem {
   id: string | null;
   label: string;
+  condition: string;
   year: string;
   count?: number;
 }
@@ -27,10 +28,11 @@ interface TapeItem {
 export default function Deck({ meetings, selectedId, onSelect }: DeckProps) {
   // Build tape list: "All meetings" first, then one per meeting
   const tapes: TapeItem[] = [
-    { id: null, label: "ALL MEETINGS", year: "", count: meetings.length },
+    { id: null, label: "ALL MEETINGS", condition: "ALL MEETINGS", year: "", count: meetings.length },
     ...meetings.map((m) => ({
       id: m.meeting_id,
       label: m.condition.toUpperCase(),
+      condition: m.condition,
       year: yearOf(m.date),
     })),
   ];
@@ -126,8 +128,8 @@ export default function Deck({ meetings, selectedId, onSelect }: DeckProps) {
     const text = tape.id === null
       ? "All meetings"
       : tape.year
-        ? tape.label.charAt(0) + tape.label.slice(1).toLowerCase() + ", " + tape.year
-        : tape.label.charAt(0) + tape.label.slice(1).toLowerCase();
+        ? tape.condition + ", " + tape.year
+        : tape.condition;
     liveAnnounceRef.current.textContent = text;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target]);
@@ -224,7 +226,7 @@ export default function Deck({ meetings, selectedId, onSelect }: DeckProps) {
                   </span>
                   {tape.year && <span className="deck-tape-year">{tape.year}</span>}
                   <span className="deck-tape-pm">PATIENT MEETING</span>
-                  {isSelected && isCentred && <span className="deck-tape-selected-badge">SELECTED</span>}
+                  {isSelected && <span className="deck-tape-selected-badge">SELECTED</span>}
                 </div>
               </div>
             </div>
