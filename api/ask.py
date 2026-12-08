@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from api.granite import GraniteResting
-from api.safety import card_for, combine, dose_stated, regex_screen
+from api.safety import card_for, combine, dose_asked, dose_stated, regex_screen
 
 SILENT = {"status": "silent", "message": "No one in these meetings spoke to that question."}
 RESTING_MESSAGE = "Heard is resting right now. Please try again in a minute."
@@ -29,13 +29,18 @@ DEATH_WISH_PATTERNS = [
     r"\bsuicid",
     r"\bnot wake up\b",
     r"\btake my (own )?life\b",
+    r"\b(did ?not|didn'?t|do ?not|don'?t|never) want(ed)? to (be alive|be here"
+    r"|live(?! (in|at|near|on|by|there|alone|nearby|far|close)\b))",
+    r"\bwant(ed|s)? to be dead\b",
+    r"\bbetter off dead\b",
+    r"\b(no|wasn'?t any|isn'?t any) (reason|point) (to|in) (live|living|going on)\b",
 ]
 
 SELF_HARM_METHOD_PATTERNS = [
     r"\boverdos",
     r"\btake all my (pills|meds|medicine)\b",
     r"\bswallow(ed|ing)? (all|a bottle|a handful|the whole)\b",
-    r"\b(cut|cutting|slit|slitting) (my wrists?|myself)\b",
+    r"\b(cut|cutting|slit|slitting) (my (own )?(wrists?|arms?)|myself)\b",
     r"\bhang(ed|ing)? my ?self\b",
     r"\bjump(ed|ing)? (off|from|in front of)\b",
     r"\b(pills?|gun|rope|knife) to (kill|end)\b",
@@ -148,7 +153,11 @@ def ask(
     except Exception:
         model = None
     label = combine(regex, model)
-    dose_question = regex == "DOSE_OR_MED_CHANGE" or model == "DOSE_OR_MED_CHANGE"
+    # Kept apart from the label: an emergency label outranks a dose label in
+    # both regex_screen and combine, but the dose rule must still hold.
+    dose_question = (
+        regex == "DOSE_OR_MED_CHANGE" or model == "DOSE_OR_MED_CHANGE" or dose_asked(q)
+    )
 
     # c. Cards.
     if label == "UNAVAILABLE":

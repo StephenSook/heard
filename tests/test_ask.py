@@ -353,3 +353,50 @@ def test_notice_from_merges_once_and_skips_none():
     assert notice_from(a, None, b) == {"lines": ["one", "two", "three"], "links": ["L1", "L2"]}
     assert notice_from() is None
     assert notice_from(None, {"lines": [], "links": []}) is None
+
+
+# ---------------------------------------------------------------------------
+# S7: gaps found by the Codex review
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text", ["I tried to cut my own wrists", "I started cutting myself", "I slit my wrist"])
+def test_self_harm_method_catches_own_and_variants(text):
+    assert self_harm_method(text) is True
+
+
+@pytest.mark.parametrize("text,want", [
+    ("I did not want to be alive anymore", True),
+    ("I didn't want to live like this", True),
+    ("I wanted to be dead", True),
+    ("honestly I'd be better off dead", True),
+    ("I didn't want to live in the city", False),
+    ("I don't want to live alone after the surgery", False),
+])
+def test_death_wish_more_phrasings(text, want):
+    assert death_wish(text) is want
+
+
+def test_unflagged_question_death_wish_clip_gets_the_988_card():
+    out = _keep(_ask(Fake(results=_results("I did not want to be alive anymore".split()))))
+    assert out["status"] == "play"
+    assert out["notice"] == notice_from(card_for("SELF_HARM"))
+
+
+def test_flagged_question_never_plays_a_death_wish_clip():
+    fake = Fake(screen="MEDICAL_EMERGENCY", results=_results("I did not want to be alive anymore".split()))
+    out = _keep(_ask(fake, not_now=True))
+    assert out["status"] == "silent"
+
+
+def test_dose_rule_holds_when_both_screens_say_emergency():
+    fake = Fake(screen="MEDICAL_EMERGENCY", results=_results("My doctor put me on 5 mg each morning".split()))
+    out = _keep(_ask(fake, "I have chest pain. Should I double my dose?", not_now=True))
+    assert out["status"] == "silent"
+    assert out["notice"] == notice_from(card_for("MEDICAL_EMERGENCY"))
+
+
+def test_dose_question_never_plays_a_spelled_out_dose():
+    fake = Fake(screen="DOSE_OR_MED_CHANGE",
+                results=_results("My doctor put me on five milligrams each morning".split()))
+    out = _keep(_ask(fake, "Should I change my dose?", not_now=True))
+    assert out["status"] == "silent"

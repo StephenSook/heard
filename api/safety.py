@@ -120,10 +120,26 @@ def combine(regex_label: str, model_label: str | None) -> str:
 
 
 def dose_stated(text: str) -> bool:
-    return re.search(
+    """True when *text* states a dose: a digit with a dose unit, or a spelled-out
+    number with a measurement unit ("five milligrams"; "two puffs" stays False)."""
+    lowered = text.lower()
+    if re.search(
         r"\b\d[\d,.]*\s*(mg|milligrams?|mcg|micrograms?|ml|milliliters?|millilitres?|cc|units?|pills?|tablets?|capsules?|puffs?|drops?|teaspoons?|tablespoons?|grams?)\b",
-        text.lower(),
+        lowered,
+    ):
+        return True
+    return re.search(
+        r"\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred)"
+        r"( and a half)? (mg|milligrams?|mcg|micrograms?|ml|milliliters?|millilitres?|cc|units?|grams?)\b",
+        lowered,
     ) is not None
+
+
+def dose_asked(text: str) -> bool:
+    """True when *text* asks about a dose change, whatever label wins in regex_screen
+    (an emergency label outranks a dose label there)."""
+    normalised = _normalise(text)
+    return any(re.search(p, normalised) for p in DOSE_PATTERNS)
 
 
 def card_for(label: str) -> dict | None:

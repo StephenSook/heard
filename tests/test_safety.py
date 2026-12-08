@@ -166,3 +166,29 @@ def test_r5_warning_sign_patterns(text, label):
 ])
 def test_r6_stroke_sign_patterns(text, label):
     assert regex_screen(text) == label
+
+
+# ---------------------------------------------------------------------------
+# S7: dose questions under a higher label, spelled-out doses
+# ---------------------------------------------------------------------------
+
+from api.safety import dose_asked  # noqa: E402
+
+
+@pytest.mark.parametrize("text,want", [
+    ("I have chest pain. Should I double my dose?", True),
+    ("can i stop taking it if i feel better", True),
+    ("how did people feel about the medicine", False),
+])
+def test_dose_asked_ignores_label_priority(text, want):
+    assert dose_asked(text) is want
+
+
+@pytest.mark.parametrize("text,want", [
+    ("My doctor put me on five milligrams each morning", True),
+    ("twenty units at night", True),
+    ("two puffs", False),
+    ("five minutes later", False),
+])
+def test_dose_stated_spelled_numbers_with_measurement_units(text, want):
+    assert dose_stated(text) is want
