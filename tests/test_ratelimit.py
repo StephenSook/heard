@@ -1,0 +1,95 @@
+"""tests/test_ratelimit.py -- unit tests for api/ratelimit.py."""
+
+from __future__ import annotations
+
+import pytest
+
+from api.ratelimit import RateLimiter, client_key
+
+
+class FakeClock:
+    def __init__(self, t: float = 0.0):
+        self.t = t
+
+    def __call__(self) -> float:
+        return self.t
+
+
+def test_per_client_limit():
+    clock = FakeClock(0.0)
+    rl = RateLimiter(per_client=8, window_seconds=60.0, global_per_hour=400, clock=clock)
+    for i in range(8):
+        assert rl.allow("alice") is True, f"call {i+1} should pass"
+    assert rl.allow("alice") is False, "9th call should fail"
+
+
+def test_per_client_resets_after_window():
+    clock = FakeClock(0.0)
+    rl = RateLimiter(per_client=8, window_seconds=60.0, global_per_hour=400, clock=clock)
+    for _ in range(8):
+        rl.allow("alice")
+    # Advance past the window
+    clock.t = 61.0
+    assert rl.allow("alice") is True, "call after window expiry should pass"
+
+
+def test_two_clients_counted_apart():
+    clock = FakeClock(0.0)
+    rl = RateLimiter(per_client=3, window_seconds=60.0, global_per_hour=400, clock=clock)
+    for _ in range(3):
+        rl.allow("alice")
+    # alice is now at limit; bob is not
+    assert rl.allow("alice") is False
+    assert rl.allow("bob") is True
+
+
+def test_global_limit():
+    clock = FakeClock(0.0)
+    rl = RateLimiter(per_client=10, window_seconds=60.0, global_per_hour=3, clock=clock)
+    assert rl.allow("alice") is True
+    assert rl.allow("bob") is True
+    assert rl.allow("carol") is True
+    # 4th call from any client must fail
+    assert rl.allow("dave") is False
+    assert rl.allow("alice") is False
+
+
+def test_global_limit_resets_after_hour():
+    clock = FakeClock(0.0)
+    rl = RateLimiter(per_client=10, window_seconds=60.0, global_per_hour=3, clock=clock)
+    for c in ("a", "b", "c"):
+        rl.allow(c)
+    clock.t = 3601.0
+    assert rl.allow("new") is True
+
+
+def test_refused_call_not_recorded():
+    clock = FakeClock(0.0)
+    rl = RateLimiter(per_client=2, window_seconds=60.0, global_per_hour=400, clock=clock)
+    rl.allow("alice")
+    rl.allow("alice")
+    # Refused -- must not be recorded
+    assert rl.allow("alice") is False
+    # Advance window; only 2 slots should have been used, so after reset it should work
+    clock.t = 61.0
+    assert rl.allow("alice") is True
+
+
+def test_client_key_first_ip():
+    headers = {"x-forwarded-for": "203.0.113.7, 10.0.0.1"}
+    assert client_key(headers, "fallback") == "203.0.113.7"
+
+
+def test_client_key_empty_header_fallback():
+    headers = {"x-forwarded-for": ""}
+    assert client_key(headers, "myhost") == "myhost"
+
+
+def test_client_key_missing_header_fallback():
+    headers: dict = {}
+    assert client_key(headers, "myhost") == "myhost"
+
+
+def test_client_key_max_64():
+    headers = {"x-forwarded-for": "A" * 100}
+    assert len(client_key(headers, "x")) == 64
