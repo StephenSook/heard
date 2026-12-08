@@ -11,7 +11,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from pipeline.index import build_chunks, turn_words, write_index
+from pipeline.index import build_chunks, turn_words, word_lines, write_index
+from pipeline.lines import Row
 from pipeline.segment import Turn
 from pipeline.timing import normalize
 
@@ -181,6 +182,82 @@ def test_build_chunks_non_participant_skipped(tmp_path):
     chunks, stats = build_chunks(offsets_dir, turns_for)
     assert stats["skipped"] == 1
     assert len(chunks) == 0
+
+
+# ---------------------------------------------------------------------------
+# word_lines and build_chunks with rows (B14g)
+# ---------------------------------------------------------------------------
+
+def test_word_lines_skips_the_label_on_the_first_row():
+    rows = [
+        Row(5, 2, "before this turn"),
+        Row(5, 3, "MS. A: hello there"),
+        Row(5, 4, "how are you"),
+        Row(5, 5, "after this turn"),
+    ]
+    turn = _make_turn(5, 3, 5, 4, "hello there how are you")
+    assert word_lines(rows, turn) == [(5, 3), (5, 3), (5, 4), (5, 4), (5, 4)]
+
+
+def test_word_lines_raises_when_rows_do_not_end_with_the_turn_words():
+    rows = [Row(5, 3, "MS. A: hello there"), Row(5, 4, "how are they")]
+    turn = _make_turn(5, 3, 5, 4, "hello there how are you")
+    with pytest.raises(ValueError):
+        word_lines(rows, turn)
+
+
+def test_word_lines_raises_when_rows_hold_fewer_words():
+    rows = [Row(5, 4, "how are you")]
+    turn = _make_turn(5, 3, 5, 4, "hello there how are you")
+    with pytest.raises(ValueError):
+        word_lines(rows, turn)
+
+
+def test_build_chunks_takes_line_spans_from_rows(tmp_path):
+    offsets_dir = tmp_path / "offsets"
+    offsets_dir.mkdir()
+
+    words = _sentences(90)
+    good_turn = _make_turn(2, 1, 2, 9, " ".join(words))
+    good_rows = [
+        Row(2, i + 1, ("MR. B: " if i == 0 else "") + " ".join(words[i * 10:(i + 1) * 10]))
+        for i in range(9)
+    ]
+    other_words = _sentences(30)
+    bad_turn = _make_turn(3, 1, 3, 3, " ".join(other_words))
+    bad_rows = [Row(3, i + 1, " ".join(["zzz"] * 10)) for i in range(3)]
+
+    offsets_file = offsets_dir / "mtg1.jsonl"
+    with open(offsets_file, "w") as f:
+        f.write(json.dumps(_make_record(2, 1, 2, 9, words)) + "\n")
+        f.write(json.dumps(_make_record(3, 1, 3, 3, other_words)) + "\n")
+
+    loads = []
+
+    def rows_for(meeting_id: str) -> list[Row]:
+        loads.append(meeting_id)
+        return good_rows + bad_rows
+
+    chunks, stats = build_chunks(offsets_dir, lambda m: [good_turn, bad_turn], rows_for=rows_for)
+
+    assert loads == ["mtg1"]
+    assert stats["line_mismatch"] == 1
+    assert stats["skipped"] == 1
+    assert [c["id"] for c in chunks] == ["mtg1-2-1-0", "mtg1-2-1-60"]
+    assert (chunks[0]["page_start"], chunks[0]["line_start"]) == (2, 1)
+    assert (chunks[0]["page_end"], chunks[0]["line_end"]) == (2, 6)
+    assert (chunks[1]["page_start"], chunks[1]["line_start"]) == (2, 7)
+    assert (chunks[1]["page_end"], chunks[1]["line_end"]) == (2, 9)
+
+
+def test_build_chunks_without_rows_counts_no_line_mismatch(tmp_path):
+    offsets_dir = tmp_path / "offsets"
+    offsets_dir.mkdir()
+    words = _sentences(30)
+    (offsets_dir / "mtg1.jsonl").write_text(json.dumps(_make_record(1, 1, 1, 30, words)) + "\n")
+    chunks, stats = build_chunks(offsets_dir, lambda m: [_make_turn(1, 1, 1, 30, " ".join(words))])
+    assert stats["line_mismatch"] == 0
+    assert chunks and all((c["page_end"], c["line_end"]) == (1, 30) for c in chunks)
 
 
 # ---------------------------------------------------------------------------
