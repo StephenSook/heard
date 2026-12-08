@@ -281,6 +281,7 @@ struct ContentView: View {
                     YouTubePlayerView(
                         videoID: clip.video_id,
                         startSecond: clip.start_second,
+                        endSecond: clip.end_second,
                         onError: { playerError = true }
                     )
                     .frame(width: geo.size.width, height: max(200, geo.size.width * 9 / 16))

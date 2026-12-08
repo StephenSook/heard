@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import HeardKit
 
 // MARK: - YouTubePlayerView
 
@@ -8,6 +9,7 @@ private let validVideoIDRegex = try! NSRegularExpression(pattern: "^[A-Za-z0-9_-
 struct YouTubePlayerView: UIViewRepresentable {
     let videoID: String
     let startSecond: Double
+    let endSecond: Double
 
     // Called when the player reports an error (onError callback).
     var onError: (() -> Void)?
@@ -52,60 +54,12 @@ struct YouTubePlayerView: UIViewRepresentable {
         // Load once; ignore subsequent SwiftUI updates so the player keeps playing.
         guard !context.coordinator.hasLoaded else { return }
         context.coordinator.hasLoaded = true
-        let seekTo = max(0, startSecond - 0.7)
-        let html = makeHTML(videoID: videoID, seekTo: seekTo)
+        let html = PlayerHTML.make(videoID: videoID, startSecond: startSecond, endSecond: endSecond)
         webView.loadHTMLString(html, baseURL: URL(string: "https://com.stephensookra.heard"))
     }
 
     static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
         webView.configuration.userContentController.removeScriptMessageHandler(forName: "ytHandler")
-    }
-
-    // MARK: - HTML
-
-    private func makeHTML(videoID: String, seekTo: Double) -> String {
-        """
-        <!DOCTYPE html>
-        <html>
-        <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-        <style>
-        * { margin:0; padding:0; box-sizing:border-box; }
-        html, body { width:100%; height:100%; background:#000; }
-        #player { width:100%; height:100%; }
-        </style>
-        </head>
-        <body>
-        <div id="player"></div>
-        <script>
-        var tag = document.createElement('script');
-        tag.src = 'https://www.youtube.com/iframe_api';
-        document.head.appendChild(tag);
-        var player;
-        function onYouTubeIframeAPIReady() {
-            player = new YT.Player('player', {
-                videoId: '\(videoID)',
-                playerVars: {
-                    controls: 1,
-                    playsinline: 1,
-                    rel: 0,
-                    origin: 'https://com.stephensookra.heard'
-                },
-                events: {
-                    onReady: function(e) {
-                        player.seekTo(\(seekTo), true);
-                        player.playVideo();
-                    },
-                    onError: function(e) {
-                        window.webkit.messageHandlers.ytHandler.postMessage({ type: 'error', code: e.data });
-                    }
-                }
-            });
-        }
-        </script>
-        </body>
-        </html>
-        """
     }
 
     // MARK: - Coordinator
