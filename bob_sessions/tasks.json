@@ -591,5 +591,13 @@
     "receipt_slugs": [
       "36-full-quote-and-silence-step"
     ]
+  },
+  "B37": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "37-safety-rules-json.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "37-safety-rules-json"
+    ]
   }
 }
