@@ -782,7 +782,7 @@ export default function Home() {
           {meetings.length > 0 && (
             <p className="scope crt">
               {meetingId === null ? (
-                <>Searching all {meetings.length} meetings. Pick yours on the deck for the best match.</>
+                <>Heard will pick the closest of {meetings.length} meetings. Pick yours on the deck to choose it yourself.</>
               ) : (() => {
                 const sel = meetings.find((m) => m.meeting_id === meetingId);
                 if (!sel) return null;
