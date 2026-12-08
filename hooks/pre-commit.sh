@@ -29,7 +29,9 @@ for STAGED_FILE in $STAGED; do
   [ -f "$STAGED_FILE" ] || continue
 
   # Extract quoted strings (double-quoted passages) from the staged content.
-  git show ":$STAGED_FILE" 2>/dev/null | grep -oE '"[^"]{20,}"' | while read -r QUOTE; do
+  # Use process substitution so the while loop runs in the current shell and
+  # can set FAIL=1 (a pipe would create a subshell where the assignment is lost).
+  while read -r QUOTE; do
     # Strip surrounding quotes.
     TEXT="${QUOTE%\"}"
     TEXT="${TEXT#\"}"
@@ -42,7 +44,7 @@ for STAGED_FILE in $STAGED; do
         FAIL=1
       fi
     fi
-  done
+  done < <(git show ":$STAGED_FILE" 2>/dev/null | grep -oE '"[^"]{20,}"')
 done
 
 exit "$FAIL"
