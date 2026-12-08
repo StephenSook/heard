@@ -639,5 +639,13 @@
     "receipt_slugs": [
       "39c-ios-player-video-id"
     ]
+  },
+  "B41": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "41-android-safety-scaffold.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "41-android-safety-scaffold"
+    ]
   }
 }
