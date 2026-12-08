@@ -84,9 +84,13 @@ No em dashes, no en dashes, no curly quotes, no ellipsis character.
     - data/timing/.gitkeep -- placeholder only; word-timing JSON files are rebuilt
       at build time, never committed.
   Raw PDFs, word-timing JSON, and transcript text are gitignored.
-- **On screen**: show only the sentences that belong to the clip. Never store or
-  transmit court-reporter transcript text. Text and word timing are rebuilt at
-  build time from the fetched PDFs and data/timing/.
+- **On screen**: show only the sentences that belong to the clip. Never commit,
+  log or republish court-reporter transcript text. At run time the text leaves
+  the function in two places only: the retrieved passages for one question go to
+  the hosted Granite rerank and judge calls (OpenRouter on CoreWeave, zero data
+  retention, logging off), and the chosen clip's own words go to the browser.
+  Text and word timing are rebuilt at build time from the fetched PDFs and
+  data/timing/.
 - **Plain language**: no jargon in user-facing strings. Never say "AI found the
   answer". Use "..." not the ellipsis character.
 - **Safety first**: regex screen (no network) -> Granite safety check -> retrieve ->
