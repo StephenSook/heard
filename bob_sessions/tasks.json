@@ -487,5 +487,13 @@
     "receipt_slugs": [
       "27-deck-short-way-and-answer-in-view"
     ]
+  },
+  "B27b": {
+    "plan_step": "Step 8 (tape deck)",
+    "prompt_file": "27b-answer-scroll-timing.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "27b-answer-scroll-timing"
+    ]
   }
 }
