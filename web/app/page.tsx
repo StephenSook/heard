@@ -65,6 +65,8 @@ declare global {
           height: number;
           events?: {
             onReady?: (e: { target: YTPlayer }) => void;
+            onError?: (e: { data: number }) => void;
+            onStateChange?: (e: { data: number }) => void;
           };
         }
       ) => YTPlayer;
@@ -81,6 +83,8 @@ interface YTPlayer {
     endSeconds: number;
   }): void;
   getCurrentTime(): number;
+  playVideo(): void;
+  getPlayerState(): number;
   destroy(): void;
 }
 
@@ -136,14 +140,29 @@ function NoticeView({ notice }: { notice: Notice }) {
 interface PlayerProps {
   clip: ClipData;
   onPlayerReady: (player: YTPlayer) => void;
+  onFail: () => void;
 }
 
-function YouTubePlayer({ clip, onPlayerReady }: PlayerProps) {
+function YouTubePlayer({ clip, onPlayerReady, onFail }: PlayerProps) {
   const divRef = useRef<HTMLDivElement>(null);
+  const onFailRef = useRef(onFail);
+  onFailRef.current = onFail;
 
   useEffect(() => {
     let player: YTPlayer | null = null;
     let cancelled = false;
+    let failFired = false;
+
+    function fireFail() {
+      if (!failFired) {
+        failFired = true;
+        onFailRef.current();
+      }
+    }
+
+    const readyTimer = setTimeout(() => {
+      fireFail();
+    }, 10000);
 
     loadYTApi().then(() => {
       if (cancelled || !divRef.current) return;
@@ -152,6 +171,7 @@ function YouTubePlayer({ clip, onPlayerReady }: PlayerProps) {
         height: 540,
         events: {
           onReady: (e) => {
+            clearTimeout(readyTimer);
             e.target.loadVideoById({
               videoId: clip.video_id,
               startSeconds: clip.start_second,
@@ -159,12 +179,16 @@ function YouTubePlayer({ clip, onPlayerReady }: PlayerProps) {
             });
             onPlayerReady(e.target);
           },
+          onError: () => {
+            fireFail();
+          },
         },
       });
     });
 
     return () => {
       cancelled = true;
+      clearTimeout(readyTimer);
       if (player) {
         try {
           player.destroy();
@@ -236,6 +260,8 @@ export default function Home() {
   const resultDivRef = useRef<HTMLDivElement>(null);
   const lastScrolledResultRef = useRef<AskResponse | null>(null);
   const latestRef = useRef(makeLatest());
+
+  const [failedClipId, setFailedClipId] = useState<string | null>(null);
 
   // Answer moment state
   // phase: null | "tuning" | "channel" | "play"
@@ -424,6 +450,7 @@ export default function Home() {
       setAnswerPhase(null);
       setSpinTo(null);
       destroyPlayer();
+      setFailedClipId(null);
       setResult(null);
       setPendingNotice(null);
       setWaiting(true);
@@ -596,12 +623,26 @@ export default function Home() {
           {displayNotice && <NoticeView notice={displayNotice} />}
           {answerPhase === "channel" && <ChannelChange />}
           {answerPhase === "play" && (
+          failedClipId === clip.id ? (
+            <div className="player-fallback crt">
+              <p>The video did not load here.</p>
+              <a
+                href={watchUrlAt(clip.video_id, clip.start_second)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Open on YouTube at this second
+              </a>
+            </div>
+          ) : (
           <div className="player">
             <YouTubePlayer
               clip={clip}
               onPlayerReady={(p) => setPlayerRef(p)}
+              onFail={() => setFailedClipId(clip.id)}
             />
           </div>
+          )
           )}
           <p className="words crt" ref={wordsRef}>
             {clip.words.map((word, i) => {

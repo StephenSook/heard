@@ -254,6 +254,26 @@ form label {
   border: 0;
 }
 
+/* Fallback shown when the YouTube iframe fails to load.
+   Same size as .player so layout does not shift.
+   HARD RULE: .player-fallback is never an ancestor of .player. No filter,
+   transform, mask, clip-path, opacity below 1, or blend mode may be applied
+   here. Text colour uses --text-primary which passes 7:1 against --screen. */
+.player-fallback {
+  width: min(100%, max(480px, calc(960 * var(--u, 1px))));
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  background: var(--screen);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin: 0 auto;
+  flex-shrink: 0;
+}
+
 /* Word window under the player -- shows three lines at a time */
 .words {
   font-family: var(--font-sans), system-ui, sans-serif;
