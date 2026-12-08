@@ -30,7 +30,7 @@ TEST_SHA256 = "58bcd729fc5039fbef71e84850d6788e6de5892275733650c73f2de98b8bbcaf"
 DEV_SHA256 = "e69ce8a640397d5fd3fbf10b569bb3f95c49adc42be28fce359e0543c737d60f"
 # sha256 of the adjudicated test labels; committed BEFORE the single final run
 # (PREREG rule 2), so the run and any publication are tied to labels fixed in git.
-TEST_LABELS_SHA256: str | None = None
+TEST_LABELS_SHA256: str | None = "7f87927c8adac52d4d7a0cd3d2dfd406fb38664f51618a53f74e4062c821c1e6"
 SILENT = {"status": "silent"}
 
 Answer = Callable[[str, str], dict]
