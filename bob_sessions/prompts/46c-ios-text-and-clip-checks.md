@@ -9,3 +9,5 @@ One commit per item. Subject "<type>: <what changed>", at most 72 characters; th
 2. Only play a sane clip. New HeardKit public func clipIsPlayable(_ clip: ClipData) -> Bool: true only if video_id matches ^[A-Za-z0-9_-]{11}$ and start_second and end_second are finite with 0 <= start_second < end_second <= 86400. Tests: one good clip, then a bad id, NaN start, infinite end, negative start, end equal to start, and end over 86400 are each false. In ContentView, a .play result whose clip fails it is shown exactly like a player error (the full quote, no player), and the "Open on YouTube at this second" URL is built only from a clip that passed it. Commit.
 
 Before the last commit run .venv/bin/python -m pytest -q at the repo root. Everything must pass except test_guarded_commits_have_bob_task_receipt and test_bob_ledger_is_current, which fail until the runner adds the receipt and regenerates docs/BOB-LEDGER.md; never edit docs/ yourself. Reply with the commit list and the check results.
+
+Resume note (added after the first run committed item 2 and stopped at its cost cap): B46c is already in tasks.json and item 2 is committed. Do item 1 only, then commit it.
