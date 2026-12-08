@@ -391,5 +391,13 @@
     "receipt_slugs": [
       "21i-evidence-page"
     ]
+  },
+  "B22": {
+    "plan_step": "Step 6 (deploy hardening)",
+    "prompt_file": "22-rate-limit.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "22-rate-limit"
+    ]
   }
 }
