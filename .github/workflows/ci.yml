@@ -26,7 +26,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run pytest
-        run: pytest -m "not ingest"
+        run: pytest -m "not ingest and not model"
 
   ingest-tests:
     runs-on: ubuntu-24.04
@@ -48,6 +48,34 @@ jobs:
 
       - name: Run ingest tests
         run: pytest -m ingest
+
+
+  model-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache model files
+        uses: actions/cache@v4
+        with:
+          path: models/
+          key: granite-embedding-r2-2a49b9c076aa627b14bc528b36b67462808ccc23
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download model
+        run: python -m pipeline.get_model
+
+      - name: Run model tests
+        run: pytest -m model
 
   node-tests:
     runs-on: ubuntu-24.04
