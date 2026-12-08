@@ -648,6 +648,24 @@ export default function Home() {
             playingId={playingMeetingId}
           />
 
+          {meetings.length > 0 && (
+            <p className="scope crt">
+              {meetingId === null ? (
+                <>Searching all {meetings.length} meetings. Pick yours on the deck for the best match.</>
+              ) : (() => {
+                const sel = meetings.find((m) => m.meeting_id === meetingId);
+                if (!sel) return null;
+                return (
+                  <>
+                    Searching only: {sel.condition}, {sel.date}
+                    {" "}
+                    <button type="button" onClick={() => setMeetingId(null)}>Search all</button>
+                  </>
+                );
+              })()}
+            </p>
+          )}
+
           <form className="crt" onSubmit={handleSubmit}>
             <div className="question-row">
               <label htmlFor="question-input">Your question</label>

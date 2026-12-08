@@ -133,6 +133,38 @@ button {
 }
 
 /* ---------------------------------------------------------------------------
+   Scope line
+   ---------------------------------------------------------------------------
+   One line between the Deck and the form telling the user which meetings
+   are searched. Never wraps under the player or overlaps the form.
+   The .scope p is a sibling of .player (never its ancestor).
+*/
+
+.scope {
+  font-family: var(--font-mono), monospace;
+  font-size: max(12px, calc(14 * var(--u)));
+  color: var(--text-secondary);
+  margin: 0 0 calc(8 * var(--u));
+  line-height: 1.4;
+}
+
+.scope button {
+  font-size: inherit;
+  padding: 0 calc(6 * var(--u));
+  min-height: 24px;
+  line-height: 1;
+  vertical-align: baseline;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+  font-weight: 500;
+}
+
+.scope button:focus-visible {
+  outline: 2px solid var(--text-accent);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------------------
    Question form
    ---------------------------------------------------------------------------
    The question input is the dominant control. The Ask button sits to its
