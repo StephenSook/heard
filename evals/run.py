@@ -28,6 +28,9 @@ from evals.score import clip_range, load_gold, outcome, summarize
 ROOT = Path(__file__).resolve().parent.parent
 TEST_SHA256 = "58bcd729fc5039fbef71e84850d6788e6de5892275733650c73f2de98b8bbcaf"
 DEV_SHA256 = "e69ce8a640397d5fd3fbf10b569bb3f95c49adc42be28fce359e0543c737d60f"
+# sha256 of the adjudicated test labels; committed BEFORE the single final run
+# (PREREG rule 2), so the run and any publication are tied to labels fixed in git.
+TEST_LABELS_SHA256: str | None = None
 SILENT = {"status": "silent"}
 
 Answer = Callable[[str, str], dict]
@@ -189,6 +192,9 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         if sha256(args.questions) != TEST_SHA256:
             print("refusing: questions file is not the frozen test split", file=sys.stderr)
+            return 2
+        if TEST_LABELS_SHA256 is None or sha256(args.labels) != TEST_LABELS_SHA256:
+            print("refusing: commit TEST_LABELS_SHA256 for the adjudicated test labels first", file=sys.stderr)
             return 2
         if args.out is not None:
             print("refusing: the final run always writes evals/results/final.json", file=sys.stderr)

@@ -246,17 +246,35 @@ def test_final_refuses_wrong_file_and_second_run(tmp_path, monkeypatch):
 
 # --- final run happens once --------------------------------------------
 
-def test_final_refuses_when_a_final_report_or_published_test_exists(tmp_path, monkeypatch):
+def test_final_refuses_when_a_final_report_or_published_test_exists(tmp_path, monkeypatch, capsys):
     q = tmp_path / "q.tsv"
     q.write_text("id\tcondition\tquestion\n")
     monkeypatch.setattr(R, "TEST_SHA256", R.sha256(q))
+    monkeypatch.setattr(R, "TEST_LABELS_SHA256", R.sha256(q))
     monkeypatch.setattr(R, "ROOT", tmp_path)
     for done in (tmp_path / "evals/results/final.json", tmp_path / "data/evidence/test.json"):
         done.parent.mkdir(parents=True, exist_ok=True)
         done.write_text("{}")
         assert R.main(["--final", "--questions", str(q), "--labels", str(q)]) == 2
+        assert "happens once" in capsys.readouterr().err
         assert done.read_text() == "{}"
         done.unlink()
+
+
+def test_final_needs_the_committed_test_labels_hash(tmp_path, monkeypatch, capsys):
+    q = tmp_path / "q.tsv"
+    q.write_text("id\tcondition\tquestion\n")
+    labels = tmp_path / "l.tsv"
+    labels.write_text("id\tlabeler\tverdict\n")
+    monkeypatch.setattr(R, "TEST_SHA256", R.sha256(q))
+    monkeypatch.setattr(R, "ROOT", tmp_path)
+    monkeypatch.setattr(R, "TEST_LABELS_SHA256", None)
+    assert R.main(["--final", "--questions", str(q), "--labels", str(labels)]) == 2
+    assert "TEST_LABELS_SHA256" in capsys.readouterr().err
+    monkeypatch.setattr(R, "TEST_LABELS_SHA256", "0" * 64)
+    assert R.main(["--final", "--questions", str(q), "--labels", str(labels)]) == 2
+    assert "TEST_LABELS_SHA256" in capsys.readouterr().err
+    assert not (tmp_path / "evals/results/final.json").exists()
 
 
 # --- verify ---------------------------------------------------------------
@@ -289,11 +307,19 @@ def _verified_report(tmp_path):
         "systems": ["engine", "never"], "indexed_meetings": ["C26"], "scorer_sha256": sha256(R.ROOT / "evals/score.py"),
     }
     gp = tmp_path / "gates.json"
-    gp.write_text(json.dumps({
-        "C26": {"meeting_id": "C26", "passed": True, "coverage": 0.97, "speakers": {"participant": 3}},
-        "C14": {"meeting_id": "C14", "passed": False, "coverage": 0.4, "speakers": {"participant": 2}},
-    }))
+    gp.write_text(json.dumps({"C26": _gate("C26", True), "C14": _gate("C14", False)}))
     return json.loads(json.dumps(rep)), p, qp, gp
+
+
+def _gate(mid, passed):
+    """One data/gates.json entry with every field the real gate report has."""
+    return {
+        "meeting_id": mid, "text_differences": 0, "row_agreement": 1.0, "duplicates_docling": 0,
+        "duplicates_pdftotext": 0, "coverage": 0.97 if passed else 0.4,
+        "long_turn_starts": {"found": 10, "total": 10, "share": 1.0}, "backward_jumps": 0,
+        "records": 20, "dropped_low_match": 1, "dropped_no_start": 0, "dropped_bad_bounds": 0,
+        "speakers": {"moderator": 1, "participant": 3}, "passed": passed,
+    }
 
 
 def test_verify_matches_a_real_report(tmp_path):
@@ -367,6 +393,40 @@ def test_verify_refuses_text_in_the_label_or_question_files(tmp_path):
     assert not verify(rep, p, qp, gp)["ok"]
 
 
+@pytest.mark.parametrize("change", ["extra_top", "extra_nested", "speaker_name", "passed_text", "count_text"])
+def test_verify_refuses_free_text_anywhere_in_the_gate_report(tmp_path, change):
+    from evals.verify import verify
+    rep, p, qp, gp = _verified_report(tmp_path)
+    gates = json.loads(gp.read_text())
+    g = gates["C26"]
+    if change == "extra_top":
+        g["note"] = "some words"
+    elif change == "extra_nested":
+        g["long_turn_starts"]["note"] = "some words"
+    elif change == "speaker_name":
+        g["speakers"]["a person's name"] = 1
+    elif change == "passed_text":
+        g["passed"] = "yes, some words"
+    elif change == "count_text":
+        g["records"] = "twenty"
+    gp.write_text(json.dumps(gates))
+    assert not verify(rep, p, qp, gp)["ok"]
+
+
+def test_verify_refuses_duplicate_json_keys(tmp_path, capsys):
+    from evals.verify import main, verify
+    rep, p, qp, gp = _verified_report(tmp_path)
+    # a second "passed" key would hide text from a json.loads that keeps the last value
+    text = gp.read_text()
+    gp.write_text(text.replace('"passed": true', '"passed": "some words", "passed": true', 1))
+    assert not verify(rep, p, qp, gp)["ok"]
+    rep, p, qp, gp = _verified_report(tmp_path)
+    good = tmp_path / "dev.json"
+    good.write_text(json.dumps(rep).replace('"split": "dev"', '"split": "some words", "split": "dev"', 1))
+    assert main([str(good), str(p), str(qp), str(gp)]) == 1
+    assert "MISMATCH" in capsys.readouterr().out
+
+
 def test_verify_main_exit_codes_and_manifest(tmp_path, capsys):
     from evals.verify import main, sha256
     rep, p, qp, gp = _verified_report(tmp_path)
@@ -396,24 +456,58 @@ def test_publish_writes_a_hashed_bundle_and_refuses_bad_input(tmp_path, monkeypa
     rp.write_text(json.dumps(rep))
     out = tmp_path / "evidence"
     kw = {"gates_path": gp, "chunks_path": chunks}
+    monkeypatch.setattr(P, "committed_gates", lambda: json.loads(gp.read_text()))
     with pytest.raises(ValueError):  # not the frozen dev questions file
         P.publish(rp, p, qp, "dev", out, **kw)
     monkeypatch.setitem(P.FROZEN, "dev", sha256(qp))
     with pytest.raises(ValueError):  # a different index
         P.publish(rp, p, qp, "dev", out, gates_path=gp, chunks_path=qp)
     man = P.publish(rp, p, qp, "dev", out, **kw)
-    assert man["splits"]["dev"]["gates"]["sha256"] == sha256(gp)
+    # JSON is written back canonically from what was checked, never copied byte for byte
+    assert (out / "dev.json").read_text() == json.dumps(rep, indent=2, sort_keys=True) + "\n"
+    assert json.loads((out / "dev-gates.json").read_text()) == json.loads(gp.read_text())
+    assert man["splits"]["dev"]["gates"]["sha256"] == sha256(out / "dev-gates.json")
+    assert man["splits"]["dev"]["report"]["sha256"] == sha256(out / "dev.json")
     assert man["splits"]["dev"]["questions"]["sha256"] == sha256(out / "dev-questions.tsv")
     assert (out / "score.py").read_bytes() == (R.ROOT / "evals/score.py").read_bytes()
     assert man["verify_sha256"] == sha256(R.ROOT / "evals/verify.py")
     monkeypatch.setitem(P.FROZEN, "test", sha256(qp))
     with pytest.raises(ValueError):  # a test report must be evals/results/final.json
         P.publish(rp, p, qp, "test", out, **kw)
+    final = R.ROOT / "evals/results/final.json"
+    with pytest.raises(ValueError, match="TEST_LABELS_SHA256"):  # no committed test labels hash yet
+        P.publish(final, p, qp, "test", out, **kw)
+    monkeypatch.setattr(R, "TEST_LABELS_SHA256", "0" * 64)
+    with pytest.raises(ValueError, match="TEST_LABELS_SHA256"):  # labels that are not the committed ones
+        P.publish(final, p, qp, "test", out, **kw)
     with pytest.raises(ValueError):
         P.publish(rp, p, qp, "preview", out, **kw)
     (out / "score.py").write_text("# another scorer\n")
     with pytest.raises(ValueError):
         P.publish(rp, p, qp, "dev", out, **kw)
+
+
+def test_publish_refuses_a_gate_report_that_is_not_the_committed_one(tmp_path, monkeypatch):
+    from evals import publish as P
+    from evals.verify import sha256
+    rep, p, qp, gp = _verified_report(tmp_path)
+    chunks = tmp_path / "chunks.jsonl"
+    chunks.write_text(json.dumps({"id": "a", "meeting_id": "C26"}) + "\n")
+    rep["config"]["index_chunks_sha256"] = sha256(chunks)
+    rp = tmp_path / "report.json"
+    rp.write_text(json.dumps(rep))
+    monkeypatch.setitem(P.FROZEN, "dev", sha256(qp))
+    committed = json.loads(gp.read_text())
+    committed["C14"]["passed"] = True  # HEAD says C14 passed; the local copy says it failed
+    monkeypatch.setattr(P, "committed_gates", lambda: committed)
+    with pytest.raises(ValueError, match="committed"):
+        P.publish(rp, p, qp, "dev", tmp_path / "evidence", gates_path=gp, chunks_path=chunks)
+    assert not (tmp_path / "evidence").exists()
+
+
+def test_committed_gates_reads_head():
+    from evals import publish as P
+    assert P.committed_gates() == json.loads((R.ROOT / "data/gates.json").read_text())
 
 
 def test_dev_run_cannot_write_final_json(tmp_path, monkeypatch):

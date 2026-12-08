@@ -53,12 +53,25 @@ It checks the file hashes, that each file holds only the expected fields, that t
 meetings counted as indexed are exactly the ones that pass every ingest gate, that every
 question appears once (as a scored row or under the one exclusion it earns), and that
 every outcome and the summary come out the same when scored again. It prints MATCH or
-MISMATCH. The live app runs the same check at `GET /api/evidence`.
+MISMATCH. The live app runs the same check at `GET /api/evidence`, and also checks
+that the bundled gate report is the `data/gates.json` that ships with the app.
 
 `python -m evals.publish REPORT LABELS QUESTIONS --name dev|test` adds a verified
 report to the bundle. It accepts only the frozen dev and test questions files (by
-sha256), a report run on the index that is present, and the test report only from the
-single final run.
+sha256), a report run on the index that is present, a gate report equal to
+`data/gates.json` as committed, and the test report only from the single final run,
+scored with the labels whose sha256 was committed as `TEST_LABELS_SHA256` in
+`evals/run.py` before that run. JSON files are written back from what was checked,
+so they hold only the checked fields.
+
+What the check proves, and what it does not: the published numbers come out the same
+when anyone re-scores the published clips against the published labels, every
+question is accounted for, and the files are the ones named in git (the questions by
+their frozen hash, the gate report as committed, the test labels by a hash committed
+before the final run). It cannot prove that the clip ranges in a report are what the
+engine actually returned, because whoever runs the engine controls that machine. The
+git history is the audit trail for that: the frozen hashes, the test-labels hash and
+the final report are all commits with dates.
 
 ## Deviations from the pre-registration
 

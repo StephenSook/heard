@@ -129,32 +129,59 @@ def tsv_errors(path: Path, header: list[str], label: bool) -> list[str]:
         return errs
 
 
+def _no_duplicate_keys(pairs):
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError(f"duplicate key {k!r}")
+        out[k] = v
+    return out
+
+
+def load_json(path: Path):
+    """Parse JSON, refusing duplicate keys (a duplicate could hide text the parse drops)."""
+    return json.loads(Path(path).read_text(), object_pairs_hook=_no_duplicate_keys)
+
+
+GATE_INTS = {"backward_jumps", "dropped_bad_bounds", "dropped_low_match", "dropped_no_start",
+             "duplicates_docling", "duplicates_pdftotext", "records", "text_differences"}
+GATE_FLOATS = {"coverage", "row_agreement"}
+GATE_KEYS = GATE_INTS | GATE_FLOATS | {"long_turn_starts", "meeting_id", "passed", "speakers"}
+SPEAKER_KEYS = {"moderator", "other", "participant", "presenter", "staff"}
+
+
+def _is_int(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _is_num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def gate_entry_ok(mid: str, g) -> bool:
+    """One meeting's gate result: exactly the known fields, numbers only."""
+    if not (isinstance(mid, str) and MEETING.match(mid) and isinstance(g, dict) and set(g) == GATE_KEYS):
+        return False
+    lts, spk = g["long_turn_starts"], g["speakers"]
+    return (g["meeting_id"] == mid and isinstance(g["passed"], bool)
+            and all(_is_int(g[k]) for k in GATE_INTS) and all(_is_num(g[k]) for k in GATE_FLOATS)
+            and isinstance(lts, dict) and set(lts) == {"found", "total", "share"}
+            and _is_int(lts["found"]) and _is_int(lts["total"]) and _is_num(lts["share"])
+            and isinstance(spk, dict) and set(spk) <= SPEAKER_KEYS and all(_is_int(v) for v in spk.values()))
+
+
 def gate_errors(report: dict, gates_path: Path) -> list[str]:
     """Indexed meetings must be exactly the gate report's passing meetings.
 
-    The gate report holds numbers only: a string is allowed only as a meeting's
-    own id.
+    The gate report holds numbers only, in exactly the fields the pipeline writes.
     """
     try:
-        gates = json.loads(Path(gates_path).read_text())
+        gates = load_json(gates_path)
     except (OSError, ValueError):
-        return ["the gate report is not readable JSON"]
-
-    def numbers_only(v) -> bool:
-        if isinstance(v, dict):
-            return all(isinstance(k, str) and numbers_only(x) for k, x in v.items())
-        if isinstance(v, list):
-            return all(numbers_only(x) for x in v)
-        return v is None or isinstance(v, (bool, int, float))
-
+        return ["the gate report is not readable JSON without duplicate keys"]
     if not isinstance(gates, dict):
         return ["the gate report must map meeting ids to results"]
-    errs = []
-    for mid, g in gates.items():
-        if not (MEETING.match(mid) and isinstance(g, dict) and g.get("meeting_id") == mid
-                and isinstance(g.get("passed"), bool)
-                and numbers_only({k: v for k, v in g.items() if k != "meeting_id"})):
-            errs.append(f"gate report entry {mid!r} has an unexpected shape")
+    errs = [f"gate report entry {mid!r} has an unexpected shape" for mid, g in gates.items() if not gate_entry_ok(mid, g)]
     passed = sorted(m for m, g in gates.items() if isinstance(g, dict) and g.get("passed") is True)
     if sorted(report["config"]["indexed_meetings"]) != passed:
         errs.append("indexed meetings differ from the meetings that pass every gate")
@@ -254,7 +281,11 @@ def main(argv: list[str] | None = None) -> int:
         print("usage: python -m evals.verify REPORT LABELS QUESTIONS GATES", file=sys.stderr)
         return 2
     report_path, labels_path, questions_path, gates_path = (Path(a) for a in args)
-    report = json.loads(report_path.read_text())
+    try:
+        report = load_json(report_path)
+    except ValueError as exc:
+        print(f"MISMATCH: {report_path.name}: {exc}")
+        return 1
     errs = []
     manifest_path = report_path.parent / "manifest.json"
     if manifest_path.exists():

@@ -1,728 +1,728 @@
 {
   "C01": {
-    "meeting_id": "C01",
-    "text_differences": 0,
-    "row_agreement": 1.0,
-    "duplicates_docling": 0,
-    "duplicates_pdftotext": 0,
-    "coverage": 0.9662,
-    "long_turn_starts": {
-      "found": 78,
-      "total": 78,
-      "share": 1.0
-    },
     "backward_jumps": 0,
-    "records": 109,
+    "coverage": 0.9662,
+    "dropped_bad_bounds": 0,
     "dropped_low_match": 10,
     "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
+    "duplicates_docling": 0,
+    "duplicates_pdftotext": 0,
+    "long_turn_starts": {
+      "found": 78,
+      "share": 1.0,
+      "total": 78
+    },
+    "meeting_id": "C01",
+    "passed": true,
+    "records": 109,
+    "row_agreement": 1.0,
     "speakers": {
       "moderator": 2,
-      "staff": 8,
-      "presenter": 1,
+      "other": 1,
       "participant": 35,
-      "other": 1
+      "presenter": 1,
+      "staff": 8
     },
-    "passed": true
+    "text_differences": 0
   },
   "C02": {
-    "meeting_id": "C02",
-    "text_differences": 0,
-    "row_agreement": 1.0,
+    "backward_jumps": 0,
+    "coverage": 0.9276,
+    "dropped_bad_bounds": 0,
+    "dropped_low_match": 6,
+    "dropped_no_start": 0,
     "duplicates_docling": 0,
     "duplicates_pdftotext": 0,
-    "coverage": 0.9276,
     "long_turn_starts": {
       "found": 73,
-      "total": 73,
-      "share": 1.0
+      "share": 1.0,
+      "total": 73
     },
-    "backward_jumps": 0,
+    "meeting_id": "C02",
+    "passed": true,
     "records": 115,
-    "dropped_low_match": 6,
-    "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
+    "row_agreement": 1.0,
     "speakers": {
-      "staff": 10,
+      "participant": 43,
       "presenter": 1,
-      "participant": 43
+      "staff": 10
     },
-    "passed": true
+    "text_differences": 0
   },
   "C03": {
-    "meeting_id": "C03",
-    "text_differences": 0,
-    "row_agreement": 1.0,
+    "backward_jumps": 0,
+    "coverage": 0.8992,
+    "dropped_bad_bounds": 0,
+    "dropped_low_match": 9,
+    "dropped_no_start": 0,
     "duplicates_docling": 0,
     "duplicates_pdftotext": 0,
-    "coverage": 0.8992,
     "long_turn_starts": {
       "found": 59,
-      "total": 62,
-      "share": 0.9516
+      "share": 0.9516,
+      "total": 62
     },
-    "backward_jumps": 0,
+    "meeting_id": "C03",
+    "passed": false,
     "records": 83,
-    "dropped_low_match": 9,
-    "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
+    "row_agreement": 1.0,
     "speakers": {
-      "staff": 5,
+      "other": 1,
       "participant": 50,
-      "other": 1
+      "staff": 5
     },
-    "passed": false
+    "text_differences": 0
   },
   "C04": {
-    "meeting_id": "C04",
-    "text_differences": 222,
-    "row_agreement": 0.9449,
+    "backward_jumps": 0,
+    "coverage": 0.8729,
+    "dropped_bad_bounds": 0,
+    "dropped_low_match": 19,
+    "dropped_no_start": 0,
     "duplicates_docling": 264,
     "duplicates_pdftotext": 0,
-    "coverage": 0.8729,
     "long_turn_starts": {
       "found": 83,
-      "total": 89,
-      "share": 0.9326
+      "share": 0.9326,
+      "total": 89
     },
-    "backward_jumps": 0,
+    "meeting_id": "C04",
+    "passed": false,
     "records": 110,
-    "dropped_low_match": 19,
-    "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
+    "row_agreement": 0.9449,
     "speakers": {
-      "staff": 8,
-      "participant": 68,
       "moderator": 1,
       "other": 1,
-      "presenter": 1
+      "participant": 68,
+      "presenter": 1,
+      "staff": 8
     },
-    "passed": false
+    "text_differences": 222
   },
   "C05": {
-    "meeting_id": "C05",
-    "text_differences": 0,
-    "row_agreement": 1.0,
+    "backward_jumps": 0,
+    "coverage": 0.9551,
+    "dropped_bad_bounds": 0,
+    "dropped_low_match": 2,
+    "dropped_no_start": 0,
     "duplicates_docling": 0,
     "duplicates_pdftotext": 0,
-    "coverage": 0.9551,
     "long_turn_starts": {
       "found": 55,
-      "total": 57,
-      "share": 0.9649
+      "share": 0.9649,
+      "total": 57
     },
-    "backward_jumps": 0,
+    "meeting_id": "C05",
+    "passed": true,
     "records": 86,
-    "dropped_low_match": 2,
-    "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
+    "row_agreement": 1.0,
     "speakers": {
-      "staff": 7,
+      "other": 1,
       "participant": 29,
-      "other": 1
+      "staff": 7
     },
-    "passed": true
+    "text_differences": 0
   },
   "C06": {
-    "meeting_id": "C06",
-    "text_differences": 0,
-    "row_agreement": 1.0,
-    "duplicates_docling": 0,
-    "duplicates_pdftotext": 0,
-    "coverage": 0.9556,
-    "long_turn_starts": {
-      "found": 60,
-      "total": 61,
-      "share": 0.9836
-    },
     "backward_jumps": 0,
-    "records": 86,
+    "coverage": 0.9556,
+    "dropped_bad_bounds": 0,
     "dropped_low_match": 2,
     "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
+    "duplicates_docling": 0,
+    "duplicates_pdftotext": 0,
+    "long_turn_starts": {
+      "found": 60,
+      "share": 0.9836,
+      "total": 61
+    },
+    "meeting_id": "C06",
+    "passed": true,
+    "records": 86,
+    "row_agreement": 1.0,
     "speakers": {
-      "staff": 11,
+      "moderator": 1,
       "other": 1,
       "participant": 19,
-      "moderator": 1
+      "staff": 11
     },
-    "passed": true
+    "text_differences": 0
   },
   "C07": {
-    "meeting_id": "C07",
-    "text_differences": 0,
-    "row_agreement": 1.0,
-    "duplicates_docling": 0,
-    "duplicates_pdftotext": 0,
-    "coverage": 0.8842,
-    "long_turn_starts": {
-      "found": 45,
-      "total": 47,
-      "share": 0.9574
-    },
     "backward_jumps": 0,
-    "records": 80,
+    "coverage": 0.8842,
+    "dropped_bad_bounds": 0,
     "dropped_low_match": 15,
     "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
-    "speakers": {
-      "presenter": 3,
-      "participant": 21,
-      "staff": 7,
-      "moderator": 3
+    "duplicates_docling": 0,
+    "duplicates_pdftotext": 0,
+    "long_turn_starts": {
+      "found": 45,
+      "share": 0.9574,
+      "total": 47
     },
-    "passed": false
+    "meeting_id": "C07",
+    "passed": false,
+    "records": 80,
+    "row_agreement": 1.0,
+    "speakers": {
+      "moderator": 3,
+      "participant": 21,
+      "presenter": 3,
+      "staff": 7
+    },
+    "text_differences": 0
   },
   "C08": {
-    "meeting_id": "C08",
-    "text_differences": 0,
-    "row_agreement": 1.0,
+    "backward_jumps": 0,
+    "coverage": 0.9166,
+    "dropped_bad_bounds": 0,
+    "dropped_low_match": 6,
+    "dropped_no_start": 0,
     "duplicates_docling": 0,
     "duplicates_pdftotext": 0,
-    "coverage": 0.9166,
     "long_turn_starts": {
       "found": 40,
-      "total": 42,
-      "share": 0.9524
+      "share": 0.9524,
+      "total": 42
     },
-    "backward_jumps": 0,
+    "meeting_id": "C08",
+    "passed": true,
     "records": 61,
-    "dropped_low_match": 6,
-    "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
+    "row_agreement": 1.0,
     "speakers": {
-      "staff": 8,
-      "participant": 32,
       "moderator": 6,
+      "other": 1,
+      "participant": 32,
       "presenter": 1,
-      "other": 1
+      "staff": 8
     },
-    "passed": true
+    "text_differences": 0
   },
   "C09": {
-    "meeting_id": "C09",
-    "text_differences": 0,
-    "row_agreement": 1.0,
+    "backward_jumps": 0,
+    "coverage": 0.9286,
+    "dropped_bad_bounds": 0,
+    "dropped_low_match": 6,
+    "dropped_no_start": 0,
     "duplicates_docling": 0,
     "duplicates_pdftotext": 0,
-    "coverage": 0.9286,
     "long_turn_starts": {
       "found": 93,
-      "total": 93,
-      "share": 1.0
+      "share": 1.0,
+      "total": 93
     },
-    "backward_jumps": 0,
+    "meeting_id": "C09",
+    "passed": true,
     "records": 130,
-    "dropped_low_match": 6,
-    "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
+    "row_agreement": 1.0,
     "speakers": {
-      "staff": 6,
-      "participant": 50,
       "moderator": 2,
       "other": 2,
-      "presenter": 2
+      "participant": 50,
+      "presenter": 2,
+      "staff": 6
     },
-    "passed": true
+    "text_differences": 0
   },
   "C10": {
-    "meeting_id": "C10",
-    "text_differences": 0,
-    "row_agreement": 1.0,
-    "duplicates_docling": 0,
-    "duplicates_pdftotext": 0,
-    "coverage": 0.9573,
-    "long_turn_starts": {
-      "found": 78,
-      "total": 78,
-      "share": 1.0
-    },
     "backward_jumps": 0,
-    "records": 138,
+    "coverage": 0.9573,
+    "dropped_bad_bounds": 0,
     "dropped_low_match": 10,
     "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
-    "speakers": {
-      "staff": 4,
-      "participant": 39,
-      "moderator": 1,
-      "other": 3
+    "duplicates_docling": 0,
+    "duplicates_pdftotext": 0,
+    "long_turn_starts": {
+      "found": 78,
+      "share": 1.0,
+      "total": 78
     },
-    "passed": true
+    "meeting_id": "C10",
+    "passed": true,
+    "records": 138,
+    "row_agreement": 1.0,
+    "speakers": {
+      "moderator": 1,
+      "other": 3,
+      "participant": 39,
+      "staff": 4
+    },
+    "text_differences": 0
   },
   "C11": {
-    "meeting_id": "C11",
-    "text_differences": 0,
-    "row_agreement": 1.0,
+    "backward_jumps": 0,
+    "coverage": 0.9528,
+    "dropped_bad_bounds": 0,
+    "dropped_low_match": 9,
+    "dropped_no_start": 0,
     "duplicates_docling": 0,
     "duplicates_pdftotext": 0,
-    "coverage": 0.9528,
     "long_turn_starts": {
       "found": 77,
-      "total": 79,
-      "share": 0.9747
+      "share": 0.9747,
+      "total": 79
     },
-    "backward_jumps": 0,
+    "meeting_id": "C11",
+    "passed": true,
     "records": 107,
-    "dropped_low_match": 9,
-    "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
+    "row_agreement": 1.0,
     "speakers": {
-      "staff": 3,
+      "moderator": 2,
+      "other": 1,
       "participant": 41,
       "presenter": 1,
-      "moderator": 2,
-      "other": 1
+      "staff": 3
     },
-    "passed": true
+    "text_differences": 0
   },
   "C12": {
-    "meeting_id": "C12",
-    "text_differences": 0,
-    "row_agreement": 0.9998,
-    "duplicates_docling": 0,
-    "duplicates_pdftotext": 0,
-    "coverage": 0.9586,
-    "long_turn_starts": {
-      "found": 107,
-      "total": 112,
-      "share": 0.9554
-    },
     "backward_jumps": 0,
-    "records": 133,
+    "coverage": 0.9586,
+    "dropped_bad_bounds": 0,
     "dropped_low_match": 4,
     "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
-    "speakers": {
-      "staff": 11,
-      "participant": 37,
-      "moderator": 1,
-      "other": 1
+    "duplicates_docling": 0,
+    "duplicates_pdftotext": 0,
+    "long_turn_starts": {
+      "found": 107,
+      "share": 0.9554,
+      "total": 112
     },
-    "passed": true
+    "meeting_id": "C12",
+    "passed": true,
+    "records": 133,
+    "row_agreement": 0.9998,
+    "speakers": {
+      "moderator": 1,
+      "other": 1,
+      "participant": 37,
+      "staff": 11
+    },
+    "text_differences": 0
   },
   "C13": {
-    "meeting_id": "C13",
-    "text_differences": 0,
-    "row_agreement": 0.9988,
+    "backward_jumps": 0,
+    "coverage": 0.9536,
+    "dropped_bad_bounds": 0,
+    "dropped_low_match": 4,
+    "dropped_no_start": 0,
     "duplicates_docling": 0,
     "duplicates_pdftotext": 0,
-    "coverage": 0.9536,
     "long_turn_starts": {
       "found": 107,
-      "total": 108,
-      "share": 0.9907
+      "share": 0.9907,
+      "total": 108
     },
-    "backward_jumps": 0,
+    "meeting_id": "C13",
+    "passed": true,
     "records": 146,
-    "dropped_low_match": 4,
-    "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
+    "row_agreement": 0.9988,
     "speakers": {
-      "staff": 3,
+      "participant": 58,
       "presenter": 2,
-      "participant": 58
+      "staff": 3
     },
-    "passed": true
+    "text_differences": 0
   },
   "C14": {
-    "meeting_id": "C14",
-    "text_differences": 5,
-    "row_agreement": 1.0,
+    "backward_jumps": 0,
+    "coverage": 0.2853,
+    "dropped_bad_bounds": 0,
+    "dropped_low_match": 81,
+    "dropped_no_start": 0,
     "duplicates_docling": 1483,
     "duplicates_pdftotext": 1488,
-    "coverage": 0.2853,
     "long_turn_starts": {
       "found": 8,
-      "total": 66,
-      "share": 0.1212
+      "share": 0.1212,
+      "total": 66
     },
-    "backward_jumps": 0,
+    "meeting_id": "C14",
+    "passed": false,
     "records": 1,
-    "dropped_low_match": 81,
-    "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
+    "row_agreement": 1.0,
     "speakers": {
-      "staff": 7,
+      "moderator": 1,
+      "other": 1,
       "participant": 24,
       "presenter": 1,
-      "other": 1,
-      "moderator": 1
+      "staff": 7
     },
-    "passed": false
+    "text_differences": 5
   },
   "C15": {
-    "meeting_id": "C15",
-    "text_differences": 0,
-    "row_agreement": 1.0,
-    "duplicates_docling": 0,
-    "duplicates_pdftotext": 0,
-    "coverage": 0.7062,
-    "long_turn_starts": {
-      "found": 35,
-      "total": 54,
-      "share": 0.6481
-    },
     "backward_jumps": 0,
-    "records": 59,
+    "coverage": 0.7062,
+    "dropped_bad_bounds": 0,
     "dropped_low_match": 38,
     "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
-    "speakers": {
-      "presenter": 1,
-      "staff": 7,
-      "participant": 42,
-      "moderator": 1
+    "duplicates_docling": 0,
+    "duplicates_pdftotext": 0,
+    "long_turn_starts": {
+      "found": 35,
+      "share": 0.6481,
+      "total": 54
     },
-    "passed": false
+    "meeting_id": "C15",
+    "passed": false,
+    "records": 59,
+    "row_agreement": 1.0,
+    "speakers": {
+      "moderator": 1,
+      "participant": 42,
+      "presenter": 1,
+      "staff": 7
+    },
+    "text_differences": 0
   },
   "C16": {
-    "meeting_id": "C16",
-    "text_differences": 0,
-    "row_agreement": 1.0,
-    "duplicates_docling": 0,
-    "duplicates_pdftotext": 0,
-    "coverage": 0.9343,
-    "long_turn_starts": {
-      "found": 56,
-      "total": 57,
-      "share": 0.9825
-    },
     "backward_jumps": 0,
-    "records": 85,
+    "coverage": 0.9343,
+    "dropped_bad_bounds": 0,
     "dropped_low_match": 19,
     "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
-    "speakers": {
-      "staff": 4,
-      "participant": 33,
-      "moderator": 1,
-      "other": 1
-    },
-    "passed": true
-  },
-  "C17": {
-    "meeting_id": "C17",
-    "text_differences": 0,
-    "row_agreement": 1.0,
     "duplicates_docling": 0,
     "duplicates_pdftotext": 0,
-    "coverage": 0.944,
-    "long_turn_starts": {
-      "found": 60,
-      "total": 60,
-      "share": 1.0
-    },
-    "backward_jumps": 0,
-    "records": 80,
-    "dropped_low_match": 11,
-    "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
-    "speakers": {
-      "staff": 11,
-      "participant": 36,
-      "presenter": 1,
-      "other": 2
-    },
-    "passed": true
-  },
-  "C18": {
-    "meeting_id": "C18",
-    "text_differences": 0,
-    "row_agreement": 0.9067,
-    "duplicates_docling": 0,
-    "duplicates_pdftotext": 0,
-    "coverage": 0.9559,
-    "long_turn_starts": {
-      "found": 17,
-      "total": 17,
-      "share": 1.0
-    },
-    "backward_jumps": 0,
-    "records": 35,
-    "dropped_low_match": 2,
-    "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
-    "speakers": {
-      "presenter": 1,
-      "staff": 19,
-      "participant": 9,
-      "moderator": 1,
-      "other": 1
-    },
-    "passed": false
-  },
-  "C19": {
-    "meeting_id": "C19",
-    "text_differences": 0,
-    "row_agreement": 1.0,
-    "duplicates_docling": 0,
-    "duplicates_pdftotext": 0,
-    "coverage": 0.9297,
-    "long_turn_starts": {
-      "found": 43,
-      "total": 43,
-      "share": 1.0
-    },
-    "backward_jumps": 0,
-    "records": 73,
-    "dropped_low_match": 4,
-    "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
-    "speakers": {
-      "staff": 6,
-      "participant": 37,
-      "other": 3
-    },
-    "passed": true
-  },
-  "C20": {
-    "meeting_id": "C20",
-    "text_differences": 0,
-    "row_agreement": 1.0,
-    "duplicates_docling": 0,
-    "duplicates_pdftotext": 0,
-    "coverage": 0.7655,
-    "long_turn_starts": {
-      "found": 41,
-      "total": 65,
-      "share": 0.6308
-    },
-    "backward_jumps": 0,
-    "records": 70,
-    "dropped_low_match": 60,
-    "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
-    "speakers": {
-      "staff": 7,
-      "moderator": 2,
-      "participant": 30,
-      "other": 3
-    },
-    "passed": false
-  },
-  "C21": {
-    "meeting_id": "C21",
-    "text_differences": 0,
-    "row_agreement": 1.0,
-    "duplicates_docling": 1920,
-    "duplicates_pdftotext": 1920,
-    "coverage": 0.2787,
-    "long_turn_starts": {
-      "found": 10,
-      "total": 56,
-      "share": 0.1786
-    },
-    "backward_jumps": 0,
-    "records": 5,
-    "dropped_low_match": 81,
-    "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
-    "speakers": {
-      "moderator": 5,
-      "staff": 2,
-      "participant": 39,
-      "presenter": 4,
-      "other": 1
-    },
-    "passed": false
-  },
-  "C22": {
-    "meeting_id": "C22",
-    "text_differences": 0,
-    "row_agreement": 1.0,
-    "duplicates_docling": 0,
-    "duplicates_pdftotext": 0,
-    "coverage": 0.8345,
     "long_turn_starts": {
       "found": 56,
-      "total": 61,
-      "share": 0.918
+      "share": 0.9825,
+      "total": 57
     },
+    "meeting_id": "C16",
+    "passed": true,
+    "records": 85,
+    "row_agreement": 1.0,
+    "speakers": {
+      "moderator": 1,
+      "other": 1,
+      "participant": 33,
+      "staff": 4
+    },
+    "text_differences": 0
+  },
+  "C17": {
     "backward_jumps": 0,
-    "records": 88,
+    "coverage": 0.944,
+    "dropped_bad_bounds": 0,
+    "dropped_low_match": 11,
+    "dropped_no_start": 0,
+    "duplicates_docling": 0,
+    "duplicates_pdftotext": 0,
+    "long_turn_starts": {
+      "found": 60,
+      "share": 1.0,
+      "total": 60
+    },
+    "meeting_id": "C17",
+    "passed": true,
+    "records": 80,
+    "row_agreement": 1.0,
+    "speakers": {
+      "other": 2,
+      "participant": 36,
+      "presenter": 1,
+      "staff": 11
+    },
+    "text_differences": 0
+  },
+  "C18": {
+    "backward_jumps": 0,
+    "coverage": 0.9559,
+    "dropped_bad_bounds": 0,
+    "dropped_low_match": 2,
+    "dropped_no_start": 0,
+    "duplicates_docling": 0,
+    "duplicates_pdftotext": 0,
+    "long_turn_starts": {
+      "found": 17,
+      "share": 1.0,
+      "total": 17
+    },
+    "meeting_id": "C18",
+    "passed": false,
+    "records": 35,
+    "row_agreement": 0.9067,
+    "speakers": {
+      "moderator": 1,
+      "other": 1,
+      "participant": 9,
+      "presenter": 1,
+      "staff": 19
+    },
+    "text_differences": 0
+  },
+  "C19": {
+    "backward_jumps": 0,
+    "coverage": 0.9297,
+    "dropped_bad_bounds": 0,
+    "dropped_low_match": 4,
+    "dropped_no_start": 0,
+    "duplicates_docling": 0,
+    "duplicates_pdftotext": 0,
+    "long_turn_starts": {
+      "found": 43,
+      "share": 1.0,
+      "total": 43
+    },
+    "meeting_id": "C19",
+    "passed": true,
+    "records": 73,
+    "row_agreement": 1.0,
+    "speakers": {
+      "other": 3,
+      "participant": 37,
+      "staff": 6
+    },
+    "text_differences": 0
+  },
+  "C20": {
+    "backward_jumps": 0,
+    "coverage": 0.7655,
+    "dropped_bad_bounds": 0,
+    "dropped_low_match": 60,
+    "dropped_no_start": 0,
+    "duplicates_docling": 0,
+    "duplicates_pdftotext": 0,
+    "long_turn_starts": {
+      "found": 41,
+      "share": 0.6308,
+      "total": 65
+    },
+    "meeting_id": "C20",
+    "passed": false,
+    "records": 70,
+    "row_agreement": 1.0,
+    "speakers": {
+      "moderator": 2,
+      "other": 3,
+      "participant": 30,
+      "staff": 7
+    },
+    "text_differences": 0
+  },
+  "C21": {
+    "backward_jumps": 0,
+    "coverage": 0.2787,
+    "dropped_bad_bounds": 0,
+    "dropped_low_match": 81,
+    "dropped_no_start": 0,
+    "duplicates_docling": 1920,
+    "duplicates_pdftotext": 1920,
+    "long_turn_starts": {
+      "found": 10,
+      "share": 0.1786,
+      "total": 56
+    },
+    "meeting_id": "C21",
+    "passed": false,
+    "records": 5,
+    "row_agreement": 1.0,
+    "speakers": {
+      "moderator": 5,
+      "other": 1,
+      "participant": 39,
+      "presenter": 4,
+      "staff": 2
+    },
+    "text_differences": 0
+  },
+  "C22": {
+    "backward_jumps": 0,
+    "coverage": 0.8345,
+    "dropped_bad_bounds": 0,
     "dropped_low_match": 31,
     "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
+    "duplicates_docling": 0,
+    "duplicates_pdftotext": 0,
+    "long_turn_starts": {
+      "found": 56,
+      "share": 0.918,
+      "total": 61
+    },
+    "meeting_id": "C22",
+    "passed": false,
+    "records": 88,
+    "row_agreement": 1.0,
     "speakers": {
       "moderator": 2,
-      "staff": 7,
-      "participant": 39
+      "participant": 39,
+      "staff": 7
     },
-    "passed": false
+    "text_differences": 0
   },
   "C23": {
-    "meeting_id": "C23",
-    "text_differences": 0,
-    "row_agreement": 1.0,
+    "backward_jumps": 0,
+    "coverage": 0.9535,
+    "dropped_bad_bounds": 0,
+    "dropped_low_match": 9,
+    "dropped_no_start": 0,
     "duplicates_docling": 0,
     "duplicates_pdftotext": 0,
-    "coverage": 0.9535,
     "long_turn_starts": {
       "found": 83,
-      "total": 84,
-      "share": 0.9881
+      "share": 0.9881,
+      "total": 84
     },
-    "backward_jumps": 0,
+    "meeting_id": "C23",
+    "passed": true,
     "records": 111,
-    "dropped_low_match": 9,
-    "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
+    "row_agreement": 1.0,
     "speakers": {
-      "staff": 9,
-      "participant": 38,
       "moderator": 4,
-      "presenter": 3
+      "participant": 38,
+      "presenter": 3,
+      "staff": 9
     },
-    "passed": true
+    "text_differences": 0
   },
   "C24": {
-    "meeting_id": "C24",
-    "text_differences": 0,
-    "row_agreement": 1.0,
+    "backward_jumps": 0,
+    "coverage": 0.946,
+    "dropped_bad_bounds": 0,
+    "dropped_low_match": 8,
+    "dropped_no_start": 0,
     "duplicates_docling": 0,
     "duplicates_pdftotext": 0,
-    "coverage": 0.946,
     "long_turn_starts": {
       "found": 89,
-      "total": 90,
-      "share": 0.9889
+      "share": 0.9889,
+      "total": 90
     },
-    "backward_jumps": 0,
+    "meeting_id": "C24",
+    "passed": true,
     "records": 145,
-    "dropped_low_match": 8,
-    "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
+    "row_agreement": 1.0,
     "speakers": {
-      "staff": 7,
-      "participant": 77,
       "moderator": 2,
-      "other": 2
+      "other": 2,
+      "participant": 77,
+      "staff": 7
     },
-    "passed": true
+    "text_differences": 0
   },
   "C25": {
-    "meeting_id": "C25",
-    "text_differences": 0,
-    "row_agreement": 1.0,
-    "duplicates_docling": 0,
-    "duplicates_pdftotext": 0,
-    "coverage": 0.9281,
-    "long_turn_starts": {
-      "found": 51,
-      "total": 52,
-      "share": 0.9808
-    },
     "backward_jumps": 0,
-    "records": 72,
+    "coverage": 0.9281,
+    "dropped_bad_bounds": 0,
     "dropped_low_match": 9,
     "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
+    "duplicates_docling": 0,
+    "duplicates_pdftotext": 0,
+    "long_turn_starts": {
+      "found": 51,
+      "share": 0.9808,
+      "total": 52
+    },
+    "meeting_id": "C25",
+    "passed": true,
+    "records": 72,
+    "row_agreement": 1.0,
     "speakers": {
-      "staff": 15,
+      "other": 1,
       "participant": 33,
       "presenter": 1,
-      "other": 1
+      "staff": 15
     },
-    "passed": true
+    "text_differences": 0
   },
   "C26": {
-    "meeting_id": "C26",
-    "text_differences": 0,
-    "row_agreement": 1.0,
-    "duplicates_docling": 0,
-    "duplicates_pdftotext": 0,
-    "coverage": 0.9559,
-    "long_turn_starts": {
-      "found": 100,
-      "total": 100,
-      "share": 1.0
-    },
     "backward_jumps": 0,
-    "records": 145,
+    "coverage": 0.9559,
+    "dropped_bad_bounds": 0,
     "dropped_low_match": 8,
     "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
-    "speakers": {
-      "staff": 12,
-      "participant": 44,
-      "moderator": 2,
-      "other": 2
+    "duplicates_docling": 0,
+    "duplicates_pdftotext": 0,
+    "long_turn_starts": {
+      "found": 100,
+      "share": 1.0,
+      "total": 100
     },
-    "passed": true
+    "meeting_id": "C26",
+    "passed": true,
+    "records": 145,
+    "row_agreement": 1.0,
+    "speakers": {
+      "moderator": 2,
+      "other": 2,
+      "participant": 44,
+      "staff": 12
+    },
+    "text_differences": 0
   },
   "C27": {
-    "meeting_id": "C27",
-    "text_differences": 0,
-    "row_agreement": 1.0,
-    "duplicates_docling": 0,
-    "duplicates_pdftotext": 0,
-    "coverage": 0.9665,
-    "long_turn_starts": {
-      "found": 42,
-      "total": 42,
-      "share": 1.0
-    },
     "backward_jumps": 0,
-    "records": 59,
+    "coverage": 0.9665,
+    "dropped_bad_bounds": 0,
     "dropped_low_match": 0,
     "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
-    "speakers": {
-      "staff": 6,
-      "participant": 15,
-      "moderator": 1,
-      "other": 1
+    "duplicates_docling": 0,
+    "duplicates_pdftotext": 0,
+    "long_turn_starts": {
+      "found": 42,
+      "share": 1.0,
+      "total": 42
     },
-    "passed": true
+    "meeting_id": "C27",
+    "passed": true,
+    "records": 59,
+    "row_agreement": 1.0,
+    "speakers": {
+      "moderator": 1,
+      "other": 1,
+      "participant": 15,
+      "staff": 6
+    },
+    "text_differences": 0
   },
   "C28": {
-    "meeting_id": "C28",
-    "text_differences": 0,
-    "row_agreement": 1.0,
-    "duplicates_docling": 0,
-    "duplicates_pdftotext": 0,
-    "coverage": 0.9275,
-    "long_turn_starts": {
-      "found": 46,
-      "total": 46,
-      "share": 1.0
-    },
     "backward_jumps": 0,
-    "records": 65,
+    "coverage": 0.9275,
+    "dropped_bad_bounds": 0,
     "dropped_low_match": 3,
     "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
-    "speakers": {
-      "staff": 14,
-      "presenter": 1,
-      "participant": 18,
-      "other": 1,
-      "moderator": 1
-    },
-    "passed": true
-  },
-  "C29": {
-    "meeting_id": "C29",
-    "text_differences": 0,
-    "row_agreement": 1.0,
     "duplicates_docling": 0,
     "duplicates_pdftotext": 0,
-    "coverage": 0.9587,
     "long_turn_starts": {
-      "found": 65,
-      "total": 65,
-      "share": 1.0
+      "found": 46,
+      "share": 1.0,
+      "total": 46
     },
+    "meeting_id": "C28",
+    "passed": true,
+    "records": 65,
+    "row_agreement": 1.0,
+    "speakers": {
+      "moderator": 1,
+      "other": 1,
+      "participant": 18,
+      "presenter": 1,
+      "staff": 14
+    },
+    "text_differences": 0
+  },
+  "C29": {
     "backward_jumps": 0,
-    "records": 110,
+    "coverage": 0.9587,
+    "dropped_bad_bounds": 0,
     "dropped_low_match": 6,
     "dropped_no_start": 0,
-    "dropped_bad_bounds": 0,
-    "speakers": {
-      "staff": 6,
-      "participant": 42
+    "duplicates_docling": 0,
+    "duplicates_pdftotext": 0,
+    "long_turn_starts": {
+      "found": 65,
+      "share": 1.0,
+      "total": 65
     },
-    "passed": true
+    "meeting_id": "C29",
+    "passed": true,
+    "records": 110,
+    "row_agreement": 1.0,
+    "speakers": {
+      "participant": 42,
+      "staff": 6
+    },
+    "text_differences": 0
   }
 }
