@@ -1,4 +1,5 @@
-"""api/app.py -- the web API: GET /api/health, GET /api/meetings, POST /api/ask.
+"""api/app.py -- the web API: GET /api/health, GET /api/meetings, GET /api/evidence,
+POST /api/ask.
 
 The search index, the embedding model and the Granite client load lazily on the
 first request that needs them, so /api/health answers without loading anything.
@@ -20,6 +21,7 @@ from starlette.concurrency import run_in_threadpool
 
 from api import granite
 from api.ask import Deps, ask
+from api.evidence import load_evidence
 from api.safety import card_for
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -120,11 +122,14 @@ def _json(content: dict) -> JSONResponse:
 def create_app(
     deps_factory: Callable[[], Deps],
     meetings_factory: Callable[[], list[dict]],
+    *,
+    evidence_factory: Callable[[], dict] | None = None,
 ) -> FastAPI:
     """Build the FastAPI app around injected factories."""
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     deps = _Lazy(deps_factory)
     meetings = _Lazy(meetings_factory)
+    evidence = _Lazy(evidence_factory or (lambda: load_evidence(ROOT)))
 
     @app.get("/api/health")
     def health() -> JSONResponse:
@@ -136,6 +141,13 @@ def create_app(
             return _json({"meetings": meetings.get()})
         except Exception:
             return _json({"meetings": []})
+
+    @app.get("/api/evidence")
+    def get_evidence() -> JSONResponse:
+        try:
+            return _json(evidence.get())
+        except Exception:
+            return _json({"status": "unavailable"})
 
     @app.post("/api/ask")
     async def post_ask(request: Request) -> JSONResponse:
