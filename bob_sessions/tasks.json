@@ -247,5 +247,13 @@
     "receipt_slugs": [
       "14e-greetings"
     ]
+  },
+  "B15": {
+    "plan_step": "Step 4 (safety screen)",
+    "prompt_file": "15-safety.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "15-safety"
+    ]
   }
 }
