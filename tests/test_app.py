@@ -382,3 +382,22 @@ def test_empty_question_does_not_call_limiter():
     r = client.post("/api/ask", json={"question": "   "})
     assert r.json()["status"] == "invalid"
     assert allow_calls == []
+
+
+def test_ask_runs_in_the_threadpool_not_on_the_event_loop(monkeypatch):
+    """ask() makes blocking Granite calls, so post_ask must hand it to run_in_threadpool."""
+    import api.app as app_module
+    from api.ask import ask as real_ask
+
+    seen = []
+    real_pool = app_module.run_in_threadpool
+
+    async def recording_pool(fn, *args, **kwargs):
+        seen.append(fn)
+        return await real_pool(fn, *args, **kwargs)
+
+    monkeypatch.setattr(app_module, "run_in_threadpool", recording_pool)
+    app = create_app(FakeFactory(), lambda: MEETING_LIST)
+    r = TestClient(app).post("/api/ask", json=QUESTION)
+    assert r.json()["status"] == "play"
+    assert real_ask in seen
