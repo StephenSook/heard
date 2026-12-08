@@ -664,6 +664,14 @@
       "42-android-ask-and-play"
     ]
   },
+  "B46": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "46-ios-clip-window.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "46-ios-clip-window"
+    ]
+  },
   "B47": {
     "plan_step": "Step 9 (native apps)",
     "prompt_file": "47-android-clip-window-and-edges.md",
