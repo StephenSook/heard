@@ -615,5 +615,13 @@
     "receipt_slugs": [
       "38b-ios-app-shell"
     ]
+  },
+  "B39": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "39-ios-ask-and-play.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "39-ios-ask-and-play"
+    ]
   }
 }
