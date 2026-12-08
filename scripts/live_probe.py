@@ -112,8 +112,8 @@ def check_evidence(fetch, base):
 
 def check_ask(fetch, base):
     payload = {
-        "question": "How do people manage fatigue day to day?",
-        "meeting_id": None,
+        "question": "What can I do when the hospital doctor treats me like a drug seeker while I am in a crisis?",
+        "meeting_id": "C26",
         "not_now": False,
     }
     status, body = fetch(
@@ -129,11 +129,15 @@ def check_ask(fetch, base):
         return False, "not JSON"
     result_status = data.get("status")
     if result_status == "resting":
-        return True, "(resting -- rate limited, not a failure)"
+        # One call from a fresh runner never trips the per-client limit, so resting here
+        # means the hourly pool is spent or Granite is unreachable or out of credit.
+        return False, "resting: model quota spent or Granite unavailable"
     if result_status != "play":
         return False, "status is " + repr(result_status)
     if not data.get("label"):
         return False, "play result missing label"
+    if "Sickle Cell Disease" not in data["label"]:
+        return False, "play result is not from the picked meeting"
     if not data.get("source_url"):
         return False, "play result missing source_url"
     clip = data.get("clip") or {}

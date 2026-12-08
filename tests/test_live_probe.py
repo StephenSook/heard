@@ -67,7 +67,7 @@ def good_responses(base):
             200,
             {
                 "status": "play",
-                "label": "One person's experience. Test Meeting, January 1, 2020, transcript page 5, line 3",
+                "label": "One person's experience. FDA patient meeting on Sickle Cell Disease (SCD), February 7, 2014, transcript page 239, line 10",
                 "source_url": "https://example.org/transcript.pdf",
                 "clip": {"video_id": "abc123"},
             },
@@ -195,3 +195,25 @@ def test_check_ask_fails_when_top_level_label_is_missing():
     ok, reason = live_probe.check_ask(fetch, "")
     assert not ok
     assert "label" in reason
+
+
+def test_check_ask_fails_when_the_answer_is_resting():
+    body = json.dumps({"status": "resting", "message": "x", "notice": None}).encode()
+
+    def fetch(url, *, method="GET", data=None, headers=None):
+        return 200, body
+
+    ok, reason = live_probe.check_ask(fetch, "")
+    assert not ok
+    assert "resting" in reason
+
+
+def test_check_ask_asks_inside_a_picked_meeting():
+    sent = {}
+
+    def fetch(url, *, method="GET", data=None, headers=None):
+        sent.update(data or {})
+        return 200, json.dumps({"status": "resting"}).encode()
+
+    live_probe.check_ask(fetch, "")
+    assert sent["meeting_id"] == "C26"
