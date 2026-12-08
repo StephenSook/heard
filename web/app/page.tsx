@@ -173,6 +173,19 @@ function YouTubePlayer({ clip, onPlayerReady }: PlayerProps) {
 }
 
 // ---------------------------------------------------------------------------
+// Screen-reader announcement helper
+// ---------------------------------------------------------------------------
+
+function srMessageFor(r: AskResponse): string {
+  if (r.status === "play") return "Playing one person's experience.";
+  if (r.status === "invalid") return "Please type a question.";
+  if (r.status === "silent") return r.message;
+  if (r.status === "resting") return r.message;
+  if (r.status === "card") return r.card.lines[0] ?? "";
+  return "";
+}
+
+// ---------------------------------------------------------------------------
 // Main page
 // ---------------------------------------------------------------------------
 
@@ -182,6 +195,7 @@ export default function Home() {
   const [question, setQuestion] = useState("");
   const [waiting, setWaiting] = useState(false);
   const [result, setResult] = useState<AskResponse | null>(null);
+  const [srMessage, setSrMessage] = useState("");
   const [pendingNotice, setPendingNotice] = useState<Notice | null>(null);
   const [playerRef, setPlayerRef] = useState<YTPlayer | null>(null);
   const [highlightIndex, setHighlightIndex] = useState(-1);
@@ -262,6 +276,7 @@ export default function Home() {
         const data: AskResponse = await r.json();
         if (!latestRef.current.isLatest(n)) return;
         setResult(data);
+        setSrMessage(srMessageFor(data));
         if (cardNotice && data.status === "play") {
           const merged = mergeNotice(cardNotice, data.notice);
           setPendingNotice(merged);
@@ -269,6 +284,7 @@ export default function Home() {
       } catch (_) {
         if (!latestRef.current.isLatest(n)) return;
         setResult({ status: "silent", message: "Something went wrong. Please try again." });
+        setSrMessage("Something went wrong. Please try again.");
       } finally {
         if (!latestRef.current.isLatest(n)) return;
         setWaiting(false);
@@ -465,7 +481,8 @@ export default function Home() {
             </button>
           </form>
 
-          <div aria-live="polite">{renderResult()}</div>
+          <span className="sr-only" role="status">{srMessage}</span>
+          <div>{renderResult()}</div>
 
           <footer>
             <p>Heard is not affiliated with or endorsed by FDA.</p>
