@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -59,6 +60,17 @@ def pair_cells(cells: list[dict]) -> list[Row]:
 
     In both cases: x < 0.3 * page_width (default page_width = 612).
 
+    Margin-column filter (applied per page):
+      Real margin numbers are right-aligned, so cells with the same digit count
+      share a common x coordinate. For each digit count (1 and 2), the column
+      is the most common x (rounded to 0.1) among candidates on that page.
+      A candidate is on-column when abs(x - column) <= 3.
+      Off-column candidates are dropped unless their line number does not appear
+      among the on-column candidates AND their line number is at most
+      (highest on-column line number on that page) + 1.
+      A dropped candidate's cell is not lost: it stays an ordinary cell and
+      joins the kept line at its own y via the normal body-cell collection.
+
     The line text is any leading text from case (b) followed by all other
     cells on the same page with |y - number_y| < 3 and x > number_x,
     sorted by x and joined with single spaces, whitespace collapsed.
@@ -71,19 +83,18 @@ def pair_cells(cells: list[dict]) -> list[Row]:
         pages.setdefault(c["page"], []).append(c)
 
     for page_no, page_cells in pages.items():
-        for num_cell in page_cells:
-            raw = num_cell["text"].strip()
-            page_width = num_cell.get("width", 612) or 612
+        # ------------------------------------------------------------------
+        # Pass 1: identify all candidate margin cells on this page.
+        # ------------------------------------------------------------------
+        candidates: list[tuple[dict, int, str]] = []  # (cell, line_no, leading_text)
+        for cell in page_cells:
+            raw = cell["text"].strip()
+            page_width = cell.get("width", 612) or 612
             x_cutoff = 0.3 * page_width
-            num_x = num_cell["x"]
-
-            if num_x >= x_cutoff:
+            if cell["x"] >= x_cutoff:
                 continue
-
-            # Determine if this cell is a margin number (cases a or b).
             leading_text: str = ""
             if re.fullmatch(r"\d{1,2}", raw):
-                # Case (a): pure number cell.
                 line_no = int(raw)
                 if not (1 <= line_no <= 28):
                     continue
@@ -95,14 +106,55 @@ def pair_cells(cells: list[dict]) -> list[Row]:
                 if not (1 <= line_no <= 28):
                     continue
                 leading_text = m.group(2)
+            candidates.append((cell, line_no, leading_text))
 
+        # ------------------------------------------------------------------
+        # Pass 2: compute per-digit-count columns and apply the filter.
+        # ------------------------------------------------------------------
+        # column[d] = most common rounded-x among candidates with len(str(line_no))==d
+        column: dict[int, float | None] = {1: None, 2: None}
+        for d in (1, 2):
+            xs = [round(cell["x"], 1) for cell, ln, _ in candidates if len(str(ln)) == d]
+            if xs:
+                column[d] = Counter(xs).most_common(1)[0][0]
+
+        # Determine on-column set.
+        on_column: list[tuple[dict, int, str]] = []
+        for cell, ln, lt in candidates:
+            d = len(str(ln))
+            col = column[d]
+            if col is not None and abs(round(cell["x"], 1) - col) <= 3:
+                on_column.append((cell, ln, lt))
+
+        on_column_line_nos = {ln for _, ln, _ in on_column}
+        max_on_column = max(on_column_line_nos) if on_column_line_nos else 0
+
+        kept: list[tuple[dict, int, str]] = list(on_column)
+        for cell, ln, lt in candidates:
+            d = len(str(ln))
+            col = column[d]
+            if col is not None and abs(round(cell["x"], 1) - col) <= 3:
+                continue  # already in on_column
+            # Off-column: keep only if line_no not already on-column AND within range.
+            if ln not in on_column_line_nos and ln <= max_on_column + 1:
+                kept.append((cell, ln, lt))
+
+        # ------------------------------------------------------------------
+        # Pass 3: build rows from kept candidates.
+        # ------------------------------------------------------------------
+        kept_cells = {id(cell) for cell, _, _ in kept}
+        for num_cell, line_no, leading_text in kept:
             num_y = num_cell["y"]
+            num_x = num_cell["x"]
 
             # Collect body cells on same page within y-tolerance.
+            # Kept candidate cells are number cells, not body cells -- exclude them.
+            # Dropped candidates are ordinary cells and join naturally if x > num_x.
             body_cells = [
                 c for c in page_cells
                 if abs(c["y"] - num_y) < 3 and c["x"] > num_x
                 and c is not num_cell
+                and id(c) not in kept_cells
             ]
             body_cells.sort(key=lambda c: c["x"])
 
