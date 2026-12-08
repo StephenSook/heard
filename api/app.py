@@ -217,7 +217,8 @@ def create_app(
             return _json({"status": "card", "card": card_for("UNAVAILABLE")})
 
         try:
-            return _json(ask(question, loaded, meeting_id, not_now))
+            result = await run_in_threadpool(ask, question, loaded, meeting_id, not_now)
+            return _json(result)
         except Exception:
             return _json({"status": "card", "card": card_for("UNAVAILABLE")})
 
