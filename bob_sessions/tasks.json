@@ -455,5 +455,13 @@
     "receipt_slugs": [
       "25b-rest-and-stale-clients"
     ]
+  },
+  "B25c": {
+    "plan_step": "Step 6 (deploy hardening)",
+    "prompt_file": "25c-ask-off-event-loop.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "25c-ask-off-event-loop"
+    ]
   }
 }
