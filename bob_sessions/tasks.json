@@ -631,5 +631,13 @@
     "receipt_slugs": [
       "39b-ios-card-escape-and-notices"
     ]
+  },
+  "B39c": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "39c-ios-player-video-id.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "39c-ios-player-video-id"
+    ]
   }
 }
