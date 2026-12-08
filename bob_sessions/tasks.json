@@ -191,5 +191,13 @@
     "receipt_slugs": [
       "13b-fuse"
     ]
+  },
+  "B09e": {
+    "plan_step": "Step 2 (margin column)",
+    "prompt_file": "09e-margin-column.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "09e-margin-column"
+    ]
   }
 }
