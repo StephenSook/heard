@@ -1,6 +1,6 @@
 Agent mode. Heard is live at https://heard-voices.vercel.app. Add a probe that checks the live site end to end and a scheduled workflow that runs it. Touch only scripts/live_probe.py (new), tests/test_live_probe.py (new), .github/workflows/live.yml (new) and bob_sessions/tasks.json. Add no dependencies (Python standard library only). Be brief: about 20 turns, no exploration beyond reading .github/workflows/ci.yml.
 
-This task is B24. Its prompt is already at bob_sessions/prompts/24-live-probe.md. Add B24 to bob_sessions/tasks.json (receipt slug 24-live-probe, plan step "Step 6 (live checks)", prompt 24-live-probe.md, mode "Agent") in its own commit, first. Never create, edit or delete files in bob_sessions/receipts/. Commit each item as soon as its checks pass, before starting the next item; never end the session with uncommitted work.
+This task is B24. Its prompt is already at bob_sessions/prompts/24-live-probe.md. B24 is already listed in bob_sessions/tasks.json; do not add it again. Never create, edit or delete files in bob_sessions/receipts/. Commit each item as soon as its checks pass, before starting the next item; never end the session with uncommitted work.
 
 One commit per item. Write a real subject in the form "<type>: <what changed>", at most 72 characters; body ends with the trailer "Bob-Task: B24". No Co-authored-by line. No push. Stage named paths only. ASCII only.
 
