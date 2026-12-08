@@ -463,5 +463,13 @@
     "receipt_slugs": [
       "25c-ask-off-event-loop"
     ]
+  },
+  "B26": {
+    "plan_step": "Step 8 (tape deck)",
+    "prompt_file": "26-scope-line.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "26-scope-line"
+    ]
   }
 }
