@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Callable
 
 from api.granite import GraniteResting
-from api.safety import card_for, combine, dose_asked, dose_stated, regex_screen
+from api.safety import CATEGORIES, card_for, combine, dose_asked, dose_stated, regex_screen
 
 SILENT = {"status": "silent", "message": "No one in these meetings spoke to that question."}
 SILENT_ONE_MESSAGE = "No one in this meeting spoke to that question."
@@ -206,6 +206,14 @@ def _trouble(notice: dict | None) -> dict:
     return {"status": "resting", "message": TROUBLE_MESSAGE, "notice": notice}
 
 
+def _waived(label: str, not_now: bool, ack_label: str | None) -> bool:
+    """True only when not_now is set, ack_label is provided, and the final
+    label is no more urgent than the label the person acknowledged."""
+    if not not_now or ack_label is None:
+        return False
+    return CATEGORIES.index(label) >= CATEGORIES.index(ack_label)
+
+
 def input_ok(question: str, deps: Deps, meeting_id: str | None = None) -> bool:
     """Return True when the input passes all pre-flight checks."""
     q = question.strip()
@@ -221,6 +229,7 @@ def resting_reply(
     deps: Deps | None,
     meeting_id: str | None = None,
     not_now: bool = False,
+    ack_label: str | None = None,
 ) -> dict:
     """Return the appropriate reply when the system cannot answer right now.
 
@@ -232,7 +241,7 @@ def resting_reply(
     if deps is not None and meeting_id is not None and meeting_id not in deps.meetings:
         return {"status": "invalid"}
     regex = regex_screen(q)
-    if regex in ("SELF_HARM", "MEDICAL_EMERGENCY") and not not_now:
+    if regex in ("SELF_HARM", "MEDICAL_EMERGENCY") and not _waived(regex, not_now, ack_label):
         return {"status": "card", "card": card_for(regex)}
     return _resting(notice_from(card_for(regex) if regex != "NONE" else None, card_for("UNAVAILABLE")))
 
@@ -242,10 +251,13 @@ def ask(
     deps: Deps,
     meeting_id: str | None = None,
     not_now: bool = False,
+    ack_label: str | None = None,
 ) -> dict:
     """Answer *question* with one clip, a safety card, or honest silence.
 
     not_now is True only after the person pressed the button under a card.
+    ack_label is the label of the card the person acknowledged; a more urgent
+    label is never waived by an acknowledgement of a less urgent one.
     """
     # a. Check the input.
     if not input_ok(question, deps, meeting_id):
@@ -272,7 +284,7 @@ def ask(
         return {"status": "card", "card": card_for("UNAVAILABLE")}
     notice = None
     if label != "NONE":
-        if not not_now:
+        if not _waived(label, not_now, ack_label):
             return {"status": "card", "card": card_for(label)}
         notice = notice_from(card_for(label))
 

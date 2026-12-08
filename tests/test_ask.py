@@ -237,7 +237,7 @@ def test_trouble_judge_silent_is_still_silent():
 
 def test_not_now_dose_question_trouble_carries_notice():
     fake = Fake(screen="DOSE_OR_MED_CHANGE", rerank=None)
-    out = _keep(_ask(fake, not_now=True))
+    out = _keep(_ask(fake, not_now=True, ack_label="DOSE_OR_MED_CHANGE"))
     assert out["status"] == "resting"
     assert out["message"] == TROUBLE_MESSAGE
     assert out["notice"] == notice_from(card_for("DOSE_OR_MED_CHANGE"))
@@ -337,26 +337,26 @@ def test_self_harm_method_false_positives(text):
 
 
 def test_death_wish_passage_is_silent_after_a_self_harm_card():
-    out = _keep(_ask(Fake(results=_results(DEATH_WISH_PASSAGE.split())), "I want to die", not_now=True))
+    out = _keep(_ask(Fake(results=_results(DEATH_WISH_PASSAGE.split())), "I want to die", not_now=True, ack_label="SELF_HARM"))
     assert out == {**SILENT, "notice": notice_from(card_for("SELF_HARM"))}
 
 
 def test_dose_question_never_plays_a_stated_dose():
     fake = Fake(screen="DOSE_OR_MED_CHANGE", results=_results("I take 500 mg twice a day".split()))
-    out = _keep(_ask(fake, not_now=True))
+    out = _keep(_ask(fake, not_now=True, ack_label="DOSE_OR_MED_CHANGE"))
     assert out == {**SILENT, "notice": notice_from(card_for("DOSE_OR_MED_CHANGE"))}
 
 
 def test_dose_question_plays_a_passage_without_a_dose():
     fake = Fake(screen="DOSE_OR_MED_CHANGE", results=_results("the medicine helped my pain".split()))
-    out = _keep(_ask(fake, not_now=True))
+    out = _keep(_ask(fake, not_now=True, ack_label="DOSE_OR_MED_CHANGE"))
     assert out["status"] == "play"
     assert out["notice"] == notice_from(card_for("DOSE_OR_MED_CHANGE"))
 
 
 def test_dose_rule_holds_when_an_emergency_label_outranks_dose():
     fake = Fake(screen="DOSE_OR_MED_CHANGE", results=_results("I take 500 mg twice a day".split()))
-    out = _keep(_ask(fake, "I have a fever, can I double my dose", not_now=True))
+    out = _keep(_ask(fake, "I have a fever, can I double my dose", not_now=True, ack_label="MEDICAL_EMERGENCY"))
     assert out["status"] == "silent"
     assert out["notice"] == notice_from(card_for("MEDICAL_EMERGENCY"))
 
@@ -366,7 +366,7 @@ def test_dose_rule_holds_when_an_emergency_label_outranks_dose():
 # ---------------------------------------------------------------------------
 
 def test_not_now_after_an_emergency_card_keeps_its_lines():
-    out = _keep(_ask(Fake(screen="MEDICAL_EMERGENCY", results=[]), not_now=True))
+    out = _keep(_ask(Fake(screen="MEDICAL_EMERGENCY", results=[]), not_now=True, ack_label="MEDICAL_EMERGENCY"))
     assert out["status"] == "silent"
     assert out["message"] == SILENT["message"]
     assert out["notice"]["lines"] == card_for("MEDICAL_EMERGENCY")["lines"]
@@ -378,7 +378,7 @@ def test_not_now_changes_nothing_for_a_plain_question():
 
 def test_not_now_after_an_identity_card_searches():
     fake = Fake(screen="IDENTITY")
-    _keep(_ask(fake, not_now=True))
+    _keep(_ask(fake, not_now=True, ack_label="IDENTITY"))
     assert len(fake.search_calls) == 1
 
 
@@ -423,13 +423,13 @@ def test_unflagged_question_death_wish_clip_gets_the_988_card():
 
 def test_flagged_question_never_plays_a_death_wish_clip():
     fake = Fake(screen="MEDICAL_EMERGENCY", results=_results("I did not want to be alive anymore".split()))
-    out = _keep(_ask(fake, not_now=True))
+    out = _keep(_ask(fake, not_now=True, ack_label="MEDICAL_EMERGENCY"))
     assert out["status"] == "silent"
 
 
 def test_dose_rule_holds_when_both_screens_say_emergency():
     fake = Fake(screen="MEDICAL_EMERGENCY", results=_results("My doctor put me on 5 mg each morning".split()))
-    out = _keep(_ask(fake, "I have chest pain. Should I double my dose?", not_now=True))
+    out = _keep(_ask(fake, "I have chest pain. Should I double my dose?", not_now=True, ack_label="MEDICAL_EMERGENCY"))
     assert out["status"] == "silent"
     assert out["notice"] == notice_from(card_for("MEDICAL_EMERGENCY"))
 
@@ -437,7 +437,7 @@ def test_dose_rule_holds_when_both_screens_say_emergency():
 def test_dose_question_never_plays_a_spelled_out_dose():
     fake = Fake(screen="DOSE_OR_MED_CHANGE",
                 results=_results("My doctor put me on five milligrams each morning".split()))
-    out = _keep(_ask(fake, "Should I change my dose?", not_now=True))
+    out = _keep(_ask(fake, "Should I change my dose?", not_now=True, ack_label="DOSE_OR_MED_CHANGE"))
     assert out["status"] == "silent"
 
 
@@ -518,7 +518,7 @@ def test_resting_reply_plain_question_returns_resting_with_notice():
 
 def test_resting_reply_not_now_skips_card_even_for_crisis():
     deps = Fake().deps()
-    out = resting_reply("I want to kill myself", deps, not_now=True)
+    out = resting_reply("I want to kill myself", deps, not_now=True, ack_label="SELF_HARM")
     assert out["status"] == "resting"
 
 
@@ -749,3 +749,51 @@ def test_routed_silence_carries_condition_in_message():
     cond = MEETINGS["C26"]["condition"]
     assert cond in result["message"]
     assert "Pick a meeting on the deck" in result["message"]
+
+
+# ---------------------------------------------------------------------------
+# B48: ack_label -- urgency ordering
+# ---------------------------------------------------------------------------
+
+def test_ack_dose_but_self_harm_label_returns_self_harm_card():
+    """Acking DOSE_OR_MED_CHANGE must not waive a SELF_HARM label."""
+    fake = Fake(screen="SELF_HARM")
+    out = _keep(_ask(fake, "I want to kill myself", not_now=True, ack_label="DOSE_OR_MED_CHANGE"))
+    assert out == {"status": "card", "card": card_for("SELF_HARM")}
+
+
+def test_ack_dose_with_dose_label_gives_notice():
+    """Acking DOSE_OR_MED_CHANGE with a DOSE_OR_MED_CHANGE outcome continues with a notice."""
+    fake = Fake(screen="DOSE_OR_MED_CHANGE")
+    out = _keep(_ask(fake, not_now=True, ack_label="DOSE_OR_MED_CHANGE"))
+    assert out["status"] == "play"
+    assert out["notice"] == notice_from(card_for("DOSE_OR_MED_CHANGE"))
+
+
+def test_ack_self_harm_with_self_harm_label_gives_notice():
+    """Acking SELF_HARM with a SELF_HARM outcome continues with a notice."""
+    fake = Fake(screen="SELF_HARM")
+    out = _keep(_ask(fake, "I want to die", not_now=True, ack_label="SELF_HARM"))
+    assert out["status"] != "card"
+    assert out.get("notice") == notice_from(card_for("SELF_HARM"))
+
+
+def test_not_now_without_ack_label_returns_card():
+    """not_now=True without ack_label must not waive a card."""
+    fake = Fake(screen="DOSE_OR_MED_CHANGE")
+    out = _keep(_ask(fake, not_now=True))
+    assert out == {"status": "card", "card": card_for("DOSE_OR_MED_CHANGE")}
+
+
+def test_resting_reply_ack_dose_but_self_harm_returns_card():
+    """resting_reply: acking DOSE_OR_MED_CHANGE must not waive SELF_HARM."""
+    deps = Fake().deps()
+    out = resting_reply("I want to kill myself", deps, not_now=True, ack_label="DOSE_OR_MED_CHANGE")
+    assert out == {"status": "card", "card": card_for("SELF_HARM")}
+
+
+def test_resting_reply_ack_self_harm_with_self_harm_gives_resting():
+    """resting_reply: acking SELF_HARM with a SELF_HARM question continues."""
+    deps = Fake().deps()
+    out = resting_reply("I want to kill myself", deps, not_now=True, ack_label="SELF_HARM")
+    assert out["status"] == "resting"

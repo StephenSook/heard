@@ -282,7 +282,7 @@ export default function Home() {
   const [currentTime, setCurrentTime] = useState<number | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const wordsRef = useRef<HTMLParagraphElement>(null);
-  const lastRequestRef = useRef<{ question: string; meeting_id: string | null; not_now: boolean } | null>(null);
+  const lastRequestRef = useRef<{ question: string; meeting_id: string | null; not_now: boolean; ack_label?: string } | null>(null);
   const resultDivRef = useRef<HTMLDivElement>(null);
   const lastScrolledResultRef = useRef<AskResponse | null>(null);
   const safetyCardRef = useRef<HTMLDivElement>(null);
@@ -486,7 +486,7 @@ export default function Home() {
   }, [playerRef]);
 
   const sendRequest = useCallback(
-    async (req: { question: string; meeting_id: string | null; not_now: boolean }, cardNotice?: Notice | null) => {
+    async (req: { question: string; meeting_id: string | null; not_now: boolean; ack_label?: string }, cardNotice?: Notice | null) => {
       loadYTApi();
       // Cancel any in-progress tuning phase
       clearTuningTimers();
@@ -680,8 +680,9 @@ export default function Home() {
           className={isEscape ? "card-escape" : undefined}
           onClick={() => {
             if (lastRequestRef.current) {
+              const extra = notNow ? { not_now: true, ack_label: card.label } : { not_now: false };
               sendRequest(
-                { ...lastRequestRef.current, not_now: notNow },
+                { ...lastRequestRef.current, ...extra },
                 notNow ? { lines: card.lines, links: card.links } : null
               );
             }

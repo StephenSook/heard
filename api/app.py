@@ -188,6 +188,8 @@ def create_app(
         except Exception:
             return _json({"status": "unavailable"})
 
+    _VALID_ACK_LABELS = {"SELF_HARM", "MEDICAL_EMERGENCY", "DOSE_OR_MED_CHANGE", "IDENTITY"}
+
     @app.post("/api/ask")
     async def post_ask(request: Request) -> JSONResponse:
         try:
@@ -202,6 +204,9 @@ def create_app(
         not_now = body.get("not_now", False)
         if not isinstance(not_now, bool):
             return _json({"status": "invalid"})
+        ack_label = body.get("ack_label", None)
+        if ack_label is not None and ack_label not in _VALID_ACK_LABELS:
+            return _json({"status": "invalid"})
 
         question: str = body["question"]
         q = question.strip()
@@ -210,7 +215,7 @@ def create_app(
 
         key = "web:" + client_key(request.headers, request.client.host if request.client else "unknown")
         if not _limiter.allow(key):
-            return _json(resting_reply(question, deps.peek(), meeting_id, not_now))
+            return _json(resting_reply(question, deps.peek(), meeting_id, not_now, ack_label))
 
         try:
             loaded = await run_in_threadpool(deps.get)
@@ -218,7 +223,7 @@ def create_app(
             return _json({"status": "card", "card": card_for("UNAVAILABLE")})
 
         try:
-            result = await run_in_threadpool(ask, question, loaded, meeting_id, not_now)
+            result = await run_in_threadpool(ask, question, loaded, meeting_id, not_now, ack_label)
             return _json(result)
         except Exception:
             return _json({"status": "card", "card": card_for("UNAVAILABLE")})
