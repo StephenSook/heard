@@ -1,0 +1,215 @@
+"""tests/test_chunks.py -- tests for pipeline/chunks.py."""
+
+import pytest
+from pipeline.chunks import chunk_turn, withhold_names, chunks_for_record
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _words(n: int, end_mark: str = ".") -> list:
+    """Return n words where only the last ends a sentence."""
+    words = [f"w{i}" for i in range(n - 1)]
+    words.append(f"w{n - 1}{end_mark}")
+    return words
+
+
+def _sentences(counts: list) -> list:
+    """Build a word list from a list of sentence lengths."""
+    out = []
+    for c in counts:
+        out.extend(_words(c))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# chunk_turn -- item 1 tests
+# ---------------------------------------------------------------------------
+
+def test_three_30_word_sentences():
+    """3 x 30-word sentences -> [(0, 60), (60, 90)]."""
+    words = _sentences([30, 30, 30])
+    assert chunk_turn(words) == [(0, 60), (60, 90)]
+
+
+def test_200_word_no_end_mark():
+    """One 200-word sentence with no terminal -> [(0,90),(90,180),(180,200)]."""
+    # No end mark: treat as one giant sentence, split by max_words=90.
+    words = [f"w{i}" for i in range(200)]
+    assert chunk_turn(words) == [(0, 90), (90, 180), (180, 200)]
+
+
+def test_one_95_word_sentence():
+    """One 95-word sentence -> [(0, 95)] (single chunk, no merge needed)."""
+    words = _words(95)
+    assert chunk_turn(words) == [(0, 95)]
+
+
+def test_8_word_turn():
+    """8-word turn (< min_words=12) -> [(0, 8)]."""
+    words = _words(8)
+    assert chunk_turn(words) == [(0, 8)]
+
+
+def test_sentence_ending_in_close_quote():
+    """A word ending in '."' counts as a sentence end."""
+    # Build first sentence: 29 filler words + 'done."' = 30 words.
+    words = [f"w{i}" for i in range(29)] + ['done."']
+    # Second and third sentences (30 words each), giving 90 total.
+    words.extend(_words(30))
+    words.extend(_words(30))
+    assert chunk_turn(words) == [(0, 60), (60, 90)]
+
+
+def test_no_gaps_or_overlaps():
+    """Ranges cover the whole turn with no gaps or overlaps."""
+    words = _sentences([25, 25, 25, 25])
+    ranges = chunk_turn(words)
+    # consecutive
+    for i in range(len(ranges) - 1):
+        assert ranges[i][1] == ranges[i + 1][0]
+    assert ranges[0][0] == 0
+    assert ranges[-1][1] == len(words)
+
+
+def test_final_tiny_chunk_merges():
+    """A final chunk < min_words is merged into the previous chunk."""
+    # 60 words then 5 words: final chunk of 5 should merge into the 60-word chunk.
+    words = _sentences([60]) + _words(5)
+    ranges = chunk_turn(words)
+    assert len(ranges) == 1
+    assert ranges[0] == (0, 65)
+
+
+# ---------------------------------------------------------------------------
+# withhold_names -- item 1 tests
+# ---------------------------------------------------------------------------
+
+def test_withhold_names_basic():
+    """'my name is Jane Roe.' -> '[withheld]' for Jane and Roe."""
+    words = ["Hi,", "my", "name", "is", "Jane", "Roe.", "I", "have"]
+    result = withhold_names(words)
+    assert result == ["Hi,", "my", "name", "is", "[withheld]", "[withheld]", "I", "have"]
+
+
+def test_withhold_names_lowercase_unchanged():
+    """'my name is jane' (lowercase) leaves jane unchanged."""
+    words = ["my", "name", "is", "jane"]
+    result = withhold_names(words)
+    assert result == ["my", "name", "is", "jane"]
+
+
+def test_withhold_names_length_preserved():
+    """Output length always equals input length."""
+    for words in [
+        ["my", "name", "is", "Alice", "Bob", "extra"],
+        ["no", "trigger", "here"],
+        [],
+    ]:
+        assert len(withhold_names(words)) == len(words)
+
+
+def test_withhold_names_max_four():
+    """At most 4 words replaced after 'my name is'."""
+    words = ["my", "name", "is", "Alice", "Beth", "Carol", "Dawn", "Eve"]
+    result = withhold_names(words)
+    assert result == ["my", "name", "is", "[withheld]", "[withheld]", "[withheld]", "[withheld]", "Eve"]
+
+
+# ---------------------------------------------------------------------------
+# chunks_for_record -- item 2 tests
+# ---------------------------------------------------------------------------
+
+def _make_record(n_words: int, times: list, start_second: float = 5.0, end_second: float = 100.0):
+    return {
+        "meeting_id": "mtg1",
+        "video_id": "vid1",
+        "page_start": 3,
+        "line_start": 10,
+        "page_end": 3,
+        "line_end": 20,
+        "start_second": start_second,
+        "end_second": end_second,
+        "n_words": n_words,
+        "word_times": times,
+        "interpolated": False,
+        "role": "PATIENT",
+    }
+
+
+def test_chunks_for_record_two_chunks():
+    """3 x 30-word sentences -> 2 chunks with correct ids and seconds."""
+    words = _sentences([30, 30, 30])
+    # times: 10.0, 10.5, 11.0, ... for 90 words
+    times = [round(10.0 + i * 0.5, 2) for i in range(90)]
+    record = _make_record(90, times, start_second=5.0, end_second=200.0)
+    chunks = chunks_for_record(record, words)
+    assert len(chunks) == 2
+
+    c0 = chunks[0]
+    assert c0["id"] == "mtg1-3-10-0"
+    assert c0["start_second"] == round(max(5.0, times[0] - 0.7), 2)
+    assert c0["end_second"] == round(min(200.0, times[59] + 0.5), 2)
+
+    c1 = chunks[1]
+    assert c1["id"] == "mtg1-3-10-60"
+    assert c1["start_second"] == round(max(5.0, times[60] - 0.7), 2)
+    assert c1["end_second"] == round(min(200.0, times[89] + 0.5), 2)
+
+
+def test_chunks_start_not_before_record_start():
+    """start_second is never earlier than record['start_second']."""
+    words = _sentences([30, 30, 30])
+    times = [round(0.1 + i * 0.1, 2) for i in range(90)]  # very early times
+    record = _make_record(90, times, start_second=50.0, end_second=200.0)
+    chunks = chunks_for_record(record, words)
+    for chunk in chunks:
+        assert chunk["start_second"] >= 50.0
+
+
+def test_chunks_half_null_skipped():
+    """A range whose times are >= 40% null is skipped."""
+    words = _sentences([30, 30, 30])
+    # First 60 words: all null; last 30 words: valid times
+    times = [None] * 60 + [round(100.0 + i * 0.5, 2) for i in range(30)]
+    record = _make_record(90, times, start_second=5.0, end_second=200.0)
+    chunks = chunks_for_record(record, words)
+    # First chunk (0, 60) has 60 nulls -> skipped
+    # Second chunk (60, 90) has 30 valid times -> kept
+    assert len(chunks) == 1
+    assert chunks[0]["id"] == "mtg1-3-10-60"
+
+
+def test_chunks_mismatched_words_raises():
+    """Mismatched len(words) raises ValueError."""
+    words = _sentences([30, 30, 30])  # 90 words
+    times = [1.0] * 91
+    record = _make_record(91, times)
+    with pytest.raises(ValueError):
+        chunks_for_record(record, words)
+
+
+def test_chunks_mismatched_word_times_raises():
+    """Mismatched len(word_times) raises ValueError."""
+    words = _sentences([30, 30, 30])  # 90 words
+    record = _make_record(90, [1.0] * 91)  # word_times length 91
+    with pytest.raises(ValueError):
+        chunks_for_record(record, words)
+
+
+def test_chunks_name_withheld():
+    """A name after 'my name is' is '[withheld]' in chunk words."""
+    # Build 90 words: start with "my name is Alice" then filler
+    base = ["my", "name", "is", "Alice."] + [f"w{i}." for i in range(26)]
+    base += [f"x{i}" for i in range(29)] + ["end."]
+    assert len(base) == 60
+    base += _words(30)
+    assert len(base) == 90
+    times = [round(10.0 + i * 0.5, 2) for i in range(90)]
+    record = _make_record(90, times)
+    chunks = chunks_for_record(record, base)
+    # First chunk starts at 0
+    c0 = chunks[0]
+    # "Alice." is at index 3; after withhold_names it should be "[withheld]"
+    assert c0["words"][3] == "[withheld]"
