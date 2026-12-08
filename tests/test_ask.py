@@ -423,6 +423,9 @@ def test_death_wish_be_here_needs_no_place_or_time(text, want):
     ("I didn't want to live in this world", True),
     ("I didn't want to live in the city", False),
     ("I didn't want to live there", False),
+    ("I don't want to live, there is too much pain", True),
+    ("I don't want to live in this state anymore", True),
+    ("I didn't want to be here, today is too hard", True),
 ])
 def test_death_wish_live_needs_a_plain_place(text, want):
     assert death_wish(text) is want

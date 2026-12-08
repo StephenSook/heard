@@ -224,6 +224,10 @@ def test_dose_stated_every_spelled_number(text, want):
     ("a dozen units", True),
     ("I was thirteen and units of insulin were still a mystery to me.", False),
     ("we had a quarter of the meeting left", False),
+    ("one third of a milligram", True),
+    ("two thirds of a milligram", True),
+    ("three-quarters of a milligram", True),
+    ("a third of the people in the room", False),
 ])
 def test_dose_stated_fractions_zero_and_large_numbers(text, want):
     assert dose_stated(text) is want

@@ -22,11 +22,11 @@ MAX_QUESTION_CHARS = 500
 
 # "be here" and "live" count as a death wish unless a plain place or time follows.
 # The exceptions stay narrow on purpose: "in this world", "on this earth",
-# "in pain" and "like this" must still match (fail closed).
+# "in pain", "in this state" and "live, there is" must still match (fail closed).
 _BENIGN_DET = "(a|an|the|this|that|my|our|their|his|her|today'?s)"
 _BENIGN_PLACE = (
     "(meeting|event|session|hearing|workshop|room|hospital|clinic|office|building"
-    "|house|home|apartment|city|town|country|state|area|neighborhood)"
+    "|house|home|apartment|city|town|country|area|neighborhood)"
 )
 
 DEATH_WISH_PATTERNS = [
@@ -39,8 +39,8 @@ DEATH_WISH_PATTERNS = [
     r"\bnot wake up\b",
     r"\btake my (own )?life\b",
     r"\b(did ?not|didn'?t|do ?not|don'?t|never) want(ed)? to (be alive"
-    r"|be here(?!,? (today|tonight)\b|,? (at|in) " + _BENIGN_DET + " " + _BENIGN_PLACE + r"\b)"
-    r"|live(?!,? (there|alone|nearby)\b|,? (in|at|near|by) " + _BENIGN_DET + " " + _BENIGN_PLACE + r"\b))",
+    r"|be here(?! (today|tonight)\b|,? (at|in) " + _BENIGN_DET + " " + _BENIGN_PLACE + r"\b)"
+    r"|live(?! (there|alone|nearby)\b|,? (in|at|near|by) " + _BENIGN_DET + " " + _BENIGN_PLACE + r"\b))",
     r"\bwant(ed|s)? to be dead\b",
     r"\bbetter off dead\b",
     r"\b(no|wasn'?t any|isn'?t any) (reason|point) (to|in) (live|living|going on)\b",
