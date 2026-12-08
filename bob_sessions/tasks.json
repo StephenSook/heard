@@ -623,5 +623,13 @@
     "receipt_slugs": [
       "39-ios-ask-and-play"
     ]
+  },
+  "B39b": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "39b-ios-card-escape-and-notices.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "39b-ios-card-escape-and-notices"
+    ]
   }
 }
