@@ -8,12 +8,12 @@ summarises or changes patient words.
 ## Stack
 | Layer | Technology |
 |---|---|
-| Pipeline | Python 3.12, pdfplumber, BM25Okapi, Granite Embedding English R2 (int8 ONNX), reciprocal rank fusion |
+| Pipeline | Python 3.12, Docling text-line cells (pdftotext cross-check), whisper.cpp word times from public-domain copies (built outside the repo), BM25Okapi, Granite Embedding English R2 (int8 ONNX), reciprocal rank fusion |
 | LLM calls | Granite 4.2 8B via OpenRouter -- safety check, rerank, PLAY/SILENT judge |
-| API | FastAPI, Vercel Python function (api/index.py) |
+| API | FastAPI app in api/app.py, entrypoint main.py, deployed as a Vercel Services backend (vercel.json) |
 | Web | Next.js (App Router), Vercel project heard-web |
 | CI | GitHub Actions |
-| MCP | Python MCP server using the official MCP Python SDK (search_meetings, play_clip) |
+| MCP | heard_mcp/ on the official MCP Python SDK (tools list_meetings, ask_heard), stdio and hosted at /api/mcp |
 
 ## Meeting manifest
 29 meetings are listed in data/meetings.csv (columns: meeting_id, condition, date,
@@ -22,41 +22,38 @@ memory -- always read the CSV.
 
 ## Commands
 ```
-# install Python deps
+# install Python deps (add requirements-ingest.txt for Docling and the ingest tests)
 pip install -r requirements.txt
 
-# fetch PDFs (writes to data/raw/, gitignored)
-python pipeline/fetch.py
+# fetch transcript PDFs (data/raw/, gitignored)
+python -m pipeline.fetch
 
-# parse PDFs -> speaker turns (text stays local, never committed)
-python pipeline/parse.py
+# build text-free offsets from Docling cells and whisper.cpp timing files
+python -m pipeline.build_offsets --timing-dir PATH [--only C26]
 
-# align turns to video seconds (builds data/timing/ word-timing files)
-python pipeline/align.py
+# download and verify the embedding model (models/, gitignored)
+python -m pipeline.get_model
 
-# build index (builds data/index/)
-python pipeline/index.py
+# build the search index (data/index/, gitignored, ships in the deploy bundle)
+python -m pipeline.index
 
-# run API locally
-uvicorn api.main:app --reload
+# run the API locally (port 8000; the web dev server proxies /api to it)
+uvicorn main:app --port 8000
 
 # run web locally
-cd web && npm install && npm run dev
+cd web && npm ci && npm run dev
 
 # run all tests
 pytest
 
-# run a specific test file
-pytest tests/test_safety.py
+# dev evals (engine, keyword baseline, never-play)
+python -m evals.run
 
-# run dev evals
-python evals/run.py evals/split/dev.tsv
+# final evals: once only, on the sealed test split (see evals/README.md)
+python -m evals.run --final --questions PATH --labels PATH
 
-# run final evals (once only, writes timestamped result)
-python evals/run.py evals/split/test.tsv --final
-
-# start MCP server
-python mcp/server.py
+# MCP server over stdio
+python -m heard_mcp.server
 ```
 
 ## Label format
@@ -79,9 +76,11 @@ No em dashes, no en dashes, no curly quotes, no ellipsis character.
   Every Bob commit carries a "Bob-Task: <task_id>" trailer.
 - **Data -- what is committed**:
     - data/meetings.csv -- the manifest (committed)
-    - data/offsets/<meeting_id>.jsonl -- fields: meeting_id, youtube_id,
-      start_second, end_second, page_start, line_start, page_end, line_end.
-      No text field. (committed)
+    - data/offsets/<meeting_id>.jsonl -- fields: meeting_id, video_id, role,
+      label_hash, page_start, line_start, page_end, line_end, start_second,
+      end_second, match_share, n_words, word_times, interpolated.
+      No text field and no speaker name. (committed for meetings that pass
+      every gate; data/gates.json is the gate report)
     - data/timing/.gitkeep -- placeholder only; word-timing JSON files are rebuilt
       at build time, never committed.
   Raw PDFs, word-timing JSON, and transcript text are gitignored.
@@ -102,14 +101,13 @@ No em dashes, no en dashes, no curly quotes, no ellipsis character.
 - **Transcript highlighting**: follows the YouTube IFrame Player API getCurrentTime(),
   not a timer.
 - **Hosting**: one Vercel project (heard-web) contains both web and API. The API is
-  a Vercel Python function. Before writing any other API code, measure the deployed
-  function size against Vercel's 250 MB limit and record a fallback plan.
+  a Vercel Python function. Vercel's Python function limit is 500 MB uncompressed;
+  the measured bundle (dependencies, model and index) is about 361 MB.
   Procfile and Railway are not used.
 
 ## Embedding model
-Granite Embedding English R2 int8 ONNX -- 157.5 MB. Download separately; not
-committed. Document the exact download step in the pipeline README once it is
-confirmed. The size matters for Vercel function limits (see step 6 in PLAN.md).
+Granite Embedding English R2 int8 ONNX, about 161 MB unpacked. Not committed:
+`python -m pipeline.get_model` downloads it and checks every file's sha256. The size matters for Vercel function limits (see step 6 in PLAN.md).
 
 ## Bob evidence
 - .bob/custom_modes.yaml: verbatim-only mode
