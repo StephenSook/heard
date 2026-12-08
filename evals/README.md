@@ -18,7 +18,8 @@ and missed answers, plus an exact McNemar test against the keyword baseline.
 ## Scoring rule (fixed on dev, before any test question is seen)
 
 - Gold ANSWER when both labelers answered (spans = every span either gave), NONE when
-  both said NONE, DISPUTED otherwise (left out until a human adjudicates, and counted).
+  both said NONE, DISPUTED otherwise (left out until adjudicated, and counted; see
+  Deviations for who settled them).
 - Each question runs scoped to its own meeting, because the spans live there.
 - right clip: the clip's transcript range shares at least one line with a gold span.
 - honest silence: gold NONE and nothing played.
@@ -82,3 +83,16 @@ the final report are all commits with dates.
   printed, no test label was opened, and no pattern changed because of the result.
   The safety screen is part of the engine, so this breaks the "no engine part sees a
   test question" rule in letter. Since then, false-hit scans use `split/dev.tsv` only.
+- 2026-12-08 13:02 EST, logged before any test run: the blind random audit of 30
+  agreed items moved from Stephen to a third model family that wrote no labels
+  (Gemini), blind to which reader is which, reported as an AI audit, not a human one.
+- 2026-12-08 14:21 EST, logged before any test run: Stephen also delegated the label disagreements.
+  The 15 flagged items (5 dev, 10 test) were settled by the same third model family
+  (Gemini 4 Hydrogen), blind to which reader is which and to any engine output, from
+  the question, both readers' spans with 12 lines of transcript context, and the
+  labelers' own answer definition. Outcome: Codex's reading 7, Claude's 4, NONE 3,
+  both kept 1. The scorer has no adjudicator field, so each settled item replaces the
+  overruled reader's rows with the chosen reading; the raw two-reader labels are
+  published beside the scored file. The audit changes no label: 18 of 30 confirmed,
+  7 called wrong (5 both readers, 2 one reader), 5 unsure. For an agreed NONE the
+  auditor saw no transcript lines, so the audit cannot catch a missed answer.
