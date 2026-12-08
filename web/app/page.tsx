@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { activeWordIndex, mergeNotice } from "../lib/highlight.mjs";
+import { makeLatest } from "../lib/latest.mjs";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -189,6 +190,7 @@ export default function Home() {
   const [highlightIndex, setHighlightIndex] = useState(-1);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const lastRequestRef = useRef<{ question: string; meeting_id: string | null; not_now: boolean } | null>(null);
+  const latestRef = useRef(makeLatest());
 
   // Fetch meetings on mount
   useEffect(() => {
@@ -249,6 +251,7 @@ export default function Home() {
       setPendingNotice(null);
       setWaiting(true);
       lastRequestRef.current = req;
+      const n = latestRef.current.next();
       try {
         const r = await fetch("/api/ask", {
           method: "POST",
@@ -256,14 +259,17 @@ export default function Home() {
           body: JSON.stringify(req),
         });
         const data: AskResponse = await r.json();
+        if (!latestRef.current.isLatest(n)) return;
         setResult(data);
         if (cardNotice && data.status === "play") {
           const merged = mergeNotice(cardNotice, data.notice);
           setPendingNotice(merged);
         }
       } catch (_) {
+        if (!latestRef.current.isLatest(n)) return;
         setResult({ status: "silent", message: "Something went wrong. Please try again." });
       } finally {
+        if (!latestRef.current.isLatest(n)) return;
         setWaiting(false);
       }
     },
