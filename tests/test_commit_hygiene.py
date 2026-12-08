@@ -82,11 +82,27 @@ def test_no_literal_type_summary_subject():
     assert not failures, "\n".join(failures)
 
 
+# Pushed commits whose subject breaks the limit. Public history is never rewritten,
+# so each one is named here with its length, and the rule still holds for every
+# other commit, including all future ones.
+KNOWN_LONG_SUBJECTS = {
+    "53c1969e": 110,  # B23 (Bob), pushed 2026-12-08 before this test ran on it
+}
+
+
+def test_known_long_subjects_are_real_and_exact():
+    """Every exception names a real commit whose subject has exactly the recorded length."""
+    subjects = {short: subject for short, subject, _body in _all_commits()}
+    for short, length in KNOWN_LONG_SUBJECTS.items():
+        assert short in subjects, f"{short} is not a commit in this history"
+        assert len(subjects[short]) == length, f"{short}: subject length changed"
+
+
 def test_subject_not_over_100_chars():
     """No commit subject line is longer than 100 characters."""
     failures = []
     for short, subject, _body in _all_commits():
-        if len(subject) > 100:
+        if len(subject) > 100 and KNOWN_LONG_SUBJECTS.get(short) != len(subject):
             failures.append(
                 f"{short}: subject is {len(subject)} characters (max 100): {subject[:60]!r}..."
             )
