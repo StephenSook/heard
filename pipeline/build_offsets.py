@@ -25,7 +25,7 @@ from pipeline.align import (
     long_turn_start_found,
     word_times,
 )
-from pipeline.lines import Row, body_rows, docling_rows, gate, pdftotext_rows
+from pipeline.lines import Row, body_rows, docling_cells, gate, pair_cells, pdftotext_rows
 from pipeline.segment import participant_turns, role_counts, segment, write_roles
 from pipeline.timing import meeting_words, normalize, tokens
 
@@ -46,11 +46,11 @@ _RAW_DIR = _DATA_DIR / "raw"
 # ---------------------------------------------------------------------------
 
 
-def _load_cache(cache_path: Path) -> list[Row] | None:
-    """Load cached Docling rows from a JSON file.
+def _load_cell_cache(cache_path: Path) -> list[dict] | None:
+    """Load cached Docling cells from a JSON file.
 
-    Cache format: list of [page, line, text].
-    Returns None if the file is missing or in an unexpected format.
+    Cache format: list of {"page", "x", "y", "text", "width"} dicts.
+    Returns None if the file is missing or not a list of cell dicts.
     """
     if not cache_path.exists():
         return None
@@ -58,27 +58,18 @@ def _load_cache(cache_path: Path) -> list[Row] | None:
         data = json.loads(cache_path.read_text())
         if not isinstance(data, list):
             return None
-        rows = []
         for entry in data:
-            if (
-                not isinstance(entry, list)
-                or len(entry) != 3
-                or not isinstance(entry[0], int)
-                or not isinstance(entry[1], int)
-                or not isinstance(entry[2], str)
-            ):
+            if not isinstance(entry, dict) or not {"page", "x", "y", "text"}.issubset(entry):
                 return None
-            rows.append(Row(page=entry[0], line=entry[1], text=entry[2]))
-        return rows
+        return data
     except (json.JSONDecodeError, TypeError, ValueError):
         return None
 
 
-def _save_cache(cache_path: Path, rows: list[Row]) -> None:
-    """Save Docling rows to a JSON cache file."""
+def _save_cell_cache(cache_path: Path, cells: list[dict]) -> None:
+    """Save Docling cells to a JSON cache file."""
     cache_path.parent.mkdir(parents=True, exist_ok=True)
-    data = [[r.page, r.line, r.text] for r in rows]
-    cache_path.write_text(json.dumps(data))
+    cache_path.write_text(json.dumps(cells))
 
 
 # ---------------------------------------------------------------------------
@@ -103,13 +94,14 @@ def build_meeting(
 
     gates: dict = {"meeting_id": meeting_id}
 
-    # --- Docling rows (cached) ---
-    cache_path = cache_dir / f"{meeting_id}.rows.json"
-    d_rows_raw = _load_cache(cache_path)
-    if d_rows_raw is None:
-        d_rows_raw = docling_rows(pdf_path)
-        _save_cache(cache_path, d_rows_raw)
+    # --- Docling cells (cached); rows derived via pair_cells each time ---
+    cache_path = cache_dir / f"{meeting_id}.cells.json"
+    cached_cells = _load_cell_cache(cache_path)
+    if cached_cells is None:
+        cached_cells = docling_cells(pdf_path)
+        _save_cell_cache(cache_path, cached_cells)
 
+    d_rows_raw = pair_cells(cached_cells)
     d_rows = body_rows(d_rows_raw)
 
     # --- pdftotext rows ---
@@ -118,6 +110,9 @@ def build_meeting(
     # --- Gate: text agreement ---
     gate_result = gate(d_rows, p_rows)
     gates["text_differences"] = len(gate_result["text_differences"])
+    gates["row_agreement"] = gate_result["row_agreement"]
+    gates["duplicates_docling"] = gate_result["duplicates_a"]
+    gates["duplicates_pdftotext"] = gate_result["duplicates_b"]
 
     # Pass all Docling rows (front matter included) so segment() can build the
     # roster from the cover pages; body_rows filtering is done inside segment().
@@ -250,6 +245,9 @@ def build_meeting(
 
     gates["passed"] = bool(
         gates["text_differences"] == 0
+        and gates["row_agreement"] >= 0.98
+        and gates["duplicates_docling"] == 0
+        and gates["duplicates_pdftotext"] == 0
         and cov >= 0.90
         and long_turn_share >= 0.95
         and bj == 0
@@ -325,11 +323,17 @@ def main() -> None:
         )
         if missing_timing:
             all_gates[mid] = {"meeting_id": mid, "passed": False, "missing_timing": True}
+            stale = _OFFSETS_DIR / f"{mid}.jsonl"
+            if stale.exists():
+                stale.unlink()
             print(f"[skip] {mid}: timing files missing", file=sys.stderr)
             continue
 
         pdf_path = _RAW_DIR / f"{mid}.pdf"
         if not pdf_path.exists():
+            stale = _OFFSETS_DIR / f"{mid}.jsonl"
+            if stale.exists():
+                stale.unlink()
             print(f"[skip] {mid}: PDF not found at {pdf_path}", file=sys.stderr)
             continue
 
@@ -339,6 +343,9 @@ def main() -> None:
         except Exception as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             all_gates[mid] = {"meeting_id": mid, "passed": False, "error": str(exc)}
+            stale = _OFFSETS_DIR / f"{mid}.jsonl"
+            if stale.exists():
+                stale.unlink()
             any_failed = True
             continue
 
