@@ -16,7 +16,7 @@ stay with Bob.
 |---|---|---|---|
 | B14g | 14g-chunk-lines.md | Bob key rejected at 07:01 EST, 2026-12-08 | ab3d7e7, 8e3f8d7, a113a67, 249634c |
 | B16 | 16-granite.md | Bob key rejected at 07:10 EST, 2026-12-08 | 1fdec3d, e271cbe, e4e486d |
-| B17 | 17-ask.md | Bob key rejected at 07:14 EST, 2026-12-08 | (filled after the task) |
+| B17 | 17-ask.md | Bob key rejected at 07:14 EST, 2026-12-08 | c90b6b9, eee6546 |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a
