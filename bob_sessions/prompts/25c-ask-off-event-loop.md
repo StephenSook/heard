@@ -1,0 +1,9 @@
+Agent mode. One fix in api/app.py. Touch only api/app.py, tests/test_app.py and bob_sessions/tasks.json. Add no dependencies. Be brief: about 10 turns. Read only api/app.py lines 190 to 230.
+
+This task is B25c. Its prompt is already at bob_sessions/prompts/25c-ask-off-event-loop.md. Add B25c to bob_sessions/tasks.json (receipt slug 25c-ask-off-event-loop, plan step "Step 6 (deploy hardening)", prompt 25c-ask-off-event-loop.md, mode "Agent") in its own commit, first. Never create, edit or delete files in bob_sessions/receipts/. Never end the session with uncommitted work.
+
+One commit per item. Write a real subject in the form "<type>: <what changed>", at most 72 characters; the body ends with the trailer "Bob-Task: B25c". No Co-authored-by line. No push. Stage named paths only. ASCII only.
+
+1. In post_ask, ask(question, loaded, meeting_id, not_now) now runs directly inside the async handler. ask() makes blocking network calls to Granite, so every question blocks the event loop and stalls every other request on the instance. Run it with await run_in_threadpool(ask, question, loaded, meeting_id, not_now) inside the same try/except (on any exception the UNAVAILABLE card). Add a test in tests/test_app.py that patches api.app.run_in_threadpool with a wrapper that records the function it was given, posts one valid question with a limiter that allows, and asserts ask was among the recorded functions. Run .venv/bin/python -m pytest -q tests/test_app.py tests/test_mcp.py and make it pass. Commit.
+
+Before the commit run .venv/bin/python -m pytest -q at the repo root. Everything must pass except test_guarded_commits_have_bob_task_receipt and test_bob_ledger_is_current, which fail until the runner adds the receipt and regenerates docs/BOB-LEDGER.md; never edit docs/ yourself. Reply with the commit list and the check results.
