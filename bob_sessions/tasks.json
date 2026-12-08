@@ -279,5 +279,13 @@
     "receipt_slugs": [
       "20b-mcp-tests"
     ]
+  },
+  "B21a": {
+    "plan_step": "Step 8 (design tokens)",
+    "prompt_file": "21a-design-tokens.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "21a-design-tokens"
+    ]
   }
 }
