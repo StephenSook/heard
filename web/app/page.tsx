@@ -7,6 +7,7 @@ import { makeLatest } from "../lib/latest.mjs";
 import { formatTimecode } from "../lib/timecode.mjs";
 import { watchUrlAt } from "../lib/youtube.mjs";
 import { meetingIdOf, yearOf } from "../lib/meeting.mjs";
+import { prefillFrom } from "../lib/prefill.mjs";
 import { CHANNEL_FRAMES } from "../lib/channel.mjs";
 import { scrollTopFor } from "../lib/wordwindow.mjs";
 import { hrefForLine } from "../lib/cardlinks.mjs";
@@ -331,12 +332,23 @@ export default function Home() {
     setLoaderDone((n) => n + 1);
   }
 
+  // Prefill runs once after meetings load
+  const prefillDoneRef = useRef(false);
+
   // Fetch meetings on mount
   useEffect(() => {
     fetch("/api/meetings")
       .then((r) => r.json())
       .then((data) => {
-        setMeetings(data.meetings ?? []);
+        const loaded: Meeting[] = data.meetings ?? [];
+        setMeetings(loaded);
+        if (!prefillDoneRef.current) {
+          prefillDoneRef.current = true;
+          const ids = loaded.map((m) => m.meeting_id);
+          const { question: q, meetingId: mid } = prefillFrom(window.location.search, ids);
+          if (q) setQuestion(q);
+          if (mid) setMeetingId(mid);
+        }
         bumpLoader("meetings");
       })
       .catch(() => {
