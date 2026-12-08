@@ -1,3 +1,77 @@
 # Heard
 
-Plays the exact moment in an FDA Patient-Focused Drug Development meeting video where a real patient or caregiver spoke to a health question.
+Ask a health question. Hear the moment a real patient answered it, in their own
+voice, at an FDA public meeting. If no one did, Heard says so and plays nothing.
+
+## What it does
+
+- You ask a question, for example how a hospital treated someone with sickle cell
+  disease.
+- Heard finds the turn in an FDA Patient-Focused Drug Development meeting where a
+  patient or caregiver spoke to it, and returns FDA's video at that second with the
+  transcript page and line.
+- It never writes, summarizes or changes what a patient said.
+- If nobody at these meetings said anything close, it stays silent.
+- If the question sounds like an emergency or self-harm, it shows 911 or 988 and
+  plays nothing.
+
+## How it works
+
+1. Read the text lines of FDA's transcript PDFs with Docling, cross-checked with
+   pdftotext.
+2. Time every word against public copies of FDA's meeting videos with whisper.cpp.
+   Only meetings that pass every check are indexed (`data/gates.json`).
+3. Search with BM25 and Granite Embedding English R2 (int8 ONNX), fused with
+   reciprocal rank fusion.
+4. IBM Granite 4.2 8B, open weights, served by OpenRouter on CoreWeave, screens the
+   question for safety, reranks the passages, and decides to play or stay silent.
+   A regex screen runs first with no network. If any check fails, Heard fails
+   closed: no clip.
+
+The safety screen is tested against 170 synthetic cases in `tests/vectors.json`.
+
+## Check the numbers yourself
+
+Every published number is re-scored from files in this repo, with no key and no
+model:
+
+```
+python -m evals.verify data/evidence/dev.json data/evidence/dev-labels.tsv data/evidence/dev-questions.tsv data/evidence/dev-gates.json
+```
+
+It prints MATCH or MISMATCH. The running app does the same check at
+`GET /api/evidence`. The test questions stay sealed until one final run; their hash,
+the scoring rule, and what the check can and cannot prove are in `evals/README.md`.
+
+## Run it
+
+```
+pip install -r requirements.txt
+python -m pipeline.get_model        # downloads the embedding model and checks every file's sha256
+uvicorn main:app --port 8000        # needs OPENROUTER_API_KEY for /api/ask (see .env.example)
+pytest
+```
+
+Building the index needs the FDA transcripts and word timing on your machine.
+`AGENTS.md` lists every command.
+
+## Built with IBM Bob
+
+Most of the product code was written by IBM Bob in headless sessions.
+
+- `bob_sessions/`: every session receipt and prompt.
+- `docs/BOB-TASKS.md`: one row per Bob task, with cost, turns and commits.
+- `docs/BOB-LEDGER.md`: Bob's share of product lines, from `git blame`.
+- `docs/CLAUDE-TASKS.md`: the tasks Claude built while the Bob service rejected our
+  key on December 8. Those commits say so in their message.
+
+## Data
+
+This repo holds no transcript text and no speaker names: only page and line
+numbers, word times and hashes. A test checks every committed offset record for
+exactly those fields, and a pre-commit hook blocks any run of more than 25 words
+that appears in a transcript. Speaker names are never shown.
+
+## License
+
+Apache-2.0. See `LICENSE`.
