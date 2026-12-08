@@ -137,9 +137,24 @@ final class APITests: XCTestCase {
         req.httpMethod = "POST"
         var body: [String: Any] = ["question": "test", "not_now": true]
         body["meeting_id"] = NSNull()
+        body["ack_label"] = NSNull()
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
         let decoded = try JSONSerialization.jsonObject(with: req.httpBody!) as! [String: Any]
         XCTAssertEqual(decoded["not_now"] as? Bool, true)
+        // ack_label must be null when not provided
+        XCTAssertTrue(decoded["ack_label"] is NSNull, "ack_label must be null when nil")
+    }
+
+    func testAckLabelEncodedInBody() throws {
+        let url = URL(string: "https://example.com")!
+        var req = URLRequest(url: url)
+        req.httpMethod = "POST"
+        var body: [String: Any] = ["question": "test", "not_now": true]
+        body["meeting_id"] = NSNull()
+        body["ack_label"] = "DOSE_OR_MED_CHANGE"
+        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let decoded = try JSONSerialization.jsonObject(with: req.httpBody!) as! [String: Any]
+        XCTAssertEqual(decoded["ack_label"] as? String, "DOSE_OR_MED_CHANGE")
     }
 
     // MARK: - Helpers

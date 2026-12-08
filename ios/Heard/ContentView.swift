@@ -155,6 +155,7 @@ struct ContentView: View {
                         q: lastQuestion,
                         meetingID: lastMeetingID,
                         notNow: false,
+                        ackLabel: nil,
                         cardNotice: nil,
                         safety: safety
                     )
@@ -182,6 +183,7 @@ struct ContentView: View {
                     q: lastQuestion,
                     meetingID: lastMeetingID,
                     notNow: false,
+                    ackLabel: nil,
                     cardNotice: nil,
                     safety: safety
                 )
@@ -195,6 +197,7 @@ struct ContentView: View {
                     q: lastQuestion,
                     meetingID: lastMeetingID,
                     notNow: true,
+                    ackLabel: card.label,
                     cardNotice: NoticeData(lines: card.lines, links: card.links),
                     safety: safety
                 )
@@ -208,6 +211,7 @@ struct ContentView: View {
                     q: lastQuestion,
                     meetingID: lastMeetingID,
                     notNow: true,
+                    ackLabel: card.label,
                     cardNotice: NoticeData(lines: card.lines, links: card.links),
                     safety: safety
                 )
@@ -367,7 +371,7 @@ struct ContentView: View {
     }
 
     /// Re-send a saved request (from "Try again" or "Search anyway").
-    private func runAskRaw(q: String, meetingID: String?, notNow: Bool, cardNotice: NoticeData?, safety: SafetyScreen) {
+    private func runAskRaw(q: String, meetingID: String?, notNow: Bool, ackLabel: String?, cardNotice: NoticeData?, safety: SafetyScreen) {
         guard !q.isEmpty else { return }
 
         let ticket = latestOnly.next()
@@ -375,7 +379,7 @@ struct ContentView: View {
         playerError = false
 
         Task {
-            let result = await api.ask(question: q, meetingID: meetingID, notNow: notNow)
+            let result = await api.ask(question: q, meetingID: meetingID, notNow: notNow, ackLabel: ackLabel)
             await MainActor.run {
                 guard latestOnly.isLatest(ticket) else { return }
                 applyResult(result, cardNotice: cardNotice, safety: safety)

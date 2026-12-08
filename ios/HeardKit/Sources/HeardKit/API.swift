@@ -132,7 +132,7 @@ public struct HeardAPI: Sendable {
         }
     }
 
-    public func ask(question: String, meetingID: String?, notNow: Bool = false) async -> AskResult {
+    public func ask(question: String, meetingID: String?, notNow: Bool = false, ackLabel: String? = nil) async -> AskResult {
         let url = baseURL.appendingPathComponent("api/ask")
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30)
         req.httpMethod = "POST"
@@ -142,6 +142,11 @@ public struct HeardAPI: Sendable {
             body["meeting_id"] = mid
         } else {
             body["meeting_id"] = NSNull()
+        }
+        if let lbl = ackLabel {
+            body["ack_label"] = lbl
+        } else {
+            body["ack_label"] = NSNull()
         }
         do {
             req.httpBody = try JSONSerialization.data(withJSONObject: body)
