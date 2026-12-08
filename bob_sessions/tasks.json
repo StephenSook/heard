@@ -479,5 +479,13 @@
     "receipt_slugs": [
       "26-scope-line"
     ]
+  },
+  "B27": {
+    "plan_step": "Step 8 (tape deck)",
+    "prompt_file": "27-deck-short-way-and-answer-in-view.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "27-deck-short-way-and-answer-in-view"
+    ]
   }
 }
