@@ -41,6 +41,7 @@ export default function Deck({ meetings, selectedId, onSelect }: DeckProps) {
 
   const [target, setTarget] = useState(selectedIndex);
   const [centre, setCentre] = useState(selectedIndex);
+  const centreRef = useRef(selectedIndex);
   const velRef = useRef(0);
   const animRef = useRef<number | null>(null);
   const lastTimeRef = useRef<number | null>(null);
@@ -80,6 +81,7 @@ export default function Deck({ meetings, selectedId, onSelect }: DeckProps) {
     }
 
     if (reducedMotion) {
+      centreRef.current = target;
       setCentre(target);
       velRef.current = 0;
       return;
@@ -89,13 +91,15 @@ export default function Deck({ meetings, selectedId, onSelect }: DeckProps) {
       const dt = lastTimeRef.current === null ? 1 / 60 : (ts - lastTimeRef.current) / 1000;
       lastTimeRef.current = ts;
 
-      const [nx, nv] = springStep(centre, velRef.current, target, dt);
+      const [nx, nv] = springStep(centreRef.current, velRef.current, target, dt);
       velRef.current = nv;
+      centreRef.current = nx;
       setCentre(nx);
 
       if (Math.abs(nx - target) > 0.001 || Math.abs(nv) > 0.001) {
         animRef.current = requestAnimationFrame(step);
       } else {
+        centreRef.current = target;
         setCentre(target);
         velRef.current = 0;
         animRef.current = null;
