@@ -383,5 +383,13 @@
     "receipt_slugs": [
       "21h-silence-safety"
     ]
+  },
+  "B21i": {
+    "plan_step": "Step 8 (evidence page)",
+    "prompt_file": "21i-evidence-page.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "21i-evidence-page"
+    ]
   }
 }
