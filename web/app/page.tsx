@@ -609,12 +609,28 @@ export default function Home() {
     }
 
     if (result.status === "silent") {
+      const canBroaden =
+        lastRequestRef.current != null &&
+        lastRequestRef.current.meeting_id != null;
       return (
         <>
           {result.notice && <NoticeView notice={result.notice} />}
           <div className="static">
             <div className="static-message">
               <span>{result.message}</span>
+              {canBroaden && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMeetingId(null);
+                    if (lastRequestRef.current) {
+                      sendRequest({ ...lastRequestRef.current, meeting_id: null });
+                    }
+                  }}
+                >
+                  Search all meetings instead
+                </button>
+              )}
             </div>
           </div>
         </>
