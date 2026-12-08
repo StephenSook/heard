@@ -599,5 +599,13 @@
     "receipt_slugs": [
       "37-safety-rules-json"
     ]
+  },
+  "B38": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "38-ios-heardkit-safety.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "38-ios-heardkit-safety"
+    ]
   }
 }
