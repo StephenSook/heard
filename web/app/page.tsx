@@ -233,6 +233,7 @@ export default function Home() {
   const wordsRef = useRef<HTMLParagraphElement>(null);
   const lastRequestRef = useRef<{ question: string; meeting_id: string | null; not_now: boolean } | null>(null);
   const resultDivRef = useRef<HTMLDivElement>(null);
+  const lastScrolledResultRef = useRef<AskResponse | null>(null);
   const latestRef = useRef(makeLatest());
 
   // Answer moment state
@@ -368,7 +369,10 @@ export default function Home() {
   useEffect(() => {
     if (!result) return;
     if (result.status !== "play" && result.status !== "silent" && result.status !== "card") return;
-    requestAnimationFrame(() => {
+    if (lastScrolledResultRef.current === result) return;
+    if (result.status === "play" && answerPhase !== "play") return;
+    lastScrolledResultRef.current = result;
+    const doScroll = () => {
       const el = resultDivRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
@@ -376,9 +380,14 @@ export default function Home() {
       const behavior = (reducedMotionRef.current || (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) ? "auto" : "smooth";
       const block = rect.height > window.innerHeight ? "start" : "end";
       el.scrollIntoView({ behavior, block });
-    });
+    };
+    if (result.status === "play") {
+      requestAnimationFrame(() => { requestAnimationFrame(doScroll); });
+    } else {
+      requestAnimationFrame(doScroll);
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [result]);
+  }, [result, answerPhase]);
 
   // Toggle html.safety class when a card is shown/hidden
   useEffect(() => {
