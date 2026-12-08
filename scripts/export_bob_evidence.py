@@ -45,19 +45,6 @@ def _infer_task(filename: str, slug_to_task: dict[str, str]) -> str:
     return "UNKNOWN"
 
 
-def _infer_mode(task_id: str) -> str:
-    """Infer mode from task id."""
-    mode_map = {
-        "B00": "Ask",
-        "B01": "Plan",
-        "B02": "Plan",
-        "B03": "Agent",
-        "B04": "Agent",
-        "B05": "Agent",
-        "B06": "Agent",
-    }
-    return mode_map.get(task_id, "unknown")
-
 
 def _load_receipt(path: Path, slug_to_task: dict[str, str]) -> dict:
     """Load a receipt file and return a normalised dict."""
@@ -145,16 +132,31 @@ def _load_receipt(path: Path, slug_to_task: dict[str, str]) -> dict:
 
 
 def _get_commits_for_task(task: str) -> list[str]:
-    """Return list of short SHAs for commits carrying a Bob-Task trailer."""
+    """Return list of short SHAs for commits whose Bob-Task trailer matches task exactly."""
     try:
+        # Fetch full commit messages separated by NUL so we can parse line-by-line.
         out = subprocess.check_output(
-            ["git", "log", "--oneline", "--grep", f"Bob-Task: {task}"],
+            ["git", "log", "--format=%h%x00%B%x01", "--grep", f"Bob-Task: {task}"],
             cwd=REPO_ROOT,
             text=True,
         )
-        return [line.split()[0] for line in out.splitlines() if line.strip()]
     except subprocess.CalledProcessError:
         return []
+    # Split on record separator \x01; each record is "<sha>\x00<body>".
+    results = []
+    for record in out.split("\x01"):
+        record = record.strip()
+        if not record:
+            continue
+        sha, _, body = record.partition("\x00")
+        sha = sha.strip()
+        # Keep only if one line in the body matches exactly ^Bob-Task: <task>$
+        if any(
+            re.fullmatch(r"Bob-Task:\s*" + re.escape(task), line.strip())
+            for line in body.splitlines()
+        ):
+            results.append(sha)
+    return results
 
 
 def _fmt_cost(val) -> str:
@@ -195,7 +197,9 @@ def main() -> None:
         meta = tasks.get(task, {"plan_step": "?", "prompt_file": ""})
         prompt_file = meta.get("prompt_file", "")
         plan_step = meta.get("plan_step", "?")
-        mode = _infer_mode(task)
+        mode = meta.get("mode")
+        if not mode:
+            raise ValueError(f"Task {task!r} in tasks.json has no 'mode' key -- add one and re-run.")
         commits = _get_commits_for_task(task)
         commit_str = " ".join(commits) if commits else "-"
         rows.append({

@@ -2,6 +2,7 @@
   "B00": {
     "plan_step": "(smoke)",
     "prompt_file": "",
+    "mode": "Ask",
     "receipt_slugs": [
       "smoke",
       "smoke2"
@@ -10,6 +11,7 @@
   "B01": {
     "plan_step": "Step 1 (plan)",
     "prompt_file": "01-plan.md",
+    "mode": "Plan",
     "receipt_slugs": [
       "01-plan"
     ]
@@ -17,6 +19,7 @@
   "B02": {
     "plan_step": "Step 1 (plan fixes)",
     "prompt_file": "02-plan-fixes.md",
+    "mode": "Plan",
     "receipt_slugs": [
       "02-plan-fixes"
     ]
@@ -24,6 +27,7 @@
   "B03": {
     "plan_step": "Step 1",
     "prompt_file": "03-step1.md",
+    "mode": "Agent",
     "receipt_slugs": [
       "03-step1"
     ]
@@ -31,6 +35,7 @@
   "B04": {
     "plan_step": "Step 1 (fixes)",
     "prompt_file": "04-step1-fixes.md",
+    "mode": "Agent",
     "receipt_slugs": [
       "04-step1-fixes"
     ]
@@ -38,6 +43,7 @@
   "B05": {
     "plan_step": "Step 1 (hygiene)",
     "prompt_file": "05-step1-hygiene.md",
+    "mode": "Agent",
     "receipt_slugs": [
       "05-step1-hygiene"
     ]
@@ -45,6 +51,7 @@
   "B06": {
     "plan_step": "Step 1 (pre-publish)",
     "prompt_file": "06-step1-prepublish.md",
+    "mode": "Agent",
     "receipt_slugs": [
       "06-step1-prepublish"
     ]
@@ -52,6 +59,7 @@
   "B07": {
     "plan_step": "Step 1 (evidence)",
     "prompt_file": "07-evidence-status.md",
+    "mode": "Agent",
     "receipt_slugs": [
       "07-evidence-status"
     ]
@@ -59,6 +67,7 @@
   "B08": {
     "plan_step": "Step 2 (fetch)",
     "prompt_file": "08-step2-fetch.md",
+    "mode": "Agent",
     "receipt_slugs": [
       "08-step2-fetch"
     ]
@@ -66,6 +75,7 @@
   "B09": {
     "plan_step": "Step 2 (lines)",
     "prompt_file": "09-step2-lines.md",
+    "mode": "Agent",
     "receipt_slugs": [
       "09-step2-lines"
     ]
@@ -73,6 +83,7 @@
   "B09b": {
     "plan_step": "Step 2 (lines tests and CI)",
     "prompt_file": "09b-step2-lines-tests.md",
+    "mode": "Agent",
     "receipt_slugs": [
       "09b-step2-lines-tests"
     ]
@@ -80,6 +91,7 @@
   "B09c": {
     "plan_step": "Step 2 (lines fixture)",
     "prompt_file": "09c-step2-index-fixture.md",
+    "mode": "Agent",
     "receipt_slugs": [
       "09c-step2-index-fixture"
     ]
@@ -87,8 +99,17 @@
   "B10": {
     "plan_step": "Step 2 (segment)",
     "prompt_file": "10-step2-segment.md",
+    "mode": "Agent",
     "receipt_slugs": [
       "10-step2-segment"
+    ]
+  },
+  "B10b": {
+    "plan_step": "Step 2 (evidence exporter)",
+    "prompt_file": "10b-evidence-exporter.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "10b-evidence-exporter"
     ]
   }
 }
