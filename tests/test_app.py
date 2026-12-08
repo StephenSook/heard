@@ -1,0 +1,236 @@
+"""Tests for api/app.py, main.py and vercel.json. No network, no model, no index."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+
+import httpx
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from api.app import ROOT, create_app, granite_fns, index_meetings, load_meetings
+from api.ask import Deps
+from api.safety import card_for
+
+QUESTION = {"question": "How do you sleep?"}
+
+CHUNK = {
+    "id": "C02-12-3-0",
+    "meeting_id": "C02",
+    "video_id": "abc",
+    "page_start": 12,
+    "line_start": 3,
+    "page_end": 12,
+    "line_end": 9,
+    "start_second": 10.0,
+    "end_second": 20.0,
+    "words": ["I", "sleep", "badly"],
+    "word_times": [10.0, 10.5, 11.0],
+    "interpolated": False,
+    "score": 1.0,
+}
+
+MEETINGS = {
+    "C02": {
+        "condition": "Long COVID",
+        "date": "April 25, 2023",
+        "transcript_pdf_url": "https://example.org/t.pdf",
+    },
+}
+
+MEETING_LIST = [{"meeting_id": "C02", "condition": "Long COVID", "date": "April 25, 2023"}]
+
+
+class FakeFactory:
+    """A Deps factory that counts its calls and records what search saw."""
+
+    def __init__(self, fail_first: int = 0, search_raises: bool = False):
+        self.calls = 0
+        self.fail_first = fail_first
+        self.search_raises = search_raises
+        self.search_calls: list[tuple] = []
+
+    def _search(self, q, k, meeting_id):
+        self.search_calls.append((q, k, meeting_id))
+        if self.search_raises:
+            raise RuntimeError("index broke")
+        return [dict(CHUNK)]
+
+    def __call__(self) -> Deps:
+        self.calls += 1
+        if self.calls <= self.fail_first:
+            raise RuntimeError("model not there yet")
+        return Deps(
+            search=self._search,
+            screen=lambda q: "NONE",
+            rerank=lambda q, passages: 1,
+            judge=lambda q, passage: "PLAY",
+            meetings=MEETINGS,
+        )
+
+
+def _client(factory=None, meetings_factory=None) -> TestClient:
+    return TestClient(create_app(factory or FakeFactory(), meetings_factory or (lambda: MEETING_LIST)))
+
+
+def test_health_is_ok_no_store_and_loads_nothing():
+    factory = FakeFactory()
+    r = _client(factory).get("/api/health")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok"}
+    assert r.headers["cache-control"] == "no-store"
+    assert factory.calls == 0
+
+
+def test_ask_plays_and_loads_deps_once():
+    factory = FakeFactory()
+    client = _client(factory)
+    for _ in range(2):
+        r = client.post("/api/ask", json=QUESTION)
+        assert r.status_code == 200
+        assert r.headers["cache-control"] == "no-store"
+        assert r.json()["status"] == "play"
+        assert r.json()["clip"]["video_id"] == "abc"
+    assert factory.calls == 1
+
+
+def test_ask_passes_the_meeting_to_search():
+    factory = FakeFactory()
+    r = _client(factory).post("/api/ask", json={**QUESTION, "meeting_id": "C02"})
+    assert r.json()["status"] == "play"
+    assert factory.search_calls[-1][2] == "C02"
+
+
+@pytest.mark.parametrize("body", [
+    {**QUESTION, "meeting_id": 7},
+    {**QUESTION, "not_now": "yes"},
+    {**QUESTION, "not_now": None},
+    {},
+    {"question": 5},
+    ["How do you sleep?"],
+])
+def test_ask_bad_bodies_are_invalid(body):
+    r = _client().post("/api/ask", json=body)
+    assert r.status_code == 200
+    assert r.json() == {"status": "invalid"}
+
+
+def test_ask_raw_text_is_invalid():
+    r = _client().post("/api/ask", content=b"not json", headers={"content-type": "application/json"})
+    assert r.status_code == 200
+    assert r.json() == {"status": "invalid"}
+    assert r.headers["cache-control"] == "no-store"
+
+
+def test_ask_null_meeting_and_explicit_not_now_false_are_fine():
+    r = _client().post("/api/ask", json={**QUESTION, "meeting_id": None, "not_now": False})
+    assert r.json()["status"] == "play"
+
+
+def test_meetings_lists_and_survives_a_failing_factory():
+    r = _client().get("/api/meetings")
+    assert r.status_code == 200
+    assert r.json() == {"meetings": MEETING_LIST}
+    assert r.headers["cache-control"] == "no-store"
+
+    calls = {"n": 0}
+
+    def flaky():
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise FileNotFoundError("no index yet")
+        return MEETING_LIST
+
+    client = _client(meetings_factory=flaky)
+    assert client.get("/api/meetings").json() == {"meetings": []}
+    assert client.get("/api/meetings").json() == {"meetings": MEETING_LIST}
+    assert client.get("/api/meetings").json() == {"meetings": MEETING_LIST}
+    assert calls["n"] == 2
+
+
+def test_failed_deps_load_gives_unavailable_then_retries():
+    factory = FakeFactory(fail_first=1)
+    client = _client(factory)
+    first = client.post("/api/ask", json=QUESTION).json()
+    assert first["status"] == "card"
+    assert first["card"]["label"] == card_for("UNAVAILABLE")["label"]
+    assert client.post("/api/ask", json=QUESTION).json()["status"] == "play"
+    assert factory.calls == 2
+
+
+def test_raising_search_gives_unavailable():
+    r = _client(FakeFactory(search_raises=True)).post("/api/ask", json=QUESTION)
+    assert r.json() == {"status": "card", "card": card_for("UNAVAILABLE")}
+
+
+def test_index_meetings_joins_the_manifest(tmp_path):
+    (tmp_path / "data" / "index").mkdir(parents=True)
+    shutil.copy(ROOT / "data" / "meetings.csv", tmp_path / "data" / "meetings.csv")
+    (tmp_path / "data" / "index" / "chunks.jsonl").write_text(
+        json.dumps({"id": "a", "meeting_id": "C02"}) + "\n"
+        + json.dumps({"id": "b", "meeting_id": "C02"}) + "\n"
+    )
+    assert index_meetings(tmp_path) == MEETING_LIST
+
+
+def test_index_meetings_raises_without_an_index(tmp_path):
+    (tmp_path / "data").mkdir()
+    shutil.copy(ROOT / "data" / "meetings.csv", tmp_path / "data" / "meetings.csv")
+    with pytest.raises(OSError):
+        index_meetings(tmp_path)
+
+
+@pytest.mark.parametrize("key", [None, ""])
+def test_granite_fns_without_a_key_return_none(key):
+    screen, rerank, judge = granite_fns(key)
+    assert screen("q") is None
+    assert rerank("q", ["a"]) is None
+    assert judge("q", "p") is None
+
+
+def test_granite_fns_with_a_key_call_openrouter():
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers["authorization"])
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": "{\"label\": \"NONE\"}"}}]}
+        )
+
+    screen, _rerank, _judge = granite_fns("test-key", transport=httpx.MockTransport(handler))
+    assert screen("how do you sleep") == "NONE"
+    assert seen == ["Bearer test-key"]
+
+
+def test_load_meetings_reads_the_manifest():
+    meetings = load_meetings(ROOT / "data/meetings.csv")
+    assert len(meetings) == 29
+    assert meetings["C02"] == {
+        "condition": "Long COVID",
+        "date": "April 25, 2023",
+        "transcript_pdf_url": "https://www.fda.gov/media/168332/download?attachment",
+    }
+
+
+def test_main_app_answers_health_without_loading_a_model():
+    from main import app
+
+    assert isinstance(app, FastAPI)
+    r = TestClient(app).get("/api/health")
+    assert r.status_code == 200
+    assert r.json() == {"status": "ok"}
+
+
+def test_vercel_json_routes_api_then_web():
+    config = json.loads((ROOT / "vercel.json").read_text())
+    assert config["rewrites"][0]["source"] == "/api/(.*)"
+    assert config["rewrites"][0]["destination"] == {"service": "api"}
+    assert config["rewrites"][-1]["source"] == "/(.*)"
+    assert config["rewrites"][-1]["destination"] == {"service": "web"}
+    assert config["services"]["api"]["entrypoint"] == "main:app"
+    exclude = config["services"]["api"]["functions"]["main.py"]["excludeFiles"]
+    assert "web/**" in exclude
+    assert "evals/**" in exclude
