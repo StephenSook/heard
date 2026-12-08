@@ -359,5 +359,13 @@
     "receipt_slugs": [
       "21f-answer-moment"
     ]
+  },
+  "B21f2": {
+    "plan_step": "Step 8 (word window)",
+    "prompt_file": "21f2-word-window.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "21f2-word-window"
+    ]
   }
 }
