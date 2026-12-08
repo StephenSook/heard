@@ -703,5 +703,13 @@
     "receipt_slugs": [
       "46b-ios-safety-hardening"
     ]
+  },
+  "B46c": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "46c-ios-text-and-clip-checks.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "46c-ios-text-and-clip-checks"
+    ]
   }
 }
