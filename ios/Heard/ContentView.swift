@@ -43,6 +43,9 @@ struct ContentView: View {
     @State private var lastQuestion = ""
     @State private var lastMeetingID: String? = nil
 
+    // Ticket gating: only the most recent request's reply is applied
+    private let latestOnly = LatestOnly()
+
     var body: some View {
         switch loaded {
         case .failed:
@@ -79,7 +82,10 @@ struct ContentView: View {
                     runAsk(safety: safety)
                 }
                 .buttonStyle(.borderedProminent)
-                .disabled(question.trimmingCharacters(in: .whitespaces).isEmpty || askState == .loading)
+                // Ask stays enabled whenever the field is non-empty so a
+                // crisis question typed while a request is pending is never
+                // blocked. Each tap cancels the previous in-flight reply.
+                .disabled(question.trimmingCharacters(in: .whitespaces).isEmpty)
 
                 // Result area
                 resultView(safety: safety)
@@ -333,6 +339,9 @@ struct ContentView: View {
         let safetyLabel = safety.label(for: q)
         if safetyLabel != "NONE" {
             if let card = safety.card(for: safetyLabel) {
+                // Each offline card answer still takes a ticket so that any
+                // in-flight network reply becomes stale.
+                _ = latestOnly.next()
                 askState = .card(card: CardData(
                     label: safetyLabel,
                     play: false,
@@ -343,13 +352,15 @@ struct ContentView: View {
             return
         }
 
-        // Network ask
+        // Network ask -- take a ticket before launching the Task
+        let ticket = latestOnly.next()
         askState = .loading
         playerError = false
 
         Task {
             let result = await api.ask(question: q, meetingID: selectedMeetingID)
             await MainActor.run {
+                guard latestOnly.isLatest(ticket) else { return }
                 applyResult(result, cardNotice: nil)
             }
         }
@@ -359,12 +370,14 @@ struct ContentView: View {
     private func runAskRaw(q: String, meetingID: String?, notNow: Bool, cardNotice: NoticeData?, safety: SafetyScreen) {
         guard !q.isEmpty else { return }
 
+        let ticket = latestOnly.next()
         askState = .loading
         playerError = false
 
         Task {
             let result = await api.ask(question: q, meetingID: meetingID, notNow: notNow)
             await MainActor.run {
+                guard latestOnly.isLatest(ticket) else { return }
                 applyResult(result, cardNotice: cardNotice)
             }
         }
