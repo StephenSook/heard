@@ -575,5 +575,13 @@
     "receipt_slugs": [
       "31-judge-page-and-prefill"
     ]
+  },
+  "B35": {
+    "plan_step": "Step 8 (tape deck)",
+    "prompt_file": "35-page-landmarks-and-deck-labels.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "35-page-landmarks-and-deck-labels"
+    ]
   }
 }
