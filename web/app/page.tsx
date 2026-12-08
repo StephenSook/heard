@@ -12,6 +12,7 @@ import { prefillFrom } from "../lib/prefill.mjs";
 import { CHANNEL_FRAMES } from "../lib/channel.mjs";
 import { scrollTopFor } from "../lib/wordwindow.mjs";
 import { hrefForLine } from "../lib/cardlinks.mjs";
+import { UNAVAILABLE_CARD } from "../lib/offline_card.mjs";
 import Loader from "./Loader";
 import Deck from "./Deck";
 
@@ -540,8 +541,9 @@ export default function Home() {
         }
       } catch (_) {
         if (!latestRef.current.isLatest(n)) return;
-        setResult({ status: "silent", message: "Something went wrong. Please try again." });
-        setSrMessage("Something went wrong. Please try again.");
+        const offlineResult: AskResponse = { status: "card", card: UNAVAILABLE_CARD as { label: string; play: false; lines: string[]; links: string[] } };
+        setResult(offlineResult);
+        setSrMessage(srMessageFor(offlineResult));
       } finally {
         if (!latestRef.current.isLatest(n)) return;
         setWaiting(false);
