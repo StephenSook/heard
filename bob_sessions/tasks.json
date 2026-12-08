@@ -367,5 +367,13 @@
     "receipt_slugs": [
       "21f2-word-window"
     ]
+  },
+  "B21g": {
+    "plan_step": "Step 8 (CRT effects)",
+    "prompt_file": "21g-crt-effects.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "21g-crt-effects"
+    ]
   }
 }
