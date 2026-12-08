@@ -387,3 +387,43 @@ def test_chunks_name_withheld():
     c0 = chunks[0]
     # "Alice." is at index 3; after withhold_names it should be "[withheld]"
     assert c0["words"][3] == "[withheld]"
+
+
+# ---------------------------------------------------------------------------
+# B14g -- line spans per chunk
+# ---------------------------------------------------------------------------
+
+def _positions_150() -> list:
+    """150 words, 10 per line: page 3 lines 1-13, then page 4 lines 1-2."""
+    return [(3, i // 10 + 1) if i < 130 else (4, (i - 130) // 10 + 1) for i in range(150)]
+
+
+def test_chunks_take_their_own_lines_from_positions():
+    words = _sentences([30, 30, 30, 30, 30])
+    times = [round(1.0 + i * 0.5, 2) for i in range(150)]
+    record = _make_record(150, times, start_second=0.0, end_second=200.0)
+    pos = _positions_150()
+    chunks = chunks_for_record(record, words, positions=pos)
+    assert [c["id"] for c in chunks] == ["mtg1-3-10-0", "mtg1-3-10-60", "mtg1-3-10-120"]
+    for (a, b), c in zip(chunk_turn(words), chunks):
+        assert (c["page_start"], c["line_start"]) == pos[a]
+        assert (c["page_end"], c["line_end"]) == pos[b - 1]
+    assert (chunks[1]["page_start"], chunks[1]["line_start"]) > (chunks[0]["page_end"], chunks[0]["line_end"])
+    assert (chunks[-1]["page_end"], chunks[-1]["line_end"]) == (4, 2)
+
+
+def test_chunks_positions_wrong_length_raises():
+    words = _sentences([30, 30, 30])
+    record = _make_record(90, [1.0] * 90)
+    with pytest.raises(ValueError):
+        chunks_for_record(record, words, positions=[(1, 1)] * 89)
+
+
+def test_chunks_without_positions_use_record_lines():
+    words = _sentences([30, 30, 30])
+    record = _make_record(90, [round(10.0 + i * 0.5, 2) for i in range(90)])
+    chunks = chunks_for_record(record, words)
+    assert chunks
+    for c in chunks:
+        assert (c["page_start"], c["line_start"]) == (3, 10)
+        assert (c["page_end"], c["line_end"]) == (3, 20)

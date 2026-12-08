@@ -280,14 +280,20 @@ def withhold_names(words: list) -> list:
 # chunks_for_record
 # ---------------------------------------------------------------------------
 
-def chunks_for_record(record: dict, words: list) -> list:
+def chunks_for_record(record: dict, words: list, positions: list | None = None) -> list:
     """Cut one offsets record into playable chunk dicts.
 
     Args:
         record: a dict with keys meeting_id, video_id, start_second,
-                end_second, page_start, line_start, n_words, word_times,
-                interpolated.
+                end_second, page_start, line_start, page_end, line_end,
+                n_words, word_times, interpolated.
         words:  the normalised word list for the turn (len == record["n_words"]).
+        positions: optional (page, line) of each word. With it, each chunk
+                cites the lines of its own first and last word; without it,
+                the record's start and end lines.
+
+    The chunk id always uses the record's start line and the chunk's first
+    word index.
 
     Returns:
         List of chunk dicts (may be empty).
@@ -304,6 +310,10 @@ def chunks_for_record(record: dict, words: list) -> list:
         raise ValueError(
             f"len(word_times)={len(record['word_times'])} != record['n_words']={n}"
         )
+    if positions is not None and len(positions) != n:
+        raise ValueError(
+            f"len(positions)={len(positions)} != record['n_words']={n}"
+        )
 
     ranges = chunk_turn(words)
     withheld = withhold_names(words)
@@ -314,20 +324,28 @@ def chunks_for_record(record: dict, words: list) -> list:
     line_start = record["line_start"]
 
     result = []
-    for a, b in ranges:
+    for a0, b in ranges:
+        a = a0
         wt_slice = record["word_times"][a:b]
         times = [t for t in wt_slice if t is not None]
-        if len(times) < 0.6 * (b - a):
+        if not times or len(times) < 0.6 * (b - a):
             continue
         start_sec = round(max(record["start_second"], times[0] - 0.7), 2)
         end_sec = round(min(record["end_second"], times[-1] + 0.5), 2)
+        if positions is not None:
+            (p0, l0), (p1, l1) = positions[a], positions[b - 1]
+        else:
+            p0, l0 = page_start, line_start
+            p1, l1 = record["page_end"], record["line_end"]
         result.append(
             {
-                "id": f"{meeting_id}-{page_start}-{line_start}-{a}",
+                "id": f"{meeting_id}-{page_start}-{line_start}-{a0}",
                 "meeting_id": meeting_id,
                 "video_id": video_id,
-                "page_start": page_start,
-                "line_start": line_start,
+                "page_start": p0,
+                "line_start": l0,
+                "page_end": p1,
+                "line_end": l1,
                 "start_second": start_sec,
                 "end_second": end_sec,
                 "words": withheld[a:b],
