@@ -430,8 +430,8 @@ html.reduce-effects .channel-change {
 }
 
 .deck-tape-count {
-  font-family: var(--font-mono), monospace;
-  font-size: max(7px, calc(9 * var(--u)));
+  font-family: var(--font-pixel), monospace;
+  font-size: max(11px, calc(14 * var(--u)));
   color: #444444;
   text-transform: none;
   font-weight: 400;
@@ -454,8 +454,8 @@ html.reduce-effects .channel-change {
 }
 
 .deck-tape-selected-badge {
-  font-family: var(--font-mono), monospace;
-  font-size: max(6px, calc(8 * var(--u)));
+  font-family: var(--font-pixel), monospace;
+  font-size: max(11px, calc(14 * var(--u)));
   color: var(--text-accent);
   text-transform: uppercase;
   letter-spacing: 0.04em;
