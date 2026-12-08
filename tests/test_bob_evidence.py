@@ -169,6 +169,20 @@ def _load_model_pins() -> set[str]:
     return {REVISION} | {sha for _rel, _size, sha in FILES}
 
 
+GRADLE_WRAPPER_PROPERTIES = REPO / "android" / "gradle" / "wrapper" / "gradle-wrapper.properties"
+
+
+def _load_build_pins() -> set[str]:
+    """Return the Gradle distribution sha256 pinned in the Android wrapper
+    properties. It is Gradle's published checksum of a public download, not a
+    secret, and prompts and receipts quote it."""
+    try:
+        text = GRADLE_WRAPPER_PROPERTIES.read_text()
+    except OSError:
+        return set()
+    return set(re.findall(r"^distributionSha256Sum=([0-9a-fA-F]{64})\s*$", text, re.MULTILINE))
+
+
 def _is_git_commit(value: str) -> bool:
     """Return True if the 40-hex value is a reachable commit in this repo."""
     if len(value) != 40:
@@ -201,7 +215,7 @@ def _scan_file_for_tokens(path: Path) -> list[str]:
     # Also treat all sha256 values from vectors.json as safe (exact match or substring).
     vectors_hashes = _load_vectors_sha256_set()
     safe_hashes |= vectors_hashes
-    model_pins = _load_model_pins()
+    model_pins = _load_model_pins() | _load_build_pins()
     safe_hashes |= model_pins
     known_full = vectors_hashes | model_pins
     matches = _TOKEN_RE.findall(text)
@@ -271,6 +285,18 @@ def test_token_scan_flags_unknown_hex(tmp_path):
     f.write_text(f'{{"type": "message", "content": "{fake_token}"}}\n')
     hits = _scan_file_for_tokens(f)
     assert hits, "Expected the 64-hex string to be flagged but it was not"
+
+
+def test_token_scan_allows_only_the_exact_gradle_pin(tmp_path):
+    """The pinned Gradle distribution checksum passes; one changed character is flagged,
+    and the pin set is not empty (the properties file was really read)."""
+    pins = _load_build_pins()
+    assert len(pins) == 1
+    pin = next(iter(pins))
+    changed = ("0" if pin[0] != "0" else "1") + pin[1:]
+    f = tmp_path / "gradle.md"
+    f.write_text(f"distributionSha256Sum={pin}\nother {changed}\n")
+    assert _scan_file_for_tokens(f) == [changed]
 
 
 def test_token_scan_allows_only_the_sdk_stat_cache_file_name(tmp_path):
