@@ -20,3 +20,7 @@ Never play a clip when the safety outcome is ambiguous.
 ## Server-side secrets
 The OpenRouter API key is server-side only. It must never appear in a browser
 bundle, a client-side file, or git history.
+
+## Receipt files are runner-only
+Never create, edit or delete files in bob_sessions/receipts/. Receipts are
+written exclusively by the headless Bob runner after a run completes.
