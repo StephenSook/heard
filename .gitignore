@@ -41,3 +41,8 @@ web/next-env.d.ts
 
 # Dev eval run reports (local; the final report is committed once)
 evals/results/dev-2*.json
+
+# Vercel CLI link (machine-local)
+.vercel/
+.env*
+!.env.example

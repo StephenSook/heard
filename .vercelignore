@@ -25,3 +25,12 @@ hooks/
 .env.*
 *.log
 TODO.md
+
+# Local environments and build output (rebuilt on Vercel)
+.venv/
+venv/
+**/__pycache__/
+web/node_modules/
+web/.next/
+.vercel/
+.playwright-mcp/
