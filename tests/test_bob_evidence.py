@@ -285,6 +285,86 @@ def test_status_empty_stopped(tmp_path):
 
 
 # ---------------------------------------------------------------------------
+# (f) _get_commits_for_task matches trailer exactly (B09 != B09b != B09c)
+# ---------------------------------------------------------------------------
+
+def _get_commits_for_task_fn():
+    """Import _get_commits_for_task from the export script."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("export_bob_evidence", EXPORT_SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod._get_commits_for_task
+
+
+def test_exact_trailer_matching(tmp_path):
+    """Commit lookup returns exactly one commit per task; no cross-matching."""
+    import os
+    # Build a temporary git repo with three commits.
+    env = {**os.environ, "GIT_AUTHOR_NAME": "Test", "GIT_AUTHOR_EMAIL": "t@t.com",
+           "GIT_COMMITTER_NAME": "Test", "GIT_COMMITTER_EMAIL": "t@t.com"}
+
+    def git(*args):
+        subprocess.check_call(["git"] + list(args), cwd=tmp_path, env=env,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    git("init")
+    git("commit", "--allow-empty", "-m", "chore: B09\n\nBob-Task: B09")
+    git("commit", "--allow-empty", "-m", "chore: B09b\n\nBob-Task: B09b")
+    git("commit", "--allow-empty", "-m", "chore: B09c\n\nBob-Task: B09c")
+
+    # Monkey-patch REPO_ROOT so the function points at our temp repo.
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("export_bob_evidence", EXPORT_SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    original_root = mod.REPO_ROOT
+    mod.REPO_ROOT = tmp_path
+    try:
+        for task, expected_count in [("B09", 1), ("B09b", 1), ("B09c", 1)]:
+            commits = mod._get_commits_for_task(task)
+            assert len(commits) == expected_count, (
+                f"Expected 1 commit for {task}, got {len(commits)}: {commits}"
+            )
+    finally:
+        mod.REPO_ROOT = original_root
+
+
+# ---------------------------------------------------------------------------
+# (g) Every tasks.json entry has a non-empty mode; no "unknown" in export
+# ---------------------------------------------------------------------------
+
+def test_tasks_json_all_have_mode():
+    """Every entry in tasks.json must have a non-empty 'mode' key."""
+    tasks = json.loads(TASKS_JSON.read_text())
+    missing = [tid for tid, meta in tasks.items() if not meta.get("mode")]
+    assert not missing, f"tasks.json entries missing 'mode': {missing}"
+
+
+def test_export_no_unknown_mode(tmp_path):
+    """A fresh export of BOB-TASKS.md must not contain 'unknown' in the mode column."""
+    import sys
+    result = subprocess.run(
+        [sys.executable, str(EXPORT_SCRIPT)],
+        cwd=REPO,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, f"export script failed: {result.stderr}"
+    content = BOB_TASKS_MD.read_text()
+    # Check only data rows (skip header/separator), column 4 (0-indexed) is Mode.
+    for line in content.splitlines():
+        if not line.startswith("|") or line.startswith("| Receipt") or line.startswith("|---"):
+            continue
+        cols = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cols) >= 4:
+            mode_col = cols[3]
+            assert mode_col.lower() != "unknown", (
+                f"Mode column contains 'unknown' in row: {line}"
+            )
+
+
+# ---------------------------------------------------------------------------
 # (e) Every non-empty receipt ends with a result line with numeric session_costs
 # ---------------------------------------------------------------------------
 
