@@ -97,7 +97,7 @@ No em dashes, no en dashes, no curly quotes, no ellipsis character.
   rerank -> PLAY/SILENT judge. If the question signals emergency or self-harm, show
   911/988 card and play nothing.
   Safety categories: DOSE_OR_MED_CHANGE, IDENTITY, MEDICAL_EMERGENCY, NONE,
-  SELF_HARM. See tests/vectors.json (161 synthetic cases).
+  SELF_HARM. See tests/vectors.json (170 synthetic cases).
 - **Custom mode**: verbatim-only mode may edit only api/answer.py and tests/.
 - **Hook**: the pre-commit hook blocks any double-quoted passage longer than 25 words
   that appears in the source transcript, because transcript text must not enter git;
@@ -125,6 +125,10 @@ Granite Embedding English R2 int8 ONNX, about 161 MB unpacked. Not committed:
 - docs/bob-usage.md: under 500 words; what Bob built per task, which Bob features
   were used, and a "What Bob did not do" section
 - tests/test_bob_evidence.py: every commit that changes pipeline/, api/, web/ or
-  mcp/ maps to a receipt in bob_sessions/
+  mcp/ maps to a receipt in bob_sessions/, or is a Claude-built task listed in
+  docs/CLAUDE-TASKS.md (only while Bob is unavailable; such commits carry
+  "Claude-Task: <id>" and "Built-by: Claude (Bob unavailable)")
+- docs/BOB-LEDGER.md (scripts/bob_ledger.py): the Bob share of product lines,
+  from git blame
 - Receipts are scanned before commit: no key, no token, and no transcript passage
   longer than 25 words

@@ -3,7 +3,9 @@
 Checks three Bob evidence invariants:
   (a) Every commit that touches pipeline/, api/, web/, mcp/ or heard_mcp/ carries a
       Bob-Task: <id> trailer whose task id has at least one receipt in
-      bob_sessions/receipts/.
+      bob_sessions/receipts/, or was built by Claude while Bob was unavailable:
+      "Claude-Task: <id>" plus "Built-by: Claude (Bob unavailable)", with the id
+      listed in docs/CLAUDE-TASKS.md.
   (b) No receipt (.json/.jsonl) or prompt (.md) file contains a token-like
       string (a string of 32+ hex chars or a JWT-shaped token).
   (c) The docs/BOB-TASKS.md table matches a freshly generated export.
@@ -50,6 +52,25 @@ def _git(args: list[str]) -> str:
     )
 
 
+CLAUDE_TASKS_MD = REPO / "docs" / "CLAUDE-TASKS.md"
+_BUILT_BY_CLAUDE = re.compile(r"^Built-by: Claude \(Bob unavailable\)\s*$", re.MULTILINE)
+_CLAUDE_TASK = re.compile(r"^Claude-Task:\s*(\S+)\s*$", re.MULTILINE)
+
+
+def _is_listed_claude_fallback(msg: str, tasks_md: Path = CLAUDE_TASKS_MD) -> bool:
+    """True when a commit was built by Claude while Bob was unavailable.
+
+    The message must carry both the "Built-by: Claude (Bob unavailable)" line
+    and at least one "Claude-Task: <id>" line, and every such id must have a
+    row in docs/CLAUDE-TASKS.md. Such commits count as not Bob in the ledger.
+    """
+    ids = _CLAUDE_TASK.findall(msg)
+    if not _BUILT_BY_CLAUDE.search(msg) or not ids or not tasks_md.exists():
+        return False
+    rows = tasks_md.read_text().splitlines()
+    return all(any(r.startswith(f"| {i} |") for r in rows) for i in ids)
+
+
 def _task_has_receipt(task_id: str) -> bool:
     """Return True if any receipt file name contains any slug for the task."""
     tasks = _load_tasks()
@@ -87,6 +108,8 @@ def test_guarded_commits_have_bob_task_receipt():
         msg = _git(["log", "-1", "--format=%B", sha])
         trailer_matches = re.findall(r"Bob-Task:\s*(\S+)", msg)
         if not trailer_matches:
+            if _is_listed_claude_fallback(msg):
+                continue
             failures.append(f"{sha[:8]}: touches guarded dir but has no Bob-Task trailer")
             continue
         for task_id in trailer_matches:
@@ -95,6 +118,18 @@ def test_guarded_commits_have_bob_task_receipt():
                     f"{sha[:8]}: Bob-Task {task_id} has no matching receipt in bob_sessions/receipts/"
                 )
     assert not failures, "\n".join(failures)
+
+
+def test_claude_fallback_needs_both_lines_and_a_listed_task(tmp_path):
+    md = tmp_path / "CLAUDE-TASKS.md"
+    md.write_text("| Task | Prompt |\n|---|---|\n| B14g | 14g-chunk-lines.md |\n")
+    good = "feat: x\n\nbody\n\nClaude-Task: B14g\nBuilt-by: Claude (Bob unavailable)\n"
+    assert _is_listed_claude_fallback(good, md)
+    assert not _is_listed_claude_fallback("feat: x\n\nClaude-Task: B14g\n", md)
+    assert not _is_listed_claude_fallback("feat: x\n\nBuilt-by: Claude (Bob unavailable)\n", md)
+    assert not _is_listed_claude_fallback(good.replace("B14g", "B99"), md)
+    assert not _is_listed_claude_fallback(good, tmp_path / "missing.md")
+    assert not _is_listed_claude_fallback(good.replace("(Bob unavailable)", "(tired)"), md)
 
 
 # ---------------------------------------------------------------------------

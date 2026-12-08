@@ -1,0 +1,17 @@
+# Tasks Claude built while IBM Bob was unavailable
+
+IBM restricted the Bob service globally on 2026-12-07 at 09:53 EST
+(status.bob.ibm.com), and from 2026-12-08 04:23 EST Bob rejected this
+project's key with "Invalid or expired API key" (re-checked 04:42, 05:57 and
+07:01 EST). The build plan says to build with Bob and finish with Claude, and
+to keep the Bob share of product code at or above 60% (docs/BOB-LEDGER.md).
+
+Each row is one task that Claude built from the same reviewed prompt Bob would
+have run (bob_sessions/prompts/). Its commits carry "Claude-Task: <id>" and
+"Built-by: Claude (Bob unavailable)" instead of a Bob-Task trailer, and they
+count as not Bob in the ledger. The web page (B18) and the MCP server (B20)
+stay with Bob.
+
+| Task | Prompt | Why Claude | Commits |
+|---|---|---|---|
+| B14g | 14g-chunk-lines.md | Bob key rejected at 07:01 EST, 2026-12-08 | (filled after the task) |
