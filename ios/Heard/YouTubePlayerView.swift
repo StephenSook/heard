@@ -3,6 +3,8 @@ import WebKit
 
 // MARK: - YouTubePlayerView
 
+private let validVideoIDRegex = try! NSRegularExpression(pattern: "^[A-Za-z0-9_-]{11}$")
+
 struct YouTubePlayerView: UIViewRepresentable {
     let videoID: String
     let startSecond: Double
@@ -15,6 +17,15 @@ struct YouTubePlayerView: UIViewRepresentable {
     }
 
     func makeUIView(context: Context) -> WKWebView {
+        let range = NSRange(videoID.startIndex..., in: videoID)
+        guard validVideoIDRegex.firstMatch(in: videoID, options: [], range: range) != nil else {
+            // Invalid video ID -- return a plain web view that shows the fallback.
+            let webView = WKWebView(frame: .zero)
+            webView.backgroundColor = .black
+            webView.isOpaque = true
+            return webView
+        }
+
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
@@ -32,12 +43,22 @@ struct YouTubePlayerView: UIViewRepresentable {
 
     func updateUIView(_ webView: WKWebView, context: Context) {
         context.coordinator.onError = onError
+        let range = NSRange(videoID.startIndex..., in: videoID)
+        guard validVideoIDRegex.firstMatch(in: videoID, options: [], range: range) != nil else {
+            // Invalid video ID -- fire onError so the caller shows the fallback.
+            DispatchQueue.main.async { onError?() }
+            return
+        }
         // Load once; ignore subsequent SwiftUI updates so the player keeps playing.
         guard !context.coordinator.hasLoaded else { return }
         context.coordinator.hasLoaded = true
         let seekTo = max(0, startSecond - 0.7)
         let html = makeHTML(videoID: videoID, seekTo: seekTo)
         webView.loadHTMLString(html, baseURL: URL(string: "https://com.stephensookra.heard"))
+    }
+
+    static func dismantleUIView(_ webView: WKWebView, coordinator: Coordinator) {
+        webView.configuration.userContentController.removeScriptMessageHandler(forName: "ytHandler")
     }
 
     // MARK: - HTML

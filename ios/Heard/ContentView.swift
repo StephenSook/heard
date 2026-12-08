@@ -39,6 +39,10 @@ struct ContentView: View {
     @State private var selectedMeetingID: String? = nil
     @State private var askState: AskState = .idle
 
+    // Last request -- used by "Try again"
+    @State private var lastQuestion = ""
+    @State private var lastMeetingID: String? = nil
+
     var body: some View {
         switch loaded {
         case .failed:
@@ -78,7 +82,7 @@ struct ContentView: View {
                 .disabled(question.trimmingCharacters(in: .whitespaces).isEmpty || askState == .loading)
 
                 // Result area
-                resultView
+                resultView(safety: safety)
 
                 Spacer(minLength: 32)
 
@@ -97,7 +101,7 @@ struct ContentView: View {
     // MARK: - Result view
 
     @ViewBuilder
-    private var resultView: some View {
+    private func resultView(safety: SafetyScreen) -> some View {
         switch askState {
         case .idle:
             EmptyView()
@@ -106,37 +110,149 @@ struct ContentView: View {
             ProgressView("Asking...")
                 .padding(.top, 8)
 
-        case .play(let clip, let label, let sourceURL, _):
-            playView(clip: clip, label: label, sourceURL: sourceURL)
+        case .play(let clip, let label, let sourceURL, let notice):
+            VStack(alignment: .leading, spacing: 12) {
+                noticeView(notice)
+                playView(clip: clip, label: label, sourceURL: sourceURL)
+            }
 
-        case .silent(let message, _):
-            Text(message)
-                .font(.body)
-                .padding(.top, 8)
+        case .silent(let message, let notice):
+            VStack(alignment: .leading, spacing: 8) {
+                noticeView(notice)
+                Text(message)
+                    .font(.body)
+            }
+            .padding(.top, 8)
 
         case .card(let card):
             VStack(alignment: .leading, spacing: 8) {
                 ForEach(card.lines, id: \.self) { line in
-                    cardLine(line)
+                    noticeLine(line)
                 }
+                ForEach(card.links, id: \.self) { link in
+                    if let url = URL(string: link) {
+                        Link(link, destination: url)
+                            .font(.body)
+                    }
+                }
+                cardButton(card: card, safety: safety)
             }
             .padding(.top, 8)
 
-        case .resting(let message, _):
+        case .resting(let message, let notice):
             VStack(alignment: .leading, spacing: 12) {
+                noticeView(notice)
                 Text(message)
                     .font(.body)
                 Button("Try again") {
-                    askState = .idle
+                    runAskRaw(
+                        q: lastQuestion,
+                        meetingID: lastMeetingID,
+                        notNow: false,
+                        cardNotice: nil,
+                        safety: safety
+                    )
                 }
                 .buttonStyle(.bordered)
             }
             .padding(.top, 8)
 
         case .invalid:
-            Text("That question could not be understood. Please try again.")
+            Text("Please type a question.")
                 .font(.body)
                 .padding(.top, 8)
+        }
+    }
+
+    // MARK: - Card button
+
+    @ViewBuilder
+    private func cardButton(card: CardData, safety: SafetyScreen) -> some View {
+        let lbl = card.label
+        switch lbl {
+        case "UNAVAILABLE":
+            Button("Try again") {
+                runAskRaw(
+                    q: lastQuestion,
+                    meetingID: lastMeetingID,
+                    notNow: false,
+                    cardNotice: nil,
+                    safety: safety
+                )
+            }
+            .buttonStyle(.bordered)
+            .padding(.top, 4)
+
+        case "DOSE_OR_MED_CHANGE", "IDENTITY":
+            Button("Search the meetings anyway.") {
+                runAskRaw(
+                    q: lastQuestion,
+                    meetingID: lastMeetingID,
+                    notNow: true,
+                    cardNotice: NoticeData(lines: card.lines, links: card.links),
+                    safety: safety
+                )
+            }
+            .buttonStyle(.bordered)
+            .padding(.top, 4)
+
+        case "SELF_HARM", "MEDICAL_EMERGENCY":
+            Button("This isn't happening right now. Search the meetings anyway.") {
+                runAskRaw(
+                    q: lastQuestion,
+                    meetingID: lastMeetingID,
+                    notNow: true,
+                    cardNotice: NoticeData(lines: card.lines, links: card.links),
+                    safety: safety
+                )
+            }
+            .buttonStyle(.bordered)
+            .padding(.top, 4)
+
+        default:
+            EmptyView()
+        }
+    }
+
+    // MARK: - Notice view
+
+    @ViewBuilder
+    private func noticeView(_ notice: NoticeData?) -> some View {
+        if let notice = notice, !(notice.lines.isEmpty && notice.links.isEmpty) {
+            VStack(alignment: .leading, spacing: 6) {
+                ForEach(notice.lines, id: \.self) { line in
+                    noticeLine(line)
+                }
+                ForEach(notice.links, id: \.self) { link in
+                    if let url = URL(string: link) {
+                        Link(link, destination: url)
+                            .font(.body)
+                    }
+                }
+            }
+            .padding(.bottom, 4)
+        }
+    }
+
+    // MARK: - Notice line helper (shared by card and notice view)
+
+    @ViewBuilder
+    private func noticeLine(_ line: String) -> some View {
+        if line == "Call: 988" {
+            Link(line, destination: URL(string: "tel:988")!)
+                .font(.title3)
+        } else if line == "Text: 988" {
+            Link(line, destination: URL(string: "sms:988")!)
+                .font(.title3)
+        } else if line == "Chat" {
+            Link(line, destination: URL(string: "https://988lifeline.org/chat/")!)
+                .font(.title3)
+        } else if line.contains("911") {
+            Link(line, destination: URL(string: "tel:911")!)
+                .font(.title3)
+        } else {
+            Text(line)
+                .font(.title3)
         }
     }
 
@@ -203,40 +319,21 @@ struct ContentView: View {
         .padding(.top, 8)
     }
 
-    // MARK: - Card line helper
-
-    @ViewBuilder
-    private func cardLine(_ line: String) -> some View {
-        if line == "Call: 988" {
-            Link(line, destination: URL(string: "tel:988")!)
-                .font(.title3)
-        } else if line == "Text: 988" {
-            Link(line, destination: URL(string: "sms:988")!)
-                .font(.title3)
-        } else if line == "Chat" {
-            Link(line, destination: URL(string: "https://988lifeline.org/chat/")!)
-                .font(.title3)
-        } else if line.contains("911") {
-            Link(line, destination: URL(string: "tel:911")!)
-                .font(.title3)
-        } else {
-            Text(line)
-                .font(.title3)
-        }
-    }
-
     // MARK: - Ask logic
 
     private func runAsk(safety: SafetyScreen) {
         let q = question.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return }
 
+        lastQuestion = q
+        lastMeetingID = selectedMeetingID
+
         // Offline safety screen first
         let safetyLabel = safety.label(for: q)
         if safetyLabel != "NONE" {
             if let card = safety.card(for: safetyLabel) {
                 askState = .card(card: CardData(
-                    label: card.lines.first ?? safetyLabel,
+                    label: safetyLabel,
                     play: false,
                     lines: card.lines,
                     links: card.links
@@ -252,19 +349,42 @@ struct ContentView: View {
         Task {
             let result = await api.ask(question: q, meetingID: selectedMeetingID)
             await MainActor.run {
-                switch result {
-                case .play(let clip, let label, let src, let notice):
-                    askState = .play(clip: clip, label: label, sourceURL: src, notice: notice)
-                case .silent(let msg, let notice):
-                    askState = .silent(message: msg, notice: notice)
-                case .card(let card):
-                    askState = .card(card: card)
-                case .resting(let msg, let notice):
-                    askState = .resting(message: msg, notice: notice)
-                case .invalid:
-                    askState = .invalid
-                }
+                applyResult(result, cardNotice: nil)
             }
+        }
+    }
+
+    /// Re-send a saved request (from "Try again" or "Search anyway").
+    private func runAskRaw(q: String, meetingID: String?, notNow: Bool, cardNotice: NoticeData?, safety: SafetyScreen) {
+        guard !q.isEmpty else { return }
+
+        askState = .loading
+        playerError = false
+
+        Task {
+            let result = await api.ask(question: q, meetingID: meetingID, notNow: notNow)
+            await MainActor.run {
+                applyResult(result, cardNotice: cardNotice)
+            }
+        }
+    }
+
+    /// Apply an AskResult, optionally merging a card's notice into the returned notice.
+    private func applyResult(_ result: AskResult, cardNotice: NoticeData?) {
+        switch result {
+        case .play(let clip, let label, let src, let notice):
+            let merged = mergeNotices([cardNotice, notice])
+            askState = .play(clip: clip, label: label, sourceURL: src, notice: merged)
+        case .silent(let msg, let notice):
+            let merged = mergeNotices([cardNotice, notice])
+            askState = .silent(message: msg, notice: merged)
+        case .card(let card):
+            askState = .card(card: card)
+        case .resting(let msg, let notice):
+            let merged = mergeNotices([cardNotice, notice])
+            askState = .resting(message: msg, notice: merged)
+        case .invalid:
+            askState = .invalid
         }
     }
 }
