@@ -85,7 +85,7 @@ export default function JudgePage() {
   return (
     <div className="stage">
       <div className="tv">
-        <div className="screen ev-screen">
+        <main className="screen ev-screen">
           <h1>For judges: Heard in three minutes</h1>
           <p>
             Each link opens Heard with a question filled in. Press Ask
@@ -132,7 +132,7 @@ export default function JudgePage() {
           <p>
             <a href="/">Back to Heard</a>
           </p>
-        </div>
+        </main>
       </div>
     </div>
   );
