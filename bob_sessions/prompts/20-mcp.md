@@ -1,0 +1,33 @@
+Agent mode. Step 7a: an MCP server for Heard, the same chain as the web page, reachable over stdio and as a hosted stateless HTTP endpoint at /api/mcp. Touch only heard_mcp/ (new), mcp/__init__.py (move it), api/app.py, tests/test_mcp.py and bob_sessions/tasks.json. Add no dependencies (mcp==1.30.0 is already pinned). Be brief: about 26 turns, no exploration.
+
+This task is B20. Its prompt is already at bob_sessions/prompts/20-mcp.md. Add B20 to bob_sessions/tasks.json (receipt slug 20-mcp, plan step "Step 7 (MCP server)", prompt 20-mcp.md, mode "Agent") in its own commit, first. Never create, edit or delete files in bob_sessions/receipts/. Commit each item as soon as its tests pass, before starting the next item; never end the session with uncommitted work.
+
+One commit per item. Write a real subject in the form "<type>: <what changed>"; body ends with the trailer "Bob-Task: B20". No Co-authored-by line. No push. Stage named paths only. ASCII only. Never print or log an environment variable's value.
+
+Why the rename: the repo folder mcp/ shadows the installed MCP SDK, so "from mcp.server.fastmcp import FastMCP" fails inside this repo.
+
+1. mkdir -p heard_mcp, then git mv mcp/__init__.py heard_mcp/__init__.py (the mcp/ folder then no longer exists). Check that ".venv/bin/python -c 'from mcp.server.fastmcp import FastMCP'" run from the repo root now works. Commit.
+
+2. heard_mcp/server.py:
+   - build_server(answer: Callable[[str, str | None], dict], meetings: Callable[[], list[dict]], allowed_hosts: list[str]) -> FastMCP. FastMCP("Heard", stateless_http=True, json_response=True, streamable_http_path="/mcp", transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=allowed_hosts, allowed_origins=[])) with TransportSecuritySettings from mcp.server.transport_security. Instructions: "Heard plays what real patients said at FDA patient meetings, in their own voices. It never writes or summarizes patient words. If no one spoke to a question it says so."
+   - Tool list_meetings() -> list[dict]: returns meetings() (each {"meeting_id", "condition", "date"}).
+   - Tool ask_heard(question: str, meeting_id: str | None = None) -> dict: returns answer(question, meeting_id) with not_now always False (this tool never skips a safety card; only the web page's card button sends not_now). On a "play" result, remove "words" and "word_times" from the clip before returning it: transcript text goes only to the browser, never to an AI client. When the result's status is "play", add "watch_url": "https://www.youtube.com/embed/" + clip video_id + "?start=" + str(math.ceil(clip start_second)) + "&end=" + str(math.floor(clip end_second)), rounded inward so it never plays outside the clip; when that end is not greater than that start, add no watch_url. Every other status (invalid, silent, resting, card) is returned unchanged. Docstring: "Ask a health question; get the moment a patient spoke to it at an FDA meeting (with the video link and transcript page and line), a safety card, or an honest no-answer. Pass meeting_id from list_meetings to stay inside one condition."
+   - allowed_hosts_from_env(env: Mapping[str, str]) -> list[str]: ["127.0.0.1:*", "localhost:*", "[::1]:*", "testserver"] plus each non-empty, stripped item of env.get("HEARD_ALLOWED_HOSTS", "") split on commas.
+   - if __name__ == "__main__": build the server from api.app's module-level loaders (item 3) and run it with transport "stdio".
+   Commit.
+
+3. api/app.py: give create_app a third optional argument allowed_hosts: list[str] | None = None (None means allowed_hosts_from_env(os.environ)), placed before the existing keyword-only evidence_factory argument (keep that argument and the GET /api/evidence route exactly as they are). Keep one lazy deps cache and one lazy meetings cache in create_app, and build the MCP server from them: answer = the same function /api/ask uses after its body checks (deps load failure returns the UNAVAILABLE card), meetings = the same list /api/meetings returns. Mount it with app.mount("/api", server.streamable_http_app()) AFTER the /api/health, /api/meetings and /api/ask routes, and give the FastAPI app a lifespan that runs "async with server.session_manager.run(): yield". Also expose module-level helpers so heard_mcp.server's __main__ can reuse the same loaders without a second copy of the code. Commit.
+
+4. tests/test_mcp.py (not marked ingest or model), with "with TestClient(create_app(fake_deps_factory, fake_meetings_factory, allowed_hosts=[...]))" so the lifespan runs; fakes as in tests/test_app.py (a play result for video_id "abc", start_second 10.0). POST to /api/mcp with headers content-type application/json and accept "application/json, text/event-stream":
+   - {"jsonrpc": "2.0", "id": 1, "method": "tools/list"} returns a result whose tool names are exactly {"list_meetings", "ask_heard"}, with no initialize call first (stateless);
+   - tools/call ask_heard {"question": "How do you sleep?", "meeting_id": "C02"} returns structured content (or JSON text content) with status "play", watch_url "https://www.youtube.com/embed/abc?start=10&end=20", and the fake search saw meeting_id "C02"; through build_server(fake_answer, ...) directly (with "await server.call_tool(...)"), a fake answer returning a clip with start_second 10.4 and end_second 19.2 gives a watch_url ending "?start=11&end=19", one with start_second 10.2 and end_second 10.9 gives no watch_url, the play result has no "words" or "word_times" key in its clip, and a fake answer returning a card or {"status": "resting", "message": "x", "notice": None} comes back unchanged with no watch_url;
+   - tools/call list_meetings returns the fake meetings list;
+   - the same tools/list with header host "evil.example" is rejected (status 421 or 403), and with allowed_hosts including "heard.example" plus header host "heard.example" it is 200;
+   - /api/health, /api/meetings and /api/ask still behave as in tests/test_app.py inside the same app;
+   - allowed_hosts_from_env({"HEARD_ALLOWED_HOSTS": " a.example , ,b.example"}) ends with ["a.example", "b.example"];
+   - "from mcp.server.fastmcp import FastMCP" works inside the test process (the shadowing folder is gone).
+   Commit.
+
+Test rules: never call pytest.skip or importorskip.
+
+Before the last commit run .venv/bin/python -m pytest -q. Everything must pass except test_guarded_commits_have_bob_task_receipt and test_bob_ledger_is_current, which fail until the runner adds the receipt and regenerates docs/BOB-LEDGER.md; never edit docs/ yourself. Reply with the commit list, the test count, and one curl command that calls ask_heard on a local uvicorn at 127.0.0.1:8000.
