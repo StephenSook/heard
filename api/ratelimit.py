@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import threading
 import time
-from collections import deque
+from collections import OrderedDict, deque
 from typing import Callable
 
 
@@ -24,14 +24,16 @@ class RateLimiter:
         window_seconds: float = 60.0,
         global_per_hour: int = 400,
         clock: Callable[[], float] = time.monotonic,
+        max_clients: int = 10000,
     ) -> None:
         self._per_client = per_client
         self._window = window_seconds
         self._global_limit = global_per_hour
         self._clock = clock
+        self._max_clients = max_clients
         self._lock = threading.Lock()
-        # client key -> deque of timestamps
-        self._clients: dict[str, deque[float]] = {}
+        # client key -> deque of timestamps (LRU order: newest at the end)
+        self._clients: OrderedDict[str, deque[float]] = OrderedDict()
         # global timestamps over the last 3600 s
         self._global: deque[float] = deque()
 
@@ -47,12 +49,25 @@ class RateLimiter:
             if len(self._global) >= self._global_limit:
                 return False
 
-            # Prune per-client window
+            # Prune stale clients from the front (oldest last-seen first)
             cutoff_client = now - self._window
+            while self._clients:
+                oldest_key, oldest_q = next(iter(self._clients.items()))
+                if oldest_q and oldest_q[-1] > cutoff_client:
+                    break
+                del self._clients[oldest_key]
+
+            # Enforce max_clients cap (drop oldest)
+            while len(self._clients) >= self._max_clients:
+                self._clients.popitem(last=False)
+
+            # Prune per-client window and move client to end (most recently seen)
             q = self._clients.get(client)
             if q is None:
                 q = deque()
                 self._clients[client] = q
+            else:
+                self._clients.move_to_end(client)
             while q and q[0] <= cutoff_client:
                 q.popleft()
 
@@ -62,10 +77,6 @@ class RateLimiter:
             # Both limits pass -- record
             q.append(now)
             self._global.append(now)
-
-            # Clean up empty client entries
-            if not q:  # pragma: no cover -- q always has the entry we just added
-                del self._clients[client]
 
             return True
 

@@ -93,3 +93,44 @@ def test_client_key_missing_header_fallback():
 def test_client_key_max_64():
     headers = {"x-forwarded-for": "A" * 100}
     assert len(client_key(headers, "x")) == 64
+
+
+# ---------------------------------------------------------------------------
+# B25b: stale-client pruning and max_clients cap
+# ---------------------------------------------------------------------------
+
+def test_stale_clients_pruned_on_next_call():
+    """50 clients each call once; after the window elapses, one new call leaves exactly 1 entry."""
+    clock = FakeClock(0.0)
+    rl = RateLimiter(
+        per_client=10,
+        window_seconds=60.0,
+        global_per_hour=10000,
+        clock=clock,
+        max_clients=10000,
+    )
+    for i in range(50):
+        rl.allow(f"client-{i}")
+    # Advance past the window
+    clock.t = 61.0
+    rl.allow("new-client")
+    assert len(rl._clients) == 1
+
+
+def test_max_clients_cap_and_per_client_still_refused():
+    """With max_clients=3, five distinct clients in one window leave at most 3 entries.
+    A client whose entry survives and is at its per-client limit is still refused.
+    """
+    clock = FakeClock(0.0)
+    rl = RateLimiter(
+        per_client=1,
+        window_seconds=60.0,
+        global_per_hour=10000,
+        clock=clock,
+        max_clients=3,
+    )
+    for i in range(5):
+        rl.allow(f"client-{i}")
+    assert len(rl._clients) <= 3
+    # client-4 is the most recently seen; it used its one slot -- must be refused
+    assert rl.allow("client-4") is False
