@@ -62,5 +62,19 @@
     "receipt_slugs": [
       "08-step2-fetch"
     ]
+  },
+  "B09": {
+    "plan_step": "Step 2 (lines)",
+    "prompt_file": "09-step2-lines.md",
+    "receipt_slugs": [
+      "09-step2-lines"
+    ]
+  },
+  "B09b": {
+    "plan_step": "Step 2 (lines tests and CI)",
+    "prompt_file": "09b-step2-lines-tests.md",
+    "receipt_slugs": [
+      "09b-step2-lines-tests"
+    ]
   }
 }

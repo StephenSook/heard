@@ -1,0 +1,23 @@
+Agent mode. Step 2b: transcript lines with Docling. Touch only the files named here. Keep it to about 30 turns.
+
+This task is B09. Its prompt is already at bob_sessions/prompts/09-step2-lines.md. Add B09 to bob_sessions/tasks.json (receipt slug 09-step2-lines, plan step "Step 2 (lines)", prompt 09-step2-lines.md). Never create, edit or delete files in bob_sessions/receipts/.
+
+One commit per item. Subject "type: summary"; body ends with the trailer "Bob-Task: B09". No Co-authored-by line. No push. Stage named paths only. docling 2.156.0 and fpdf2 are already installed in .venv; pdftotext (poppler) is on PATH.
+
+1. requirements-ingest.txt (docling==2.156.0, fpdf2) and a pytest marker "ingest" registered in pytest.ini (create it with testpaths = tests). Commit.
+
+2. pipeline/lines.py. A frozen dataclass Row(page: int, line: int, text: str); page is the 1-based PDF page index.
+   - pair_cells(cells: list[dict]) -> list[Row]. Each cell is {"page", "x", "y", "text"} (x = left edge, y = vertical centre, points). A margin number cell has text of 1 or 2 digits and x < 110. Its row text is every other cell on the same page with |y - number_y| < 3 and x > number_x, joined with single spaces in x order. Sort rows by (page, line). Pure function, no Docling import.
+   - docling_rows(pdf: Path) -> list[Row]. Docling facts (measured with 2.156.0): PdfPipelineOptions with do_ocr=False, do_table_structure=False, generate_parsed_pages=True; DocumentConverter(format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=opts)}); result.pages; for each page pg, pg.parsed_page.textline_cells gives cells with .text and .rect; convert the rect with rect.to_bottom_left_origin(page_height=pg.size.height); x = min(r_x0, r_x3), y = (r_y0 + r_y2) / 2; pg.page_no is 1-based. Build cells and call pair_cells. Do not use the DoclingDocument text (it merges the margin numbers into the body).
+   - pdftotext_rows(pdf: Path) -> list[Row]. Run pdftotext -layout <pdf> - ; pages are split on form feed (page = index + 1); a row is a line matching ^\s{0,4}(\d{1,2})\s+(\S.*)$ with a number from 1 to 28; collapse internal whitespace.
+   - body_rows(rows: list[Row]) -> list[Row]. Drop front matter: keep rows from the first row whose text, with spaces removed and upper-cased, contains "PROCEEDINGS"; if no such row, keep from the first row matching a speaker label (^(MR|MS|MRS|DR|MISS|MX)\.\s+[A-Z] or an all-caps NAME followed by ":"). Drop the back-of-book word index: from the first page in the last third of the document on which at least 30% of rows contain a page:line reference (\b\d{1,3}:\d{1,2}\b), drop that page and every later page.
+   - gate(a: list[Row], b: list[Row]) -> dict with keys common, text_differences (list of (page, line) where whitespace-normalised text differs), only_a, only_b. A transcript passes when text_differences is empty.
+   Commit.
+
+3. tests/fixtures/make_fixture_pdf.py: writes a synthetic court-transcript-style PDF with fpdf2 (never real transcript text): a cover page, a page with "P R O C E E D I N G S", two body pages with margin line numbers 1 to 25 at x of about 72 pt (one page with one space between number and text), speaker labels like "MS. EXAMPLE:" and "DR. SAMPLE:", and a final word-index page full of entries like "health 12:3 14:7". tests/test_lines.py: pure tests of pair_cells and body_rows run in the normal suite; tests that need docling or pdftotext are marked @pytest.mark.ingest and must fail, not skip, when docling or pdftotext is missing. Assert: rows have the right page and line on both spacings; the cover page and the word-index page produce no body rows; docling_rows and pdftotext_rows agree on the fixture (gate text_differences empty); a planted one-word change makes gate report that (page, line). Commit.
+
+4. .github/workflows/ci.yml: the python-tests job runs pytest -m "not ingest"; add a third job ingest-tests on ubuntu-24.04 (checkout with fetch-depth 0, Python 3.12, apt-get install -y poppler-utils, pip install -r requirements.txt -r requirements-ingest.txt, pytest -m ingest). Commit.
+
+5. pipeline/fetch.py: keep the real reason for a failure. Record each attempt's exception type and message (or "not a PDF: <first 8 bytes>") in error, and set source to "wayback" when the URL that succeeded is on web.archive.org. Add tests to tests/test_fetch.py. Commit.
+
+Before the last commit run .venv/bin/python -m pytest -q (all markers). Everything must pass except test_guarded_commits_have_bob_task_receipt, which fails until the runner adds the B09 receipt; do not work around it. Reply with the commit list and the test count.
