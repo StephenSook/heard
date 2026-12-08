@@ -125,6 +125,15 @@ def _load_vectors_sha256_set() -> set[str]:
         return set()
 
 
+def _load_model_pins() -> set[str]:
+    """Return the public model revision and file sha256 values pinned in
+    pipeline/get_model.py. They are checksums of a public download, not
+    secrets, and prompts and receipts quote them."""
+    from pipeline.get_model import FILES, REVISION
+
+    return {REVISION} | {sha for _rel, _size, sha in FILES}
+
+
 def _is_git_commit(value: str) -> bool:
     """Return True if the 40-hex value is a reachable commit in this repo."""
     if len(value) != 40:
@@ -149,6 +158,7 @@ def _scan_file_for_tokens(path: Path) -> list[str]:
     # Also treat all sha256 values from vectors.json as safe (exact match or substring).
     vectors_hashes = _load_vectors_sha256_set()
     safe_hashes |= vectors_hashes
+    safe_hashes |= _load_model_pins()
     matches = _TOKEN_RE.findall(text)
     flagged = []
     for m in matches:
@@ -183,6 +193,15 @@ def test_receipt_no_token(path: Path):
 def test_prompt_no_token(path: Path):
     hits = _scan_file_for_tokens(path)
     assert not hits, f"{path.name} contains token-like strings: {hits[:3]}"
+
+
+def test_token_scan_allows_only_the_exact_model_pins(tmp_path):
+    """Pinned model checksums pass; the same value with one character changed is flagged."""
+    pin = sorted(_load_model_pins())[0]
+    changed = ("0" if pin[0] != "0" else "1") + pin[1:]
+    f = tmp_path / "pins.md"
+    f.write_text(f"revision {pin}\nother {changed}\n")
+    assert _scan_file_for_tokens(f) == [changed]
 
 
 def test_token_scan_flags_unknown_hex(tmp_path):
