@@ -151,5 +151,13 @@
       "12b-offsets-fixes"
     ],
     "mode": "Agent"
+  },
+  "B09d": {
+    "plan_step": "Step 2 (lines layouts)",
+    "prompt_file": "09d-lines-layouts.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "09d-lines-layouts"
+    ]
   }
 }
