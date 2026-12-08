@@ -22,6 +22,7 @@ stay with Bob.
 | S6 | none (red-team R6 follow-up, no Bob prompt) | Bob key rejected at 07:21 EST, 2026-12-08 | 8565244 |
 | S7 | none (Codex and Gemini reviews of the fallback code, no Bob prompt) | Bob key rejected at 07:21 EST, 2026-12-08 | 1fba08a, be33a64, f6d0f33, 963d868, f6fc359, 3880dbb |
 | S8 | none (red-team R7 follow-up, no Bob prompt) | Bob key rejected at 08:05 EST, 2026-12-08 | 47ff1ca |
+| S9 | none (red-team R8 follow-up, no Bob prompt) | Bob key rejected at 08:05 EST, 2026-12-08 | 46d4514 |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a
