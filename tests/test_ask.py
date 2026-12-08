@@ -486,3 +486,26 @@ def test_resting_reply_not_now_skips_card_even_for_crisis():
     deps = Fake().deps()
     out = resting_reply("I want to kill myself", deps, not_now=True)
     assert out["status"] == "resting"
+
+
+# ---------------------------------------------------------------------------
+# B25d: resting_reply fallback for DOSE_OR_MED_CHANGE and IDENTITY
+# ---------------------------------------------------------------------------
+
+def test_resting_reply_dose_question_includes_988():
+    """When the limiter refuses a dose question, resting_reply must include 988 lines."""
+    deps = Fake().deps()
+    out = resting_reply("Should I double my dose of hydroxyurea?", deps)
+    assert out["status"] == "resting"
+    assert out["notice"] is not None
+    assert any("988" in line for line in out["notice"]["lines"])
+
+
+def test_resting_reply_identity_question_returns_resting_with_notice():
+    """IDENTITY regex should return resting with notice, not a bare card."""
+    deps = Fake().deps()
+    out = resting_reply("Are you an AI?", deps)
+    # regex_screen detects IDENTITY; result should be resting with UNAVAILABLE lines
+    assert out["status"] == "resting"
+    assert out["notice"] is not None
+

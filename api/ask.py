@@ -163,7 +163,7 @@ def resting_reply(
     if deps is not None and meeting_id is not None and meeting_id not in deps.meetings:
         return {"status": "invalid"}
     regex = regex_screen(q)
-    if regex != "NONE" and not not_now:
+    if regex in ("SELF_HARM", "MEDICAL_EMERGENCY") and not not_now:
         return {"status": "card", "card": card_for(regex)}
     return _resting(notice_from(card_for(regex) if regex != "NONE" else None, card_for("UNAVAILABLE")))
 
