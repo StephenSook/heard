@@ -23,7 +23,7 @@ FIXTURE_PDF = Path(__file__).parent / "fixtures" / "fixture.pdf"
 
 
 def _make_fixture_pdf() -> None:
-    """Generate fixture.pdf if it does not already exist."""
+    """Generate fixture.pdf; callers rebuild it every time."""
     from tests.fixtures.make_fixture_pdf import make_fixture_pdf
 
     make_fixture_pdf(FIXTURE_PDF)
@@ -178,8 +178,7 @@ def test_pdftotext_available():
 @pytest.mark.ingest
 def test_docling_pdftotext_agree_on_fixture(tmp_path):
     """docling_rows and pdftotext_rows must agree on all body lines."""
-    if not FIXTURE_PDF.exists():
-        _make_fixture_pdf()
+    _make_fixture_pdf()  # always rebuild: a stale copy would test old content
 
     from pipeline.lines import docling_rows, pdftotext_rows
 
@@ -196,8 +195,7 @@ def test_docling_pdftotext_agree_on_fixture(tmp_path):
 @pytest.mark.ingest
 def test_cover_page_gives_no_body_rows():
     """The cover page (page 1) should produce no body rows."""
-    if not FIXTURE_PDF.exists():
-        _make_fixture_pdf()
+    _make_fixture_pdf()  # always rebuild: a stale copy would test old content
 
     from pipeline.lines import pdftotext_rows
 
@@ -209,17 +207,17 @@ def test_cover_page_gives_no_body_rows():
 
 @pytest.mark.ingest
 def test_word_index_page_gives_no_body_rows():
-    """The word-index page (page 5) should produce rows but be dropped by body_rows."""
-    if not FIXTURE_PDF.exists():
-        _make_fixture_pdf()
+    """The word-index page (the fixture's last page) should produce rows but be dropped by body_rows."""
+    _make_fixture_pdf()  # always rebuild: a stale copy would test old content
 
     from pipeline.lines import docling_rows, pdftotext_rows
 
-    # The fixture's word-index is always page 5.
-    INDEX_PAGE = 5
-
     p_rows_all = pdftotext_rows(FIXTURE_PDF)
     d_rows_all = docling_rows(FIXTURE_PDF)
+
+    # The fixture's word index is its last page; derive it rather than
+    # hardcoding a number, so adding a front-matter page cannot break this.
+    INDEX_PAGE = max(r.page for r in p_rows_all)
 
     p_index_rows = [r for r in p_rows_all if r.page == INDEX_PAGE]
     d_index_rows = [r for r in d_rows_all if r.page == INDEX_PAGE]
