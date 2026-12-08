@@ -8,6 +8,7 @@ Checks three Bob evidence invariants:
       string (a string of 32+ hex chars or a JWT-shaped token).
   (c) The docs/BOB-TASKS.md table matches a freshly generated export.
 """
+import json
 import re
 import subprocess
 from pathlib import Path
@@ -17,8 +18,10 @@ import pytest
 REPO = Path(__file__).parent.parent
 RECEIPTS_DIR = REPO / "bob_sessions" / "receipts"
 PROMPTS_DIR = REPO / "bob_sessions" / "prompts"
+TASKS_JSON = REPO / "bob_sessions" / "tasks.json"
 BOB_TASKS_MD = REPO / "docs" / "BOB-TASKS.md"
 EXPORT_SCRIPT = REPO / "scripts" / "export_bob_evidence.py"
+VECTORS_JSON = REPO / "tests" / "vectors.json"
 
 # Directories whose changes require a Bob-Task trailer.
 GUARDED_DIRS = {"pipeline/", "api/", "web/", "mcp/"}
@@ -30,6 +33,11 @@ _TOKEN_RE = re.compile(
 )
 
 
+def _load_tasks() -> dict:
+    """Load task metadata from bob_sessions/tasks.json."""
+    return json.loads(TASKS_JSON.read_text())
+
+
 def _git(args: list[str]) -> str:
     return subprocess.check_output(
         ["git"] + args, cwd=REPO, text=True
@@ -37,17 +45,12 @@ def _git(args: list[str]) -> str:
 
 
 def _task_has_receipt(task_id: str) -> bool:
-    """Return True if any receipt file name contains the task slug."""
-    # Map task id to filename segments.
-    # B00->smoke, B01->01-plan, B02->02-plan-fixes, B03->03-step1, etc.
-    slug_map = {
-        "B00": ["smoke"],
-        "B01": ["01-plan"],
-        "B02": ["02-plan-fixes"],
-        "B03": ["03-step1"],
-        "B04": ["04-step1-fixes"],
-    }
-    slugs = slug_map.get(task_id, [task_id.lower()])
+    """Return True if any receipt file name contains any slug for the task."""
+    tasks = _load_tasks()
+    task_meta = tasks.get(task_id)
+    if task_meta is None:
+        return False
+    slugs = task_meta.get("receipt_slugs", [task_id.lower()])
     for path in RECEIPTS_DIR.glob("*.*"):
         for slug in slugs:
             if slug in path.name:
@@ -103,14 +106,57 @@ _CHECKSUM_FIELD_RE = re.compile(
 )
 
 
+def _load_vectors_sha256_set() -> set[str]:
+    """Return all sha256 values listed in tests/vectors.json sources."""
+    try:
+        data = json.loads(VECTORS_JSON.read_text())
+        return {
+            s["sha256"]
+            for s in data.get("sources", [])
+            if "sha256" in s
+        }
+    except (OSError, json.JSONDecodeError, KeyError):
+        return set()
+
+
+def _is_git_commit(value: str) -> bool:
+    """Return True if the 40-hex value is a reachable commit in this repo."""
+    if len(value) != 40:
+        return False
+    try:
+        subprocess.check_call(
+            ["git", "cat-file", "-e", f"{value}^{{commit}}"],
+            cwd=REPO,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        return True
+    except subprocess.CalledProcessError:
+        return False
+
+
 def _scan_file_for_tokens(path: Path) -> list[str]:
     """Return list of suspicious matches found in file."""
     text = path.read_text(errors="replace")
-    # Collect known-safe hex strings (file checksums in JSON metadata).
+    # Collect known-safe hex strings from JSON checksum fields in the file itself.
     safe_hashes = set(_CHECKSUM_FIELD_RE.findall(text))
+    # Also treat all sha256 values from vectors.json as safe (exact match or substring).
+    vectors_hashes = _load_vectors_sha256_set()
+    safe_hashes |= vectors_hashes
     matches = _TOKEN_RE.findall(text)
-    # Flag only matches >= 40 chars that are not known checksums.
-    return [m for m in matches if len(m) >= 40 and m not in safe_hashes]
+    flagged = []
+    for m in matches:
+        if len(m) < 40:
+            continue
+        if m in safe_hashes:
+            continue
+        # Also safe if it is a contiguous substring of any known vectors sha256.
+        if any(m in vh for vh in vectors_hashes):
+            continue
+        if _is_git_commit(m):
+            continue
+        flagged.append(m)
+    return flagged
 
 
 @pytest.mark.parametrize(
@@ -131,6 +177,16 @@ def test_receipt_no_token(path: Path):
 def test_prompt_no_token(path: Path):
     hits = _scan_file_for_tokens(path)
     assert not hits, f"{path.name} contains token-like strings: {hits[:3]}"
+
+
+def test_token_scan_flags_unknown_hex(tmp_path):
+    """A random 64-hex string not in vectors.json must be flagged."""
+    # This value is not in vectors.json and is not a git commit SHA.
+    fake_token = "a" * 64
+    f = tmp_path / "fake.jsonl"
+    f.write_text(f'{{"type": "message", "content": "{fake_token}"}}\n')
+    hits = _scan_file_for_tokens(f)
+    assert hits, "Expected the 64-hex string to be flagged but it was not"
 
 
 # ---------------------------------------------------------------------------

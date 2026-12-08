@@ -8,23 +8,7 @@ Receipt formats:
   - .json  : single JSON object (the result line itself)
   - .jsonl : one JSON object per line; last "result" type line holds stats
 
-Task mapping by filename segment:
-  smoke / smoke2  -> B00 (smoke runs)
-  01-plan         -> B01
-  02-plan-fixes   -> B02
-  03-step1        -> B03
-  (extend as new tasks are added)
-
-Prompt mapping:
-  B01 -> bob_sessions/prompts/01-plan.md
-  B02 -> bob_sessions/prompts/02-plan-fixes.md
-  B03 -> bob_sessions/prompts/03-step1.md
-
-Plan step mapping:
-  B00 -> (smoke)
-  B01 -> Step 1 (plan)
-  B02 -> Step 1 (plan fixes)
-  B03 -> Step 1
+Task mapping is read from bob_sessions/tasks.json.
 """
 
 import json
@@ -35,56 +19,51 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).parent.parent
 RECEIPTS_DIR = REPO_ROOT / "bob_sessions" / "receipts"
 PROMPTS_DIR = REPO_ROOT / "bob_sessions" / "prompts"
+TASKS_JSON = REPO_ROOT / "bob_sessions" / "tasks.json"
 OUT_FILE = REPO_ROOT / "docs" / "BOB-TASKS.md"
 
-# Ordered task list for consistent output
-TASK_ORDER = ["B00", "B01", "B02", "B03", "B04"]
 
-TASK_META = {
-    "B00": {"plan_step": "(smoke)", "prompt_file": ""},
-    "B01": {"plan_step": "Step 1 (plan)", "prompt_file": "01-plan.md"},
-    "B02": {"plan_step": "Step 1 (plan fixes)", "prompt_file": "02-plan-fixes.md"},
-    "B03": {"plan_step": "Step 1", "prompt_file": "03-step1.md"},
-    "B04": {"plan_step": "Step 1 (fixes)", "prompt_file": "04-step1-fixes.md"},
-}
-
-FILENAME_TO_TASK = {
-    "smoke": "B00",
-    "smoke2": "B00",
-    "01-plan": "B01",
-    "02-plan-fixes": "B02",
-    "03-step1": "B03",
-    "04-step1-fixes": "B04",
-}
+def _load_tasks() -> dict:
+    """Load task metadata from bob_sessions/tasks.json."""
+    return json.loads(TASKS_JSON.read_text())
 
 
-def _infer_task(filename: str) -> str:
+def _build_slug_to_task(tasks: dict) -> dict[str, str]:
+    """Build a mapping from receipt slug to task id."""
+    result = {}
+    for task_id, meta in tasks.items():
+        for slug in meta.get("receipt_slugs", []):
+            result[slug] = task_id
+    return result
+
+
+def _infer_task(filename: str, slug_to_task: dict[str, str]) -> str:
     """Map a receipt filename stem to a task id."""
-    stem = filename
-    for key, task in FILENAME_TO_TASK.items():
-        if key in stem:
-            return task
+    for slug, task_id in slug_to_task.items():
+        if slug in filename:
+            return task_id
     return "UNKNOWN"
 
 
-def _infer_mode(result: dict) -> str:
-    """Infer mode from receipt content if possible."""
-    task_id_map = {
+def _infer_mode(task_id: str) -> str:
+    """Infer mode from task id."""
+    mode_map = {
         "B00": "Ask",
         "B01": "Plan",
         "B02": "Plan",
         "B03": "Agent",
         "B04": "Agent",
+        "B05": "Agent",
     }
-    return task_id_map.get(result.get("_task"), "unknown")
+    return mode_map.get(task_id, "unknown")
 
 
-def _load_receipt(path: Path) -> dict:
+def _load_receipt(path: Path, slug_to_task: dict[str, str]) -> dict:
     """Load a receipt file and return a normalised dict."""
     suffix = path.suffix.lower()
     result = {
         "_filename": path.name,
-        "_task": _infer_task(path.stem),
+        "_task": _infer_task(path.stem, slug_to_task),
         "status": "unknown",
         "duration_ms": None,
         "session_costs": None,
@@ -123,17 +102,11 @@ def _load_receipt(path: Path) -> dict:
             except json.JSONDecodeError:
                 continue
             t = obj.get("type", "")
-            if t == "message" and obj.get("role") == "assistant":
-                # Count assistant message chunks as 1 turn change per role switch
-                # We track unique assistant turns by content
-                pass
             if t == "tool_use":
                 tool_call_count += 1
             if t == "result":
                 last_result = obj
         # Count assistant turns as number of distinct assistant message sequences
-        # Simpler: count messages where role == "assistant" and content is non-fragment
-        # Actually just count messages from the stream for display
         messages = [
             json.loads(l)
             for l in lines
@@ -195,31 +168,24 @@ def _fmt_int(val) -> str:
 
 
 def main() -> None:
-    receipts = sorted(RECEIPTS_DIR.glob("*.*"))
+    tasks = _load_tasks()
+    slug_to_task = _build_slug_to_task(tasks)
+    task_order = list(tasks.keys())
 
-    # Group receipts by task
-    by_task: dict[str, list[dict]] = {}
-    for path in receipts:
-        if path.suffix.lower() not in (".json", ".jsonl"):
-            continue
-        r = _load_receipt(path)
-        task = r["_task"]
-        by_task.setdefault(task, []).append(r)
+    receipts = sorted(RECEIPTS_DIR.glob("*.*"))
 
     # Build table rows
     rows: list[dict] = []
-    seen_tasks = set()
 
     for path in receipts:
         if path.suffix.lower() not in (".json", ".jsonl"):
             continue
-        r = _load_receipt(path)
+        r = _load_receipt(path, slug_to_task)
         task = r["_task"]
-        seen_tasks.add(task)
-        meta = TASK_META.get(task, {"plan_step": "?", "prompt_file": ""})
-        prompt_file = meta["prompt_file"]
-        plan_step = meta["plan_step"]
-        mode = _infer_mode(r)
+        meta = tasks.get(task, {"plan_step": "?", "prompt_file": ""})
+        prompt_file = meta.get("prompt_file", "")
+        plan_step = meta.get("plan_step", "?")
+        mode = _infer_mode(task)
         commits = _get_commits_for_task(task)
         commit_str = " ".join(commits) if commits else "-"
         rows.append({

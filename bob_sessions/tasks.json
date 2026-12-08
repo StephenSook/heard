@@ -1,0 +1,32 @@
+{
+  "B00": {
+    "plan_step": "(smoke)",
+    "prompt_file": "",
+    "receipt_slugs": ["smoke", "smoke2"]
+  },
+  "B01": {
+    "plan_step": "Step 1 (plan)",
+    "prompt_file": "01-plan.md",
+    "receipt_slugs": ["01-plan"]
+  },
+  "B02": {
+    "plan_step": "Step 1 (plan fixes)",
+    "prompt_file": "02-plan-fixes.md",
+    "receipt_slugs": ["02-plan-fixes"]
+  },
+  "B03": {
+    "plan_step": "Step 1",
+    "prompt_file": "03-step1.md",
+    "receipt_slugs": ["03-step1"]
+  },
+  "B04": {
+    "plan_step": "Step 1 (fixes)",
+    "prompt_file": "04-step1-fixes.md",
+    "receipt_slugs": ["04-step1-fixes"]
+  },
+  "B05": {
+    "plan_step": "Step 1 (hygiene)",
+    "prompt_file": "05-step1-hygiene.md",
+    "receipt_slugs": ["05-step1-hygiene"]
+  }
+}
