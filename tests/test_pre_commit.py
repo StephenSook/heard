@@ -106,3 +106,48 @@ def test_hook_script_is_executable():
     assert HOOK_SRC.exists(), "hooks/pre-commit.sh must exist"
     mode = HOOK_SRC.stat().st_mode
     assert mode & stat.S_IXUSR, "hooks/pre-commit.sh must be executable (chmod +x)"
+
+
+# ---------------------------------------------------------------------------
+# Transcript guard (guard 2): real transcript PDFs present in data/raw/
+# ---------------------------------------------------------------------------
+
+def _setup_guard_repo(tmp_path: Path) -> Path:
+    """A temp repo with the hook, the pipeline package, a fixture PDF in data/raw/
+    and .venv/bin/python pointing at this interpreter (CI has no .venv)."""
+    import sys
+
+    from tests.fixtures.make_fixture_pdf import make_fixture_pdf  # ingest-only dep
+
+    repo = _setup_repo(tmp_path)
+    shutil.copytree(REPO_ROOT / "pipeline", repo / "pipeline",
+                    ignore=shutil.ignore_patterns("__pycache__"))
+    (repo / "data" / "raw").mkdir(parents=True)
+    make_fixture_pdf(repo / "data" / "raw" / "fixture.pdf")
+    (repo / ".venv" / "bin").mkdir(parents=True)
+    (repo / ".venv" / "bin" / "python").symlink_to(sys.executable)
+    return repo
+
+
+def _fixture_run(repo: Path, start: int, length: int) -> str:
+    from pipeline.transcript_guard import transcript_tokens
+
+    toks = transcript_tokens(repo / "data" / "raw" / "fixture.pdf", repo / "scratch-cache")
+    assert len(toks) >= start + length
+    return " ".join(toks[start:start + length])
+
+
+@pytest.mark.ingest
+def test_guard_blocks_unquoted_26_word_transcript_run(tmp_path):
+    repo = _setup_guard_repo(tmp_path)
+    run = _fixture_run(repo, 15, 26)
+    # No double quotes, so guard 1 cannot match it; only guard 2 can block it.
+    code = _run_hook(repo, repo / "notes.md", "Notes.\n" + run.upper() + "\nEnd.")
+    assert code == 1, "the transcript guard should block a 26-word transcript run"
+
+
+@pytest.mark.ingest
+def test_guard_allows_25_word_run_and_clean_file(tmp_path):
+    repo = _setup_guard_repo(tmp_path)
+    assert _run_hook(repo, repo / "short.md", _fixture_run(repo, 15, 25)) == 0
+    assert _run_hook(repo, repo / "clean.md", "Nothing from any transcript.") == 0
