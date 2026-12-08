@@ -277,3 +277,18 @@ def test_rate_limit_different_client_still_gets_answer():
     # client B gets a normal answer
     r_b = client.post("/api/ask", json=QUESTION, headers=headers_b)
     assert r_b.json()["status"] == "play"
+
+
+def test_web_xforwardedfor_mcp_does_not_exhaust_mcp_budget():
+    """A web caller with x-forwarded-for 'mcp' must not consume an MCP caller's budget.
+
+    With per_client=1: one web call with that header exhausts the web:<hash> bucket
+    but allow("mcp:1.2.3.4") -- an MCP-keyed caller -- must still return True.
+    """
+    limiter = RateLimiter(per_client=1, window_seconds=60.0, global_per_hour=400)
+    app = create_app(FakeFactory(), lambda: MEETING_LIST, limiter=limiter)
+    client = TestClient(app)
+    # Web caller whose x-forwarded-for reads "mcp"
+    client.post("/api/ask", json=QUESTION, headers={"x-forwarded-for": "mcp"})
+    # An MCP-keyed caller must still be allowed
+    assert limiter.allow("mcp:1.2.3.4") is True

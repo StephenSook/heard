@@ -141,8 +141,6 @@ def create_app(
     _limiter = limiter if limiter is not None else RateLimiter()
 
     def _answer(question: str, meeting_id: str | None) -> dict:
-        if not _limiter.allow("mcp"):
-            return {"status": "resting", "message": RESTING_MESSAGE, "notice": None}
         try:
             loaded = deps.get()
         except Exception:
@@ -155,7 +153,7 @@ def create_app(
     def _meetings_list() -> list[dict]:
         return meetings.get()
 
-    mcp_server = build_server(_answer, _meetings_list, allowed_hosts)
+    mcp_server = build_server(_answer, _meetings_list, allowed_hosts, allow=_limiter.allow)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -197,7 +195,7 @@ def create_app(
         if not isinstance(not_now, bool):
             return _json({"status": "invalid"})
 
-        key = client_key(request.headers, request.client.host if request.client else "unknown")
+        key = "web:" + client_key(request.headers, request.client.host if request.client else "unknown")
         if not _limiter.allow(key):
             return _json({"status": "resting", "message": RESTING_MESSAGE, "notice": None})
 
