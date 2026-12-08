@@ -27,15 +27,22 @@ def _is_valid_pdf(data: bytes) -> bool:
     return data[:5] == b"%PDF-" and len(data) >= _MIN_PDF_BYTES
 
 
-def _fetch_url(url: str, opener: Callable[[str], bytes]) -> Optional[bytes]:
-    """Fetch url with opener; return bytes on success, None on any error."""
+def _fetch_url(
+    url: str, opener: Callable[[str], bytes]
+) -> tuple[Optional[bytes], Optional[str]]:
+    """Fetch url with opener.
+
+    Returns (data, None) on success or (None, reason) on failure.
+    reason is "<ExcType>: <message>" or "not a PDF: <first 8 bytes hex>".
+    """
     try:
         data = opener(url)
         if _is_valid_pdf(data):
-            return data
-        return None
-    except Exception:
-        return None
+            return data, None
+        first8 = data[:8].hex()
+        return None, f"not a PDF: {first8}"
+    except Exception as exc:
+        return None, f"{type(exc).__name__}: {exc}"
 
 
 def fetch_all(
@@ -85,25 +92,27 @@ def fetch_all(
                 pass
 
         # Try the FDA URL first.
-        data = _fetch_url(pdf_url, opener)
+        data, fda_error = _fetch_url(pdf_url, opener)
         source = "fda"
         time.sleep(pause_s)
 
         if data is None:
             # Fall back to Wayback Machine.
             wayback_url = _WAYBACK_PREFIX + pdf_url
-            data = _fetch_url(wayback_url, opener)
-            source = "wayback"
+            data, wayback_error = _fetch_url(wayback_url, opener)
+            if data is not None:
+                source = "wayback"
             time.sleep(pause_s)
 
         if data is None:
+            error_msg = f"fda: {fda_error}; wayback: {wayback_error}"
             results.append(
                 dict(
                     meeting_id=meeting_id,
                     source="failed",
                     bytes=0,
                     sha256=None,
-                    error="fetch failed from both fda and wayback",
+                    error=error_msg,
                 )
             )
             continue

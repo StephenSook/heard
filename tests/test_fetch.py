@@ -150,3 +150,93 @@ def test_both_sources_failing(tmp_path):
     assert r["sha256"] is None
     assert not (out_dir / "M05.pdf").exists()
     assert not (out_dir / "M05.pdf.part").exists()
+
+
+# ---------------------------------------------------------------------------
+# (f) error field captures exception type and message on total failure
+# ---------------------------------------------------------------------------
+
+def test_error_contains_exception_info(tmp_path):
+    fda_url = "https://www.fda.gov/media/22222/download"
+
+    def opener(url):
+        raise ConnectionError("timed out")
+
+    manifest = _make_manifest(tmp_path, [{"meeting_id": "M06", "transcript_pdf_url": fda_url}])
+    out_dir = tmp_path / "raw"
+
+    results = fetch_all(manifest, out_dir, opener=opener, pause_s=0)
+
+    r = results[0]
+    assert r["source"] == "failed"
+    assert "ConnectionError" in r["error"]
+    assert "timed out" in r["error"]
+
+
+# ---------------------------------------------------------------------------
+# (g) error field says "not a PDF" when server returns non-PDF bytes
+# ---------------------------------------------------------------------------
+
+def test_error_not_a_pdf(tmp_path):
+    fda_url = "https://www.fda.gov/media/33333/download"
+    html_body = b"<html>ok</html>" + b"z" * 10_000
+
+    def opener(url):
+        return html_body
+
+    manifest = _make_manifest(tmp_path, [{"meeting_id": "M07", "transcript_pdf_url": fda_url}])
+    out_dir = tmp_path / "raw"
+
+    results = fetch_all(manifest, out_dir, opener=opener, pause_s=0)
+
+    r = results[0]
+    assert r["source"] == "failed"
+    assert "not a PDF" in r["error"]
+
+
+# ---------------------------------------------------------------------------
+# (h) source is "wayback" only when the wayback URL actually succeeded
+# ---------------------------------------------------------------------------
+
+def test_wayback_source_only_when_wayback_succeeds(tmp_path):
+    fda_url = "https://www.fda.gov/media/44444/download"
+    wayback_url = "https://web.archive.org/web/2026id_/" + fda_url
+
+    def opener(url):
+        if url == wayback_url:
+            return _GOOD_PDF
+        raise OSError("FDA down")
+
+    manifest = _make_manifest(tmp_path, [{"meeting_id": "M08", "transcript_pdf_url": fda_url}])
+    out_dir = tmp_path / "raw"
+
+    results = fetch_all(manifest, out_dir, opener=opener, pause_s=0)
+
+    r = results[0]
+    assert r["source"] == "wayback"
+    assert r["error"] is None
+
+
+# ---------------------------------------------------------------------------
+# (i) error includes both fda and wayback failure reasons
+# ---------------------------------------------------------------------------
+
+def test_error_includes_both_failure_reasons(tmp_path):
+    fda_url = "https://www.fda.gov/media/66666/download"
+
+    def opener(url):
+        if "archive.org" in url:
+            raise TimeoutError("wayback slow")
+        raise ValueError("fda error")
+
+    manifest = _make_manifest(tmp_path, [{"meeting_id": "M09", "transcript_pdf_url": fda_url}])
+    out_dir = tmp_path / "raw"
+
+    results = fetch_all(manifest, out_dir, opener=opener, pause_s=0)
+
+    r = results[0]
+    assert r["source"] == "failed"
+    assert "fda:" in r["error"]
+    assert "wayback:" in r["error"]
+    assert "ValueError" in r["error"]
+    assert "TimeoutError" in r["error"]
