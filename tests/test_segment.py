@@ -14,6 +14,7 @@ from pipeline.lines import Row
 from pipeline.segment import (
     Turn,
     participant_turns,
+    role_counts,
     roles_record,
     segment,
     staff_surnames,
@@ -284,3 +285,164 @@ def test_strip_name_intro_single_name():
     result = strip_name_intro("My name is Alice and I am here.")
     assert "Alice" not in result
     assert "my name is [name withheld]" in result.lower()
+
+
+# ---------------------------------------------------------------------------
+# Mixed-case roster name + title row + "CDER, FDA" row -> staff
+# ---------------------------------------------------------------------------
+
+
+def test_mixed_case_name_with_title_and_cder_fda():
+    """Mixed-case 'First Last, MD' followed by a 'CDER, FDA' row is staff."""
+    front = _rows(
+        (1, 1, "Patricia Wilson, MD"),
+        (1, 2, "Reviewer"),
+        (1, 3, "CDER, FDA"),
+        (1, 4, "Mark Davenport"),
+        (1, 5, "Patient Group"),
+    )
+    surnames = staff_surnames(front)
+    assert "WILSON" in surnames
+    assert "DAVENPORT" not in surnames
+
+
+# ---------------------------------------------------------------------------
+# "FIRST LAST, FDA, CDER" on one line -> staff
+# ---------------------------------------------------------------------------
+
+
+def test_name_with_fda_cder_on_one_line():
+    """'First Last, FDA, CDER' on a single line is staff."""
+    front = _rows(
+        (1, 1, "Janet Rivera, FDA, CDER"),
+        (1, 2, "Robert Green"),
+        (1, 3, "Some Other Affiliation"),
+    )
+    surnames = staff_surnames(front)
+    assert "RIVERA" in surnames
+    assert "GREEN" not in surnames
+
+
+# ---------------------------------------------------------------------------
+# FDA REPRESENTATIVES: header -> names inside are staff until PANELISTS:
+# ---------------------------------------------------------------------------
+
+
+def test_fda_representatives_header_section():
+    """Names under 'FDA REPRESENTATIVES:' header are staff; stops at 'PANELISTS:'."""
+    front = _rows(
+        (1, 1, "FDA REPRESENTATIVES:"),
+        (1, 2, "Alice Nguyen"),
+        (1, 3, "Bob Chen"),
+        (1, 4, "PANELISTS:"),
+        (1, 5, "Carol Osei"),
+    )
+    surnames = staff_surnames(front)
+    assert "NGUYEN" in surnames
+    assert "CHEN" in surnames
+    assert "OSEI" not in surnames
+
+
+# ---------------------------------------------------------------------------
+# Participant listed just BEFORE an FDA STAFF header is NOT staff
+# ---------------------------------------------------------------------------
+
+
+def test_participant_before_fda_staff_header_not_staff():
+    """A name appearing before an 'FDA STAFF' header is not automatically staff."""
+    front = _rows(
+        (1, 1, "Carol Osei"),
+        (1, 2, "Patient Community"),
+        (1, 3, "FDA STAFF"),
+        (1, 4, "David Park"),
+    )
+    surnames = staff_surnames(front)
+    assert "OSEI" not in surnames
+    assert "PARK" in surnames
+
+
+# ---------------------------------------------------------------------------
+# Self-introduction: body turn with title + FDA affiliation -> staff
+# ---------------------------------------------------------------------------
+
+
+def test_self_intro_title_fda_is_staff():
+    """'My name is Pat Example and I am the Associate Director in the Division
+    of Example Products' makes that speaker staff."""
+    rows = _rows(
+        (5, 1, "P R O C E E D I N G S"),
+        (5, 2, "STAFFPERSON: My name is Pat Example and I am the Associate "
+               "Director in the Division of Example Products at CDER."),
+        (5, 3, "PARTICIPANT: I live with this condition every day."),
+    )
+    turns = segment(rows, MID)
+    staff_t = [t for t in turns if t.role == "staff"]
+    participant_t = [t for t in turns if t.role == "participant"]
+    assert len(staff_t) == 1
+    assert len(participant_t) == 1
+
+
+# ---------------------------------------------------------------------------
+# Gratitude mention of FDA does NOT make a patient turn staff
+# ---------------------------------------------------------------------------
+
+
+def test_grateful_to_fda_stays_participant():
+    """'I'm so grateful to the FDA for listening' stays participant."""
+    rows = _rows(
+        (5, 1, "P R O C E E D I N G S"),
+        (5, 2, "PATIENTVOICE: I'm so grateful to the FDA for listening to us."),
+    )
+    turns = segment(rows, MID)
+    assert len(turns) == 1
+    assert turns[0].role == "participant"
+
+
+# ---------------------------------------------------------------------------
+# OPERATOR and UNIDENTIFIED FEMALE SPEAKER get role "other"
+# ---------------------------------------------------------------------------
+
+
+def test_operator_gets_role_other():
+    """OPERATOR label gets role='other' and is excluded from participant_turns."""
+    rows = _rows(
+        (5, 1, "P R O C E E D I N G S"),
+        (5, 2, "OPERATOR: Please state your name."),
+        (5, 3, "UNIDENTIFIED FEMALE SPEAKER: Hello."),
+        (5, 4, "REGULARVOICE: My comment."),
+    )
+    turns = segment(rows, MID)
+    other_t = [t for t in turns if t.role == "other"]
+    assert len(other_t) == 2
+    p_turns = participant_turns(turns)
+    assert all(t.role == "participant" for t in p_turns)
+    # OPERATOR and UNIDENTIFIED not in participant_turns
+    assert not any("Please state" in t.text for t in p_turns)
+    assert not any("Hello." in t.text for t in p_turns)
+
+
+# ---------------------------------------------------------------------------
+# role_counts returns distinct speakers per role
+# ---------------------------------------------------------------------------
+
+
+def test_role_counts_distinct_speakers():
+    """role_counts returns the number of distinct label_hash values per role."""
+    rows = _rows(
+        (2, 1, "Alice Wang"),
+        (2, 2, "CDER"),
+        (5, 1, "P R O C E E D I N G S"),
+        (5, 2, "WANG: Staff remark one."),
+        (5, 3, "WANG: Staff remark two."),
+        (5, 4, "OPERATOR: Please hold."),
+        (5, 5, "SPEAKERALPHA: My experience."),
+        (5, 6, "SPEAKERBETA: Another story."),
+    )
+    turns = segment(rows, MID)
+    counts = role_counts(turns)
+    # WANG has 2 turns but is 1 distinct speaker
+    assert counts.get("staff", 0) == 1
+    # OPERATOR is 1 distinct "other" speaker
+    assert counts.get("other", 0) == 1
+    # Two distinct participant speakers
+    assert counts.get("participant", 0) == 2
