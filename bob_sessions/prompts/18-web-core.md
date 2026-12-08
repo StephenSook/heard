@@ -1,0 +1,30 @@
+Agent mode. Step 5a: the web page core loop, plain styling (a design pass comes later). Touch only files under web/ (not web/node_modules, not web/package-lock.json) and bob_sessions/tasks.json. Add no npm dependencies. Be brief: about 28 turns, no exploration.
+
+This task is B18. Its prompt is already at bob_sessions/prompts/18-web-core.md. Add B18 to bob_sessions/tasks.json (receipt slug 18-web-core, plan step "Step 5 (web core loop)", prompt 18-web-core.md, mode "Agent") in its own commit, first. Never create, edit or delete files in bob_sessions/receipts/. Commit each item as soon as its checks pass, before starting the next item; never end the session with uncommitted work.
+
+One commit per item. Write a real subject in the form "<type>: <what changed>"; body ends with the trailer "Bob-Task: B18". No Co-authored-by line. No push. Stage named paths only. ASCII punctuation in every file and every string on screen: no em dash, en dash, curly quote or ellipsis character. Never hard-code a YouTube video id, a start time or any transcript words anywhere under web/; they come only from the API response.
+
+The API (built separately) answers GET /api/meetings with {"meetings": [{"meeting_id": string, "condition": string, "date": string}]}, and POST /api/ask with JSON body {"question": string, "meeting_id": string | null, "not_now": boolean}. A Notice is {"lines": string[], "links": string[]}. The answer is one of:
+- {"status": "invalid"}
+- {"status": "silent", "message": string, "notice": Notice (optional)}
+- {"status": "resting", "message": string, "notice": Notice | null}
+- {"status": "card", "card": {"label": string, "play": false, "lines": string[], "links": string[]}}
+- {"status": "play", "clip": {"id": string, "video_id": string, "start_second": number, "end_second": number, "words": string[], "word_times": (number|null)[], "interpolated": boolean}, "label": string, "source_url": string, "notice": Notice | null}
+
+1. web/lib/highlight.mjs (plain JavaScript, no imports):
+   - export function activeWordIndex(wordTimes, t) returns the index of the last word whose time is not null and is <= t, or -1 when no such word exists.
+   - export function mergeNotice(...notices) takes Notice objects, null or undefined (null and undefined are skipped) and returns one Notice with their lines and links in order, skipping any line or link already present, or null when both lists are empty.
+   web/lib/highlight.test.mjs uses node:test and node:assert: times [1, 2, null, 4] give -1 at t=0.5, 0 at t=1, 1 at t=3.9 (the null is skipped), 3 at t=4 and 3 at t=99; an empty list gives -1; mergeNotice({lines: ["a", "b"], links: ["x"]}, {lines: ["b", "c"], links: ["x"]}) gives {lines: ["a", "b", "c"], links: ["x"]}; mergeNotice(null, undefined) gives null. Set web/package.json "test" to "node --test lib/*.test.mjs". Run npm test in web/. Commit.
+
+2. web/app/layout.tsx and web/app/page.tsx (App Router, "use client" in the page):
+   - Title "Heard". One line under it: "Ask a health question. Hear a patient who answered it at an FDA meeting." A select with a visible label "Condition": first option "All meetings" (sends meeting_id null), then one option per meeting from GET /api/meetings showing its condition (if that call fails, only "All meetings"). A text input with a visible label "Your question" and a button "Ask". Enter submits. While waiting, the button reads "Listening..." written with three periods, and is disabled.
+   - The result area has aria-live="polite". A Notice is shown as one paragraph per line, then each link as a link whose text is its own URL.
+   - invalid: "Please type a question." silent and resting: show the notice when present, then the message. resting also shows a button "Try again" that sends exactly the same request again.
+   - card: show the card's lines and links as a Notice; no player. Under it, one button. For label "UNAVAILABLE" its text is "Try again" and it sends the same question with "not_now": false. For "DOSE_OR_MED_CHANGE" and "IDENTITY" its text is "Show me what patients said about it."; for every other label it is "This isn't happening right now. Show me what patients said." Those two send the same question with "not_now": true, and the page keeps that card's lines and links on screen for the answer to that request: the Notice shown is mergeNotice({lines: card.lines, links: card.links}, response notice), so the card's numbers stay even if the answer has no notice.
+   - play: show the Notice (merged as above when the request came from a card button) above the player when it is not null. Then a YouTube player made with the IFrame Player API (load https://www.youtube.com/iframe_api once; new YT.Player in a div at 480x270, max-width 100%), started with loadVideoById({videoId, startSeconds: start_second, endSeconds: end_second}). Nothing may be drawn over the player. Below it, the clip words in a large paragraph; every 100 ms while the player exists, read player.getCurrentTime() and mark the word at activeWordIndex(word_times, time) with a <mark> element (so the highlight is not shown by color alone). Then the label as text, a link "Read the FDA transcript" to source_url, and a link "Ask to remove this clip" to "https://github.com/StephenSook/heard/issues/new?title=" + encodeURIComponent("Remove clip " + clip.id).
+   - A new question removes the old player first.
+   Commit.
+
+3. web/next.config.mjs: in development only (process.env.NODE_ENV === "development"), rewrite /api/:path* to http://127.0.0.1:8000/api/:path*. Run npm run build in web/ first (it writes web/tsconfig.json, which you commit; web/next-env.d.ts is gitignored, leave it uncommitted), then npx tsc --noEmit in web/, and make both pass. Commit.
+
+Before the last commit run npm test in web/ and .venv/bin/python -m pytest -q at the repo root. Everything must pass except test_guarded_commits_have_bob_task_receipt and test_bob_ledger_is_current, which fail until the runner adds the receipt and regenerates docs/BOB-LEDGER.md; never edit docs/ yourself. Reply with the commit list and the check results.
