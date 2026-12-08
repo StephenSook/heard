@@ -5,12 +5,16 @@ Reads the full git history (CI uses fetch-depth 0).
 Fails if any commit:
   - has a subject line longer than 100 characters
   - has a subject that equals exactly "type: summary" (the literal placeholder)
-  - has a message body that contains "co-authored-by" (case-insensitive)
+  - has a "Co-authored-by:" trailer line (case-insensitive)
+  - has a "Generated with" attribution line (case-insensitive)
+Both rules match whole lines, so a commit message may still mention the
+words in prose (for example when it describes this test).
 
 The offending short SHA is named in each failure message.
 """
 from __future__ import annotations
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -25,27 +29,48 @@ def _git(args: list[str]) -> str:
 
 def _all_commits() -> list[tuple[str, str, str]]:
     """Return list of (short_sha, subject, full_body) for every commit."""
-    # Get all SHAs in history.
-    shas = _git(["log", "--format=%H"]).splitlines()
+    out = _git(["log", "--format=%H%x00%B%x01"])
     commits = []
-    for sha in shas:
-        if not sha.strip():
+    for record in out.split("\x01"):
+        record = record.strip("\n")
+        if not record.strip():
             continue
-        short = sha[:8]
-        body = _git(["log", "-1", "--format=%B", sha])
+        sha, _, body = record.partition("\x00")
         lines = body.splitlines()
         subject = lines[0].strip() if lines else ""
-        commits.append((short, subject, body))
+        commits.append((sha.strip()[:8], subject, body))
     return commits
 
 
+_CO_AUTHOR_LINE = re.compile(r"^\s*co-authored-by\s*:", re.IGNORECASE | re.MULTILINE)
+_GENERATED_LINE = re.compile(r"^\W*generated with\b", re.IGNORECASE | re.MULTILINE)
+
+
 def test_no_co_authored_by():
-    """No commit message contains 'co-authored-by' (case-insensitive)."""
+    """No commit message has a Co-authored-by trailer line."""
     failures = []
     for short, _subject, body in _all_commits():
-        if "co-authored-by" in body.lower():
-            failures.append(f"{short}: message contains 'co-authored-by'")
+        if _CO_AUTHOR_LINE.search(body):
+            failures.append(f"{short}: message has a Co-authored-by trailer line")
     assert not failures, "\n".join(failures)
+
+
+def test_no_generated_with_line():
+    """No commit message has a 'Generated with' attribution line."""
+    failures = []
+    for short, _subject, body in _all_commits():
+        if _GENERATED_LINE.search(body):
+            failures.append(f"{short}: message has a 'Generated with' line")
+    assert not failures, "\n".join(failures)
+
+
+def test_trailer_patterns_match_lines_not_prose():
+    """The patterns catch real trailer lines and ignore prose mentions."""
+    assert _CO_AUTHOR_LINE.search("feat: x\n\nCo-Authored-By: A <a@b>")
+    assert _CO_AUTHOR_LINE.search("feat: x\n\n  co-authored-by:A")
+    assert not _CO_AUTHOR_LINE.search("evidence: x\n\na planted Co-authored-by commit turns it red")
+    assert _GENERATED_LINE.search("feat: x\n\n\U0001F916 Generated with [Claude Code](https://x)")
+    assert not _GENERATED_LINE.search("docs: x\n\nthe table is generated with a script")
 
 
 def test_no_literal_type_summary_subject():
