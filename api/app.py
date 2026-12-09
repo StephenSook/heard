@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from api import granite
-from api.ask import MAX_QUESTION_CHARS, RESTING_MESSAGE, Deps, ask, input_ok, resting_reply
+from api.ask import MAX_QUESTION_CHARS, RESTING_MESSAGE, Deps, ask, input_ok, load_removed, resting_reply
 from api.evidence import load_evidence
 from api.ratelimit import RateLimiter, client_key
 from api.safety import card_for
@@ -76,6 +76,7 @@ def build_deps(root: Path, env: Mapping[str, str]) -> Deps:
         judge=judge,
         meetings=load_meetings(root / "data/meetings.csv"),
         route=lambda q: searcher.route(q),
+        removed=load_removed(root / "data/removed_clips.txt"),
     )
 
 

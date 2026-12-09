@@ -1,0 +1,2 @@
+# Clip ids removed at a speaker's request, one per line. The API never plays a listed clip.
+# Format: the clip id shown in the request, for example C11-71-17-137.

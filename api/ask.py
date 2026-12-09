@@ -8,7 +8,8 @@ writes is ASCII; clip words are copied from the chunk with ascii_punct applied.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Callable
 
 from api.granite import GraniteResting
@@ -84,6 +85,7 @@ class Deps:
     judge: Callable[[str, str], str | None]
     meetings: dict[str, dict]
     route: Callable[[str], str | None] | None = None
+    removed: frozenset[str] = field(default_factory=frozenset)
 
 
 def ascii_punct(text: str) -> str:
@@ -91,6 +93,27 @@ def ascii_punct(text: str) -> str:
     for char, repl in _ASCII_PUNCT.items():
         text = text.replace(char, repl)
     return text
+
+
+_CLIP_ID_RE = re.compile(r"^C\d+-\d+-\d+-\d+$")
+
+
+def load_removed(path: Path) -> frozenset[str]:
+    r"""Read the removal list; return a frozenset of clip ids.
+
+    Blank lines and lines starting with '#' are skipped.
+    Raises ValueError for any line that does not match ^C\d+-\d+-\d+-\d+$.
+    """
+    ids: list[str] = []
+    with open(path, encoding="utf-8") as fh:
+        for lineno, raw in enumerate(fh, 1):
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            if not _CLIP_ID_RE.match(line):
+                raise ValueError(f"removed_clips.txt line {lineno}: invalid id {line!r}")
+            ids.append(line)
+    return frozenset(ids)
 
 
 _TITLES = {
@@ -301,6 +324,8 @@ def ask(
     # e. Search.
     search_id = meeting_id if meeting_id is not None else routed_id
     results = deps.search(q, SEARCH_DEPTH, search_id)
+    if deps.removed:
+        results = [r for r in results if r.get("id") not in deps.removed]
     if not results:
         if routed_id is not None:
             routed_condition = deps.meetings[routed_id]["condition"]
