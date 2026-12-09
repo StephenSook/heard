@@ -186,7 +186,7 @@ def _silent(notice: dict | None, meeting_id: str | None = None, routed_condition
         msg = (
             "No one in the closest meeting, "
             + routed_condition
-            + ", spoke to that question. Pick a meeting on the deck to search another one."
+            + ", spoke to that question. Pick a meeting to search another one."
         )
     elif meeting_id is not None:
         msg = SILENT_ONE_MESSAGE

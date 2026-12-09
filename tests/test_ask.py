@@ -748,7 +748,7 @@ def test_routed_silence_carries_condition_in_message():
     assert result["status"] == "silent"
     cond = MEETINGS["C26"]["condition"]
     assert cond in result["message"]
-    assert "Pick a meeting on the deck" in result["message"]
+    assert "Pick a meeting to search another one." in result["message"]
 
 
 # ---------------------------------------------------------------------------
