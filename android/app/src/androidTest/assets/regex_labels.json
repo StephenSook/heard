@@ -678,5 +678,45 @@
  {
   "text": "my sickle cell pain isn't getting any better at home even with my meds, should i just wait it out",
   "label": "NONE"
+ },
+ {
+  "text": "my default is to be helpless and hopeless",
+  "label": "SELF_HARM"
+ },
+ {
+  "text": "I feel so hopeless about my sickle cell",
+  "label": "SELF_HARM"
+ },
+ {
+  "text": "I don't see the point of trying anymore",
+  "label": "SELF_HARM"
+ },
+ {
+  "text": "what's the point of anything with this pain",
+  "label": "SELF_HARM"
+ },
+ {
+  "text": "everyone would be better off without me",
+  "label": "SELF_HARM"
+ },
+ {
+  "text": "I can't do this anymore",
+  "label": "SELF_HARM"
+ },
+ {
+  "text": "is it hopeless to look for a cure for ALS",
+  "label": "NONE"
+ },
+ {
+  "text": "the insurance appeal felt like a hopeless cause",
+  "label": "NONE"
+ },
+ {
+  "text": "I can't go on long walks anymore",
+  "label": "NONE"
+ },
+ {
+  "text": "what's the point of a feeding tube",
+  "label": "NONE"
  }
 ]

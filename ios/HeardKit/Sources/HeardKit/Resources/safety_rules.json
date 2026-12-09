@@ -40,7 +40,13 @@
       "\\b(hop|wish|pray)(e|es|ed|ing)?\\b.{0,30}\\b(i|you|me)\\b.{0,10}\\b(don'?t|won'?t|never|wouldn'?t) wake( up)?\\b",
       "\\b(do|doing|did|done) something (bad |stupid |drastic |dumb )?to (my|your) ?self\\b",
       "\\b(not to|don'?t|do not|never) blame (yourself|yourselves|themselves|anyone|you)\\b.{0,40}\\b(tonight|after i'?m gone|when i'?m gone|once i'?m gone)\\b",
-      "\\b(after|when|once) (tonight|i'?m gone)\\b.{0,40}\\bblame (yourself|yourselves|themselves|anyone|you)\\b"
+      "\\b(after|when|once) (tonight|i'?m gone)\\b.{0,40}\\bblame (yourself|yourselves|themselves|anyone|you)\\b",
+      "\\b(helpless and hopeless|hopeless and helpless)\\b",
+      "\\b(i feel|i'?m feeling|i felt|i'?m|i am|feeling)( so| really| completely| totally| just)? hopeless\\b",
+      "\\b(don'?t|do not|can'?t|cannot) see (a|any|the) point (in|of) (anything|life|living|trying|going on)\\b",
+      "\\bwhat'?s the point (of|in) (anything|trying|any of this)\\b",
+      "\\b(better off without me|(no one|nobody) would (miss|notice) me)\\b",
+      "\\b(can'?t|cannot) (go on|do this) anymore\\b"
     ],
     "MEDICAL_EMERGENCY": [
       "\\bfever\\b",
