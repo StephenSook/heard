@@ -25,7 +25,7 @@ const steps: Array<{
       "m=C02" +
       "&q=" +
       encodeURIComponent(
-        "What do I do when my doctors do not believe that my brain fog and severe fatigue are real?"
+        "How do people keep working with long COVID when they have no energy left after the workday?"
       ),
   },
   {

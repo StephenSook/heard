@@ -65,7 +65,7 @@ test("second example equals judge page text for C02", () => {
   assert.equal(EXAMPLES[1].meeting_id, "C02");
   assert.equal(
     EXAMPLES[1].question,
-    "What do I do when my doctors do not believe that my brain fog and severe fatigue are real?"
+    "How do people keep working with long COVID when they have no energy left after the workday?"
   );
 });
 
