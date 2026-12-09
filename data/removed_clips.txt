@@ -1,2 +1,14 @@
 # Clip ids removed at a speaker's request, one per line. The API never plays a listed clip.
 # Format: the clip id shown in the request, for example C11-71-17-137.
+# Removed by the maintainers on 2026-12-09 after a name screen of the index: in each of these
+# clips a speaker says their own name, or names a child or family member. The video says the
+# name out loud, so hiding the text is not enough. None of them was played in the published evals.
+C01-130-14-0
+C05-44-10-724
+C06-103-17-0
+C12-101-5-0
+C12-117-1-0
+C17-80-8-0
+C23-83-16-0
+C23-94-18-0
+C24-175-14-0
