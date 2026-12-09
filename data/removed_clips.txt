@@ -1488,3 +1488,55 @@ C09-193-5-0
 C09-219-6-0
 C27-52-19-62
 C27-69-7-0
+
+# Removed by the maintainers on 2026-12-09: no name is said, but the speaker can be identified by role, for
+# example a named organization they lead, a public office or a unique job, together with their own or a family
+# member's health. In the final run Heard's engine played one of these (scored wrong) and keyword search played
+# two (scored wrong); in the addendum keyword search played one (scored wrong). No published number moves.
+C01-187-18-0
+C01-233-11-0
+C01-55-14-259
+C02-111-19-0
+C02-51-15-339
+C03-86-15-0
+C05-171-12-0
+C08-113-11-1103
+C08-204-18-0
+C08-210-5-0
+C10-105-1-0
+C10-109-16-0
+C10-58-14-0
+C10-58-14-552
+C10-85-2-0
+C11-180-6-0
+C12-144-14-709
+C12-179-3-343
+C12-230-14-0
+C13-95-9-255
+C15-160-15-0
+C15-67-13-0
+C15-67-13-128
+C15-72-4-0
+C16-132-15-193
+C17-189-20-0
+C17-47-13-0
+C17-52-2-0
+C19-171-7-0
+C19-171-7-363
+C22-165-4-0
+C22-35-18-137
+C23-115-3-89
+C23-137-8-0
+C23-232-13-0
+C24-58-22-0
+C25-155-7-0
+C26-134-20-143
+C26-240-15-0
+C26-95-20-0
+C27-151-1-0
+C29-102-11-859
+C29-132-10-63
+C29-197-16-0
+C29-47-9-0
+C29-53-12-286
+C29-73-15-0
