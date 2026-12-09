@@ -4,34 +4,39 @@ from __future__ import annotations
 
 import pytest
 
-from api.conditions import outside_condition
+from api.conditions import OUTSIDE_MESSAGE, UNINDEXED_MESSAGE, outside_condition
+
+# The 20 meetings that are currently indexed.
+INDEXED = frozenset({
+    "C01", "C02", "C05", "C06", "C08", "C09", "C10", "C11",
+    "C12", "C13", "C16", "C17", "C19", "C23", "C24", "C25",
+    "C26", "C27", "C28", "C29",
+})
 
 
 @pytest.mark.parametrize(
     "question, expected",
     [
-        # Returns the display name for outside conditions.
+        # Returns the OUTSIDE message for outside conditions.
         (
             "How do people with ALS keep talking with their family when speech gets hard?",
-            "ALS",
+            OUTSIDE_MESSAGE.format(name="ALS"),
         ),
-        ("I have MS and my legs give out", "multiple sclerosis"),
-        ("how do people manage diabetes at work", "diabetes"),
-        ("lupus flares and sunlight", "lupus"),
-        # Returns None when an archive alias is present (covered condition).
+        ("I have MS and my legs give out", OUTSIDE_MESSAGE.format(name="multiple sclerosis")),
+        ("how do people manage diabetes at work", OUTSIDE_MESSAGE.format(name="diabetes")),
+        ("lupus flares and sunlight", OUTSIDE_MESSAGE.format(name="lupus")),
+        # Returns None when an indexed archive condition is present.
         ("I have lupus and fibromyalgia", None),
-        ("diabetic neuropathy burning feet at night", None),
         ("How do you explain sickle cell pain to an ER doctor?", None),
         # Returns None for honorific "Ms." -- not the condition abbreviation.
         ("Ms. Lee asked about fatigue", None),
         # Returns None when no condition is named at all.
         ("what helps with fatigue on bad days", None),
-        # Returns None when an archive alias is present alongside outside terms.
+        # Returns None when an indexed archive alias is present alongside outside terms.
         ("kidney transplant and dialysis", None),
-        ("lung cancer and COPD", None),
         # Lowercase "ms" must not match (only uppercase \bMS\b is CASE-SENSITIVE).
         ("my ms is flaring", None),
-        # Returns None when "ulcer" or "sore" appears (covered via archive alias).
+        # Returns None when "ulcer" or "sore" appears (C01 chronic wounds, indexed).
         (
             "My partner has diabetic ulcers on his foot that will not heal."
             " What can we do at home to help them close?",
@@ -39,8 +44,31 @@ from api.conditions import outside_condition
         ),
         ("pressure sores from sitting all day", None),
         # "ulcerative colitis" still gates (OUTSIDE pattern fires, archive alias does not).
-        ("ulcerative colitis flares at school", "ulcerative colitis"),
+        ("ulcerative colitis flares at school", OUTSIDE_MESSAGE.format(name="ulcerative colitis")),
+        # Unindexed archive conditions return the UNINDEXED message.
+        (
+            "diabetic neuropathy burning feet at night",
+            UNINDEXED_MESSAGE.format(name="neuropathic pain"),
+        ),
+        (
+            "lung cancer and COPD",
+            UNINDEXED_MESSAGE.format(name="lung cancer"),
+        ),
+        # Huntington's disease is in the archive but not indexed.
+        (
+            "How do caregivers cope when a parent has Huntington's?",
+            UNINDEXED_MESSAGE.format(name="Huntington's disease"),
+        ),
+        # Parkinson's disease is in the archive but not indexed.
+        (
+            "How do people with Parkinson's keep working when their hands shake?",
+            UNINDEXED_MESSAGE.format(name="Parkinson's disease"),
+        ),
+        # HIV (C14) is not indexed, but chronic pain (C08) is indexed -> None.
+        ("I have HIV and chronic pain", None),
+        # sickle cell (C26, indexed) wins over HIV (C14, not indexed) -> None.
+        ("sickle cell and HIV", None),
     ],
 )
 def test_outside_condition(question: str, expected: str | None) -> None:
-    assert outside_condition(question) == expected
+    assert outside_condition(question, INDEXED) == expected

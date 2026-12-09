@@ -3,58 +3,40 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 
-# Patterns that identify conditions covered by at least one archive meeting.
-# Any match means the question names a covered condition; outside_condition
-# returns None without checking OUTSIDE.
-ARCHIVE_ALIASES: tuple[str, ...] = (
-    r"\bwound",
-    r"\bcovid",
-    r"\balopecia",
-    r"\balpha-?1\b",
-    r"\baatd\b",
-    r"\bautis",
-    r"\basd\b",
-    r"\bbreast cancer",
-    r"\bchagas",
-    r"\bchronic pain",
-    r"\bsexual dysfunction",
-    r"\bfibromyalgia",
-    r"\bfunctional (gi|gastro)",
-    r"\bibs\b",
-    r"\birritable bowel",
-    r"\bgastroparesis",
-    r"\bdyspepsia",
-    r"\bhemophilia",
-    r"\bangioedema",
-    r"\bhae\b",
-    r"\bhiv\b",
-    r"\bhuntington",
-    r"\bpulmonary fibrosis",
-    r"\bipf\b",
-    r"\binborn error",
-    r"\bpku\b",
-    r"\bphenylketonuria",
-    r"\blung cancer",
-    r"\bnarcolep",
-    r"\bneuropath",
-    r"\bntm\b",
-    r"\bmycobacter",
-    r"\bparkinson",
-    r"\btransplant",
-    r"\bpsoria",
-    r"\bpulmonary arterial hypertension",
-    r"\bpah\b",
-    r"\bsickle",
-    r"\bscd\b",
-    r"\bstimulant",
-    r"\bmeth(amphetamine)?\b",
-    r"\bcocaine",
-    r"\bscleroderma",
-    r"\bsystemic sclerosis",
-    r"\bvitiligo",
-    r"\bulcers?\b",
-    r"\bsores?\b",
+# (meeting_id, display_name, (pattern, ...)) for every archive meeting.
+# Matched case-insensitively on the normalised question.
+ARCHIVE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("C01", "chronic wounds",                    (r"\bwound", r"\bulcers?\b", r"\bsores?\b")),
+    ("C02", "Long COVID",                         (r"\bcovid",)),
+    ("C03", "alopecia areata",                    (r"\balopecia",)),
+    ("C04", "alpha-1 antitrypsin deficiency",     (r"\balpha-?1\b", r"\baatd\b")),
+    ("C05", "autism",                             (r"\bautis", r"\basd\b")),
+    ("C06", "breast cancer",                      (r"\bbreast cancer",)),
+    ("C07", "Chagas disease",                     (r"\bchagas",)),
+    ("C08", "chronic pain",                       (r"\bchronic pain",)),
+    ("C09", "female sexual dysfunction",          (r"\bsexual dysfunction",)),
+    ("C10", "fibromyalgia",                       (r"\bfibromyalgia",)),
+    ("C11", "functional GI disorders",            (r"\bfunctional (gi|gastro)", r"\bibs\b", r"\birritable bowel", r"\bgastroparesis", r"\bdyspepsia")),
+    ("C12", "hemophilia",                         (r"\bhemophilia",)),
+    ("C13", "hereditary angioedema",              (r"\bangioedema", r"\bhae\b")),
+    ("C14", "HIV",                                (r"\bhiv\b",)),
+    ("C15", "Huntington's disease",               (r"\bhuntington",)),
+    ("C16", "pulmonary fibrosis",                 (r"\bpulmonary fibrosis", r"\bipf\b")),
+    ("C17", "inborn errors of metabolism",        (r"\binborn error", r"\bpku\b", r"\bphenylketonuria")),
+    ("C18", "lung cancer",                        (r"\blung cancer",)),
+    ("C19", "narcolepsy",                         (r"\bnarcolep",)),
+    ("C20", "neuropathic pain",                   (r"\bneuropath",)),
+    ("C21", "NTM lung infections",                (r"\bntm\b", r"\bmycobacter")),
+    ("C22", "Parkinson's disease",                (r"\bparkinson",)),
+    ("C23", "organ transplant",                   (r"\btransplant",)),
+    ("C24", "psoriasis",                          (r"\bpsoria",)),
+    ("C25", "pulmonary arterial hypertension",    (r"\bpulmonary arterial hypertension", r"\bpah\b")),
+    ("C26", "sickle cell disease",                (r"\bsickle", r"\bscd\b")),
+    ("C27", "stimulant use disorder",             (r"\bstimulant", r"\bmeth(amphetamine)?\b", r"\bcocaine")),
+    ("C28", "systemic sclerosis",                 (r"\bscleroderma", r"\bsystemic sclerosis")),
+    ("C29", "vitiligo",                           (r"\bvitiligo",)),
 )
 
 # Patterns that must be matched case-sensitively (on the original question text).
@@ -105,31 +87,50 @@ OUTSIDE_MESSAGE = (
     " Pick a meeting to hear people who live with other conditions."
 )
 
+UNINDEXED_MESSAGE = (
+    "Heard can't play the FDA meeting about {name} yet."
+    " Pick a meeting to hear people who live with other conditions."
+)
+
 
 def _normalise(question: str) -> str:
     """Lowercase and replace curly apostrophes with straight ones."""
     return question.lower().replace("\u2018", "'").replace("\u2019", "'")
 
 
-def outside_condition(question: str) -> str | None:
-    """Return the display name of the first OUTSIDE condition the question names.
+def outside_condition(question: str, indexed: Collection[str]) -> str | None:
+    """Return a silent message if the question names a condition not in the indexed set.
 
-    Returns None if any ARCHIVE_ALIASES pattern matches (the question already
-    names a covered condition), or if no OUTSIDE pattern matches.
+    Decision order:
+    (a) Any ARCHIVE entry whose meeting_id is in indexed matches -> return None.
+    (b) Any ARCHIVE entry matches but its meeting is not indexed -> return
+        UNINDEXED_MESSAGE naming the first such entry.
+    (c) Any OUTSIDE entry matches -> return OUTSIDE_MESSAGE naming it.
+    (d) None.
     """
     normalised = _normalise(question)
 
-    for pattern in ARCHIVE_ALIASES:
-        if re.search(pattern, normalised):
+    unindexed_name: str | None = None
+
+    for meeting_id, display_name, patterns in ARCHIVE:
+        matched = any(re.search(p, normalised) for p in patterns)
+        if not matched:
+            continue
+        if meeting_id in indexed:
             return None
+        if unindexed_name is None:
+            unindexed_name = display_name
+
+    if unindexed_name is not None:
+        return UNINDEXED_MESSAGE.format(name=unindexed_name)
 
     for display_name, patterns in OUTSIDE:
         for pattern in patterns:
             if pattern in _CASE_SENSITIVE:
                 if re.search(pattern, question):
-                    return display_name
+                    return OUTSIDE_MESSAGE.format(name=display_name)
             else:
                 if re.search(pattern, normalised):
-                    return display_name
+                    return OUTSIDE_MESSAGE.format(name=display_name)
 
     return None

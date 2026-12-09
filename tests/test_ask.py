@@ -837,3 +837,31 @@ def test_sickle_cell_question_reaches_search():
     fake = Fake()
     _keep(_ask(fake, "How do you explain sickle cell pain to an ER doctor?"))
     assert len(fake.search_calls) == 1
+
+
+# ---------------------------------------------------------------------------
+# B53c: unindexed-meeting guard
+# ---------------------------------------------------------------------------
+
+def test_huntingtons_question_returns_silent_with_condition_name_no_search():
+    """A Huntington's question with deps whose meetings lack C15 must return
+    status 'silent' with 'Huntington's disease' in the message and must
+    never call search, rerank, or judge."""
+    fake = Fake()
+    # Build deps without C15 so outside_condition sees it as unindexed.
+    deps_no_c15 = Deps(
+        search=fake.search,
+        screen=fake.screen,
+        rerank=fake.rerank,
+        judge=fake.judge,
+        meetings=MEETINGS,  # MEETINGS only has C26; C15 is absent.
+    )
+    out = _keep(ask(
+        "How do caregivers cope when a parent has Huntington's?",
+        deps_no_c15,
+    ))
+    assert out["status"] == "silent"
+    assert "Huntington's disease" in out["message"]
+    assert fake.search_calls == []
+    assert fake.rerank_calls == []
+    assert fake.judge_calls == []

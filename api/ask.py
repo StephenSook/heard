@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from api.conditions import OUTSIDE_MESSAGE, outside_condition
+from api.conditions import outside_condition
 from api.granite import GraniteResting
 from api.safety import CATEGORIES, card_for, combine, dose_asked, dose_stated, regex_screen
 
@@ -313,9 +313,9 @@ def ask(
         notice = notice_from(card_for(label))
 
     # c2. Outside-archive condition check (no network call).
-    name = outside_condition(q)
-    if name is not None:
-        out: dict = {"status": "silent", "message": OUTSIDE_MESSAGE.format(name=name)}
+    msg = outside_condition(q, deps.meetings)
+    if msg is not None:
+        out: dict = {"status": "silent", "message": msg}
         if notice is not None:
             out["notice"] = notice
         return out
