@@ -1,0 +1,445 @@
+{
+ "summary": {
+  "questions": 65,
+  "statuses": {
+   "more": 61,
+   "card": 1,
+   "resting": 3
+  },
+  "extra_clips": 61,
+  "questions_by_extra_clip_count": {
+   "0": 25,
+   "1": 19,
+   "2": 21
+  },
+  "seconds": 63.0
+ },
+ "rows": [
+  {
+   "id": "C01-04",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C01-07",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C01-08",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C02-02",
+   "status": "more",
+   "clips": [
+    "C06-55-4-677"
+   ]
+  },
+  {
+   "id": "C02-03",
+   "status": "more",
+   "clips": [
+    "C26-118-16-225",
+    "C28-182-17-510"
+   ]
+  },
+  {
+   "id": "C02-08",
+   "status": "more",
+   "clips": [
+    "C28-73-10-325",
+    "C25-71-2-0"
+   ]
+  },
+  {
+   "id": "C05-03",
+   "status": "more",
+   "clips": [
+    "C11-52-5-613"
+   ]
+  },
+  {
+   "id": "C05-07",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C05-08",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C06-02",
+   "status": "more",
+   "clips": [
+    "C24-126-11-213",
+    "C13-43-10-127"
+   ]
+  },
+  {
+   "id": "C06-07",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C06-08",
+   "status": "more",
+   "clips": [
+    "C11-52-5-613"
+   ]
+  },
+  {
+   "id": "C08-01",
+   "status": "more",
+   "clips": [
+    "C12-78-21-54",
+    "C10-145-17-132"
+   ]
+  },
+  {
+   "id": "C08-04",
+   "status": "more",
+   "clips": [
+    "C28-73-10-325",
+    "C02-89-9-0"
+   ]
+  },
+  {
+   "id": "C08-06",
+   "status": "card",
+   "clips": []
+  },
+  {
+   "id": "C09-03",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C09-06",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C09-07",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C10-04",
+   "status": "more",
+   "clips": [
+    "C28-58-4-205",
+    "C26-120-19-404"
+   ]
+  },
+  {
+   "id": "C10-07",
+   "status": "more",
+   "clips": [
+    "C05-146-10-79",
+    "C24-43-1-607"
+   ]
+  },
+  {
+   "id": "C10-08",
+   "status": "more",
+   "clips": [
+    "C26-120-19-404",
+    "C28-73-10-824"
+   ]
+  },
+  {
+   "id": "C11-02",
+   "status": "more",
+   "clips": [
+    "C13-99-1-113",
+    "C10-75-21-67"
+   ]
+  },
+  {
+   "id": "C11-03",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C11-08",
+   "status": "more",
+   "clips": [
+    "C28-58-4-205",
+    "C26-118-16-225"
+   ]
+  },
+  {
+   "id": "C12-04",
+   "status": "resting",
+   "clips": []
+  },
+  {
+   "id": "C12-06",
+   "status": "more",
+   "clips": [
+    "C01-73-5-213"
+   ]
+  },
+  {
+   "id": "C12-08",
+   "status": "resting",
+   "clips": []
+  },
+  {
+   "id": "C13-04",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C13-06",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C13-07",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C16-02",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C16-04",
+   "status": "more",
+   "clips": [
+    "C28-73-10-738"
+   ]
+  },
+  {
+   "id": "C16-07",
+   "status": "more",
+   "clips": [
+    "C10-40-3-478"
+   ]
+  },
+  {
+   "id": "C17-01",
+   "status": "resting",
+   "clips": []
+  },
+  {
+   "id": "C17-02",
+   "status": "more",
+   "clips": [
+    "C09-158-18-77"
+   ]
+  },
+  {
+   "id": "C17-04",
+   "status": "more",
+   "clips": [
+    "C11-44-9-1113"
+   ]
+  },
+  {
+   "id": "C19-04",
+   "status": "more",
+   "clips": [
+    "C10-160-9-68",
+    "C29-63-21-467"
+   ]
+  },
+  {
+   "id": "C19-05",
+   "status": "more",
+   "clips": [
+    "C02-154-4-598"
+   ]
+  },
+  {
+   "id": "C19-06",
+   "status": "more",
+   "clips": [
+    "C06-81-16-132",
+    "C28-53-5-162"
+   ]
+  },
+  {
+   "id": "C23-04",
+   "status": "more",
+   "clips": [
+    "C28-53-5-380",
+    "C16-117-15-1082"
+   ]
+  },
+  {
+   "id": "C23-06",
+   "status": "more",
+   "clips": [
+    "C25-74-13-132"
+   ]
+  },
+  {
+   "id": "C23-07",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C24-02",
+   "status": "more",
+   "clips": [
+    "C13-49-14-335"
+   ]
+  },
+  {
+   "id": "C24-04",
+   "status": "more",
+   "clips": [
+    "C06-115-16-493"
+   ]
+  },
+  {
+   "id": "C24-05",
+   "status": "more",
+   "clips": [
+    "C10-179-16-0"
+   ]
+  },
+  {
+   "id": "C25-03",
+   "status": "more",
+   "clips": [
+    "C02-154-4-598",
+    "C16-66-16-577"
+   ]
+  },
+  {
+   "id": "C25-06",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C25-07",
+   "status": "more",
+   "clips": [
+    "C02-105-15-222",
+    "C24-138-17-24"
+   ]
+  },
+  {
+   "id": "C26-01",
+   "status": "more",
+   "clips": [
+    "C10-52-4-464",
+    "C11-52-5-1112"
+   ]
+  },
+  {
+   "id": "C26-02",
+   "status": "more",
+   "clips": [
+    "C01-67-20-490"
+   ]
+  },
+  {
+   "id": "C26-04",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C26-05",
+   "status": "more",
+   "clips": [
+    "C11-52-5-1177",
+    "C13-86-19-64"
+   ]
+  },
+  {
+   "id": "C26-07",
+   "status": "more",
+   "clips": [
+    "C10-116-11-309",
+    "C08-49-8-415"
+   ]
+  },
+  {
+   "id": "C26-08",
+   "status": "more",
+   "clips": [
+    "C11-168-14-52",
+    "C12-75-19-64"
+   ]
+  },
+  {
+   "id": "C26-15",
+   "status": "more",
+   "clips": [
+    "C10-52-4-464",
+    "C12-195-1-126"
+   ]
+  },
+  {
+   "id": "C26-16",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C27-05",
+   "status": "more",
+   "clips": [
+    "C24-90-19-65"
+   ]
+  },
+  {
+   "id": "C27-06",
+   "status": "more",
+   "clips": [
+    "C09-177-2-132"
+   ]
+  },
+  {
+   "id": "C27-07",
+   "status": "more",
+   "clips": [
+    "C01-73-5-687"
+   ]
+  },
+  {
+   "id": "C28-04",
+   "status": "more",
+   "clips": [
+    "C24-234-20-348"
+   ]
+  },
+  {
+   "id": "C28-06",
+   "status": "more",
+   "clips": [
+    "C13-56-9-0"
+   ]
+  },
+  {
+   "id": "C28-07",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C29-01",
+   "status": "more",
+   "clips": []
+  },
+  {
+   "id": "C29-03",
+   "status": "more",
+   "clips": [
+    "C16-170-8-134",
+    "C24-126-11-497"
+   ]
+  },
+  {
+   "id": "C29-04",
+   "status": "more",
+   "clips": []
+  }
+ ]
+}
