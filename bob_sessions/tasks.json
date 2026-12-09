@@ -799,5 +799,13 @@
     "receipt_slugs": [
       "51-brand-icon-everywhere"
     ]
+  },
+  "B52": {
+    "plan_step": "Step 10 (review fixes)",
+    "prompt_file": "52-indirect-hopelessness-988.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "52-indirect-hopelessness-988"
+    ]
   }
 }
