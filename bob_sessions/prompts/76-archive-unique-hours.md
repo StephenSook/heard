@@ -1,0 +1,7 @@
+Agent mode. One small fix. Touch only api/app.py (the archive_summary function, about lines 143 to 160), the test that covers it under tests/, and bob_sessions/tasks.json. Read only api/app.py lines 143 to 160 and grep tests/ for archive_summary.
+
+This task is B76. Its prompt is already at bob_sessions/prompts/76-archive-unique-hours.md. Add B76 to bob_sessions/tasks.json (receipt slug 76-archive-unique-hours, plan step "Lane D (corpus 24 meetings)", prompt 76-archive-unique-hours.md, mode "Agent") in its own commit, first. Never create, edit or delete files in bob_sessions/receipts/. Stage named paths only. Subject "<type>: <what changed>", at most 72 characters; the body ends with "Bob-Task: B76". No Co-authored-by line. No push. ASCII only.
+
+1. archive_summary sums video_seconds per meeting, but C15 and C22 share one recording (the same video ids in data/meetings.csv), so the hours are counted twice (117.0 instead of 110.6). Count each video id once: sum the seconds of the distinct video ids of the indexed meetings. Add a test with two meetings that share a video id, asserting the shared video's seconds are counted once. Commit.
+
+Checks: .venv/bin/python -m pytest -q -m "not ingest and not model and not ios_build" at the repo root. Everything must pass except test_guarded_commits_have_bob_task_receipt and test_bob_ledger_is_current. Reply with the commit list and the check results.
