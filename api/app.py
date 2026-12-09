@@ -148,13 +148,17 @@ def archive_summary(root: Path) -> dict:
     meetings = index_meetings(root)
     with open(root / "data/meetings.csv", newline="") as f:
         vid_map = {row["meeting_id"]: row["video_ids"].split() for row in csv.DictReader(f)}
-    vid_seconds: dict[str, int] = {}
+    # video_seconds is a meeting's total over all its videos, so count each meeting
+    # once, skipping a meeting whose recordings were already counted (C15 and C22
+    # share one recording).
+    seen: set[frozenset[str]] = set()
+    total_seconds = 0
     for m in meetings:
-        secs = m["video_seconds"] or 0
-        for vid in vid_map.get(m["meeting_id"], []):
-            if vid not in vid_seconds:
-                vid_seconds[vid] = secs
-    total_seconds = sum(vid_seconds.values())
+        key = frozenset(vid_map.get(m["meeting_id"], [])) or frozenset([m["meeting_id"]])
+        if key in seen:
+            continue
+        seen.add(key)
+        total_seconds += m["video_seconds"] or 0
     hours = round(total_seconds / 3600, 1)
     passages = 0
     chunks_path = root / "data/index/chunks.jsonl"

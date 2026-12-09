@@ -537,6 +537,29 @@ def test_archive_summary_shared_video_id_counted_once(tmp_path):
     assert summary["hours"] == 1.5
 
 
+def test_archive_summary_multi_video_meetings_counted_by_meeting_total(tmp_path):
+    # video_seconds is a meeting's total over all its videos. M01 and M02 share the
+    # same two recordings (7200 s in all); M03 has its own (3600 s). Total 3 hours,
+    # not the 7200 s credited once per video id (which would give 5 hours).
+    meetings_csv = (
+        "meeting_id,condition,date,video_ids,transcript_pdf_url,transcript_pages\n"
+        "M01,Condition A,Jan 1 2023,v1 v2,https://a.pdf,10\n"
+        "M02,Condition B,Jan 1 2023,v1 v2,https://b.pdf,10\n"
+        "M03,Condition C,Jan 1 2023,v3,https://c.pdf,10\n"
+    )
+    extras_csv = (
+        "meeting_id,video_seconds,report_url,report_source\n"
+        "M01,7200,,\n"
+        "M02,7200,,\n"
+        "M03,3600,,\n"
+    )
+    chunks = "".join(json.dumps({"meeting_id": m}) + "\n" for m in ("M01", "M02", "M03"))
+    root = _make_root(tmp_path, meetings_csv, chunks, extras_csv)
+    summary = archive_summary(root)
+    assert summary["meetings"] == 3
+    assert summary["hours"] == 3.0
+
+
 def test_meetings_route_has_archive_key(tmp_path):
     app = create_app(
         FakeFactory(),
