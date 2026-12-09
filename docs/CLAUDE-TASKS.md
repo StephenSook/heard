@@ -40,6 +40,7 @@ stay with Bob.
 | C86 | none (film take check: ?m= prefill left the deck on All meetings; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 3662ba1 |
 | C87 | none (film take: Chrome offered a typed question back from its form history; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 33292c2 |
 | C88 | none (chip check: the long COVID example went silent 3 of 3; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | ac16ef1 |
+| C89 | none (film take: YouTube end screen could suggest other channels; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 50b59ab |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a
