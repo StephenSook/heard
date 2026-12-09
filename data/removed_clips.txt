@@ -1540,3 +1540,56 @@ C29-197-16-0
 C29-47-9-0
 C29-53-12-286
 C29-73-15-0
+# Removed by the maintainers on 2026-12-09 after a phrase scan of the index for work-role speech
+# ("we at FDA", "as a physician", "my patients", "I'm here as a researcher", ...): every hit was read, and these
+# 8 whole speaker turns are not patient or caregiver speech (an FDA presenter, a researcher, a sex therapist,
+# treating physicians, a physician investigator). Patients who are also clinicians and speak about their own
+# illness stay. None of these clips appears in a saved evaluation response.
+C06-77-16-0
+C06-77-16-73
+C06-77-16-133
+C09-99-2-0
+C09-99-2-63
+C09-99-2-124
+C09-116-14-0
+C09-116-14-69
+C11-199-1-0
+C11-199-1-62
+C11-199-1-144
+C11-199-1-212
+C13-201-5-0
+C13-201-5-77
+C13-201-5-137
+C13-201-5-195
+C13-208-10-0
+C13-208-10-70
+C13-208-10-129
+C13-208-10-187
+C13-208-10-251
+C13-208-10-312
+C13-208-10-382
+C13-208-10-443
+C13-208-10-514
+C24-20-18-0
+C24-20-18-88
+C24-20-18-150
+C24-20-18-210
+C24-20-18-290
+C24-20-18-352
+C24-20-18-420
+C24-20-18-483
+C24-20-18-568
+C24-20-18-655
+C24-20-18-720
+C24-20-18-802
+C24-20-18-855
+C24-20-18-916
+C24-20-18-991
+C24-225-11-0
+C24-225-11-67
+C24-225-11-117
+C24-225-11-177
+C24-225-11-239
+C24-225-11-320
+C24-225-11-399
+C24-225-11-459

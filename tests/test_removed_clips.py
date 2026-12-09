@@ -171,7 +171,21 @@ def test_corpus_change_2026_12_09_meetings_and_removals():
     assert {"C03", "C07", "C15", "C22"} <= passed
     assert len(passed) == 24
     ids = load_removed(Path("data/removed_clips.txt"))
-    assert len(ids) == 1505
+    # 1505 after the name and role reviews, plus 48 work-role clips from the
+    # 2026-12-09 phrase scan (8 speaker turns; see the list's last comment).
+    assert len(ids) == 1553
     # interpreted Chagas turns and an FDA office director's welcome never play
     assert "C07-63-17-0" in ids
     assert "C12-15-12-0" in ids
+
+
+def test_work_role_scan_2026_12_09():
+    """The phrase scan's work-role turns are removed; a patient who is also a
+    clinician and speaks about their own illness stays in the index."""
+    ids = load_removed(Path("data/removed_clips.txt"))
+    for turn_start in ("C24-20-18-0", "C24-20-18-290", "C09-99-2-0", "C09-116-14-0",
+                       "C24-225-11-0", "C13-201-5-0", "C13-208-10-0", "C11-199-1-0",
+                       "C06-77-16-0"):
+        assert turn_start in ids
+    for kept in ("C01-108-15-209", "C02-59-4-282", "C10-80-14-0", "C27-69-7-67"):
+        assert kept not in ids
