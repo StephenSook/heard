@@ -32,7 +32,14 @@ EXPORT_SCRIPT = REPO / "scripts" / "export_bob_evidence.py"
 VECTORS_JSON = REPO / "tests" / "vectors.json"
 
 # Directories whose changes require a Bob-Task trailer.
-GUARDED_DIRS = {"pipeline/", "api/", "web/", "mcp/", "heard_mcp/"}
+GUARDED_DIRS = {"pipeline/", "api/", "web/", "mcp/", "heard_mcp/", "ios/", "android/"}
+# Native test sources are tests, like the root tests/ folder: Claude may commit them.
+NATIVE_TEST_PREFIXES = ("android/app/src/test/", "android/app/src/androidTest/", "ios/HeardKit/Tests/")
+
+
+def _is_guarded(path: str) -> bool:
+    """True for product source: web, API, pipeline, MCP, and the iPhone and Android apps."""
+    return any(path.startswith(d) for d in GUARDED_DIRS) and not path.startswith(NATIVE_TEST_PREFIXES)
 
 # Regex for token-like strings: 32+ hex chars or JWT (three base64url segments).
 _TOKEN_RE = re.compile(
@@ -90,7 +97,7 @@ def _task_has_receipt(task_id: str) -> bool:
 # ---------------------------------------------------------------------------
 
 def test_guarded_commits_have_bob_task_receipt():
-    """Every commit changing pipeline/, api/, web/, or mcp/ has a receipt."""
+    """Every commit changing product source (see _is_guarded) has a receipt."""
     log_lines = _git(["log", "--format=%H %s"]).splitlines()
     failures = []
     for line in log_lines:
@@ -99,9 +106,7 @@ def test_guarded_commits_have_bob_task_receipt():
         sha = line.split()[0]
         # Get files changed in this commit.
         files = _git(["diff-tree", "--no-commit-id", "-r", "--name-only", sha]).splitlines()
-        touches_guarded = any(
-            any(f.startswith(d) for d in GUARDED_DIRS) for f in files
-        )
+        touches_guarded = any(_is_guarded(f) for f in files)
         if not touches_guarded:
             continue
         # Read full commit message to find Bob-Task trailers.
@@ -576,3 +581,12 @@ def test_receipt_result_has_numeric_session_costs(path: Path):
 def test_web_pin_is_only_the_ibm_space_commit():
     pins = _load_web_pins()
     assert pins == {"c3f59960a21ecac56964cf3e01dd01945c3bf173"}
+
+
+def test_guard_covers_phone_app_source_but_not_their_tests():
+    assert _is_guarded("ios/HeardKit/Sources/HeardKit/Safety.swift")
+    assert _is_guarded("android/app/src/main/java/com/stephensookra/heard/Safety.kt")
+    assert _is_guarded("web/app/page.tsx")
+    assert not _is_guarded("android/app/src/androidTest/java/com/stephensookra/heard/SafetyVectorsTest.kt")
+    assert not _is_guarded("ios/HeardKit/Tests/HeardKitTests/SafetyTests.swift")
+    assert not _is_guarded("tests/test_ask.py")
