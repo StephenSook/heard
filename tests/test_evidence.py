@@ -185,3 +185,50 @@ def test_addendum_report_missing_a_question_is_refused():
     with open(BUNDLE / "test-questions.tsv", newline="") as fh:
         qids = [r["id"] for r in csv.DictReader(fh, delimiter="\t")]
     assert "rows are not exactly the scorable questions" in verify.cohort_errors(report, gold, qids)
+
+
+def _test_question_ids():
+    import csv
+    with open(BUNDLE / "test-questions.tsv", newline="") as fh:
+        return [r["id"] for r in csv.DictReader(fh, delimiter="\t")]
+
+
+def test_manifest_key_must_match_the_report_split(tmp_path):
+    # Codex review of C90: pointing the addendum entry at the main test report
+    # must not show 41 of 107 under the addendum heading.
+    root = _copy_root(tmp_path)
+    ev = root / "data/evidence"
+    m = json.loads((ev / "manifest.json").read_text())
+    m["splits"]["test-addendum"]["report"] = m["splits"]["test"]["report"]
+    m["splits"]["test-addendum"]["gates"] = m["splits"]["test"]["gates"]
+    (ev / "manifest.json").write_text(json.dumps(m))
+    out = load_evidence(root)
+    assert "test-addendum" not in out["splits"]
+    assert [u["split"] for u in out["unavailable"]] == ["test-addendum"]
+    assert out["splits"]["test"]["recomputed_matches"] is True
+
+
+def test_verify_refuses_a_report_from_another_split():
+    from evals import score, verify
+    report = verify.load_json(BUNDLE / "test.json")
+    res = verify.verify(report, BUNDLE / "test-labels.tsv", BUNDLE / "test-questions.tsv",
+                        BUNDLE / "test-gates.json", score, expected_split="test-addendum")
+    assert res["summary"] is None and any("expected split" in e for e in res["errors"])
+
+
+def test_addendum_needs_its_four_meetings_indexed():
+    from evals import score, verify
+    report = json.loads((BUNDLE / "test-addendum.json").read_text())
+    report["config"]["indexed_meetings"] = [m for m in report["config"]["indexed_meetings"] if m != "C03"]
+    errs = verify.cohort_errors(report, score.load_gold(BUNDLE / "test-labels.tsv"), _test_question_ids())
+    assert any("addendum meetings" in e for e in errs)
+
+
+def test_a_broken_addendum_keeps_dev_and_test(tmp_path):
+    root = _copy_root(tmp_path)
+    (root / "data/evidence/test-addendum-gates.json").unlink()
+    out = load_evidence(root)
+    assert out["status"] == "ok"
+    assert out["splits"]["test"]["recomputed_matches"] is True and out["splits"]["dev"]["recomputed_matches"] is True
+    assert "test-addendum" not in out["splits"]
+    assert [u["split"] for u in out["unavailable"]] == ["test-addendum"]

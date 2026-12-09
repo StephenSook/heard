@@ -43,6 +43,7 @@ interface SplitData {
 interface EvidenceOk {
   status: "ok";
   splits: Record<string, SplitData>;
+  unavailable?: Array<{ split: string; reason: string }>;
 }
 
 interface EvidenceUnavailable {
@@ -242,6 +243,9 @@ export default function EvidencePage() {
 
           {hasTest && <SplitSection name="test" split={splits["test"]} />}
           {hasAddendum && <SplitSection name="test-addendum" split={splits["test-addendum"]} />}
+          {!hasAddendum && (data.unavailable ?? []).some((u) => u.split === "test-addendum") && (
+            <p>The December 9 addendum could not be re-scored right now, so it is not shown.</p>
+          )}
           {hasDev && <SplitSection name="dev" split={splits["dev"]} />}
 
           {splitOrder.length > 0 && (

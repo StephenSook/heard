@@ -202,6 +202,9 @@ def cohort_errors(report: dict, gold: dict, question_ids: list[str]) -> list[str
         errs.append("a question appears in more than one row")
     indexed = set(report["config"]["indexed_meetings"])
     if report["config"]["split"] == ADDENDUM_SPLIT:
+        missing = [m for m in ADDENDUM_MEETINGS if m not in indexed]
+        if missing:
+            errs.append("addendum meetings not indexed: " + ", ".join(missing))
         question_ids = [q for q in question_ids if q.split("-")[0] in ADDENDUM_MEETINGS]
     want = {"rows": [], "not_indexed": [], "unlabeled": [], "disputed": []}
     for qid in question_ids:
@@ -249,14 +252,22 @@ def rescore(report: dict, gold: dict, score=None) -> dict:
     }
 
 
-def verify(report: dict, labels: Path, questions: Path, gates: Path, score=None) -> dict:
-    """All four checks. {"ok", "errors", "summary"}; summary is None when a check before scoring fails."""
+def verify(report: dict, labels: Path, questions: Path, gates: Path, score=None,
+           expected_split: str | None = None) -> dict:
+    """All four checks. {"ok", "errors", "summary"}; summary is None when a check before scoring fails.
+
+    expected_split is the manifest's name for this report. The report may not pick
+    its own split, because the split decides which questions are scored.
+    """
     if score is None:
         from evals import score
     errs = schema_errors(report)
     if errs:
         return {"ok": False, "errors": errs, "summary": None}
     cfg = report["config"]
+    if expected_split is not None and cfg["split"] != expected_split:
+        return {"ok": False, "summary": None,
+                "errors": [f"report split {cfg['split']!r} is not the expected split {expected_split!r}"]}
     if sha256(labels) != cfg["labels_sha256"]:
         errs.append("the labels file is not the one this report was scored with")
     if sha256(questions) != cfg["questions_sha256"]:
@@ -293,13 +304,17 @@ def main(argv: list[str] | None = None) -> int:
         print(f"MISMATCH: {report_path.name}: {exc}")
         return 1
     errs = []
+    expected_split = None
     manifest_path = report_path.parent / "manifest.json"
     if manifest_path.exists():
-        entry = json.loads(manifest_path.read_text())["splits"].get(report_path.stem, {})
+        splits = json.loads(manifest_path.read_text())["splits"]
+        entry = splits.get(report_path.stem, {})
+        if report_path.stem in splits:
+            expected_split = report_path.stem
         for kind, path in (("report", report_path), ("labels", labels_path), ("questions", questions_path), ("gates", gates_path)):
             if entry.get(kind, {}).get("sha256") != sha256(path):
                 errs.append(f"{path.name} does not match {manifest_path.name}")
-    result = verify(report, labels_path, questions_path, gates_path, score)
+    result = verify(report, labels_path, questions_path, gates_path, score, expected_split)
     errs += result["errors"]
     s = result["summary"]
     if s is not None:
