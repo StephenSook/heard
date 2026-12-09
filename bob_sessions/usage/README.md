@@ -37,7 +37,7 @@ finds no part of them.
 ## Account 2, Pro plan month (organization bob-001, United States East)
 
 The second account's IBMid later took a Pro plan month (first month free) after its trial
-budget was spent. Captured 2026-12-09 about 00:15 EST from bob.ibm.com/admin (Subscription
+budget was spent. Captured 2026-12-09 00:00 to 00:01 EST from bob.ibm.com/admin (Subscription
 page, API keys page, and the API keys page again after the key was revoked). The signed-in
 user card and the "Created by" email are covered with gray boxes; an OCR check finds no part
 of them.
@@ -49,6 +49,6 @@ of them.
   "Invalid or expired API key".
 - The 31 receipts written with that key add up to 49.904 Bobcoins, which matches the
   dashboard total of 50.
-- Cancelled 2026-12-09 about 00:45 EST on myIBM after the coins were spent. The banner
+- Cancelled 2026-12-09 by 00:15 EST on myIBM after the coins were spent. The banner
   reads "Cancellation in progress: IBM Bob Pro plan. Your plan will be set to end on
   January 8, 2027." (bob-account2-pro-cancelled-20261209.png; no personal details on it).
