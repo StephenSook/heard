@@ -183,6 +183,15 @@ def _load_build_pins() -> set[str]:
     return set(re.findall(r"^distributionSha256Sum=([0-9a-fA-F]{64})\s*$", text, re.MULTILINE))
 
 
+def _load_eval_pins() -> set[str]:
+    """Return the pre-registered sha256 of the sealed test questions file,
+    pinned in evals/run.py. It is published in evals/README.md and the final
+    run, not a secret, and receipts quote it when Bob reads the README."""
+    from evals.run import TEST_SHA256
+
+    return {TEST_SHA256}
+
+
 def _is_git_commit(value: str) -> bool:
     """Return True if the 40-hex value is a reachable commit in this repo."""
     if len(value) != 40:
@@ -215,7 +224,7 @@ def _scan_file_for_tokens(path: Path) -> list[str]:
     # Also treat all sha256 values from vectors.json as safe (exact match or substring).
     vectors_hashes = _load_vectors_sha256_set()
     safe_hashes |= vectors_hashes
-    model_pins = _load_model_pins() | _load_build_pins()
+    model_pins = _load_model_pins() | _load_build_pins() | _load_eval_pins()
     safe_hashes |= model_pins
     known_full = vectors_hashes | model_pins
     matches = _TOKEN_RE.findall(text)
@@ -296,6 +305,18 @@ def test_token_scan_allows_only_the_exact_gradle_pin(tmp_path):
     changed = ("0" if pin[0] != "0" else "1") + pin[1:]
     f = tmp_path / "gradle.md"
     f.write_text(f"distributionSha256Sum={pin}\nother {changed}\n")
+    assert _scan_file_for_tokens(f) == [changed]
+
+
+def test_token_scan_allows_only_the_exact_eval_pin(tmp_path):
+    """The pre-registered test-questions sha256 passes; one changed character is flagged."""
+    pins = _load_eval_pins()
+    assert len(pins) == 1
+    pin = next(iter(pins))
+    assert re.fullmatch(r"[0-9a-f]{64}", pin)
+    changed = ("0" if pin[0] != "0" else "1") + pin[1:]
+    f = tmp_path / "eval.md"
+    f.write_text(f"test file sha256 {pin}\nother {changed}\n")
     assert _scan_file_for_tokens(f) == [changed]
 
 
