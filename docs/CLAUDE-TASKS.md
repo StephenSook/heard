@@ -26,6 +26,7 @@ stay with Bob.
 | B19b | 19b-evidence.md | Bob key rejected at 08:05 EST, 2026-12-08 | e4cb7cb, c5278f8, bc4e1fe, c2b0350, 7d08b9d |
 | B34 | 34-safety-card-and-notice.md | Bob account 2 out of Bobcoins (50 of 50), 2026-12-08 | 134b637 |
 | S10 | none (B35 review follow-up: /judge main landmark, no Bob prompt) | one-line review fix after B35 | c09346d |
+| B47d | 47d-android-safe-links.md (item 2; Bob wrote item 1, 7821232) | Bob account 3 out of Bobcoins (49.99 of 50), 2026-12-08 | 516e418 |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a
