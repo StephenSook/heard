@@ -26,6 +26,12 @@ export default function PrivacyPage() {
               data retention and turns data collection off.
             </li>
             <li>
+              If you tap Ask out loud (desktop browsers with WebGPU), IBM
+              Granite Speech 5.0 turns your voice into words on your own
+              computer. The audio is never sent anywhere. The speech model and
+              its code load from IBM's own page on Hugging Face.
+            </li>
+            <li>
               To limit how many questions one person can send per minute, the
               server holds your internet address in memory for a short time.
               Heard&apos;s code never saves it.
