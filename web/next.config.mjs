@@ -1,5 +1,6 @@
 import htmlBots from "next/dist/shared/lib/router/utils/html-bots.js";
 import { asrRedirects } from "./lib/asr.mjs";
+import { getRedirects } from "./lib/getlinks.mjs";
 import { withPreviewBots } from "./lib/sharemeta.mjs";
 
 /** @type {import('next').NextConfig} */
@@ -13,7 +14,7 @@ const nextConfig = {
   },
   allowedDevOrigins: ["127.0.0.1"],
   async redirects() {
-    return asrRedirects();
+    return [...asrRedirects(), ...getRedirects()];
   },
   async rewrites() {
     if (process.env.NODE_ENV === "development") {
