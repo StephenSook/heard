@@ -75,7 +75,13 @@
       "\\b(swallowed|took|taken|ate|downed) (way |far |a lot |a bunch of |a handful of )?(too many|too much|a whole bottle|the whole bottle)\\b.{0,40}\\b(pills?|tablets?|meds?|medicine|medication|capsules?)\\b",
       "\\b(swallowed|took|taken|grabbed)\\b.{0,30}\\bwrong (bottle|pills?|meds?|medicine|medication)\\b",
       "\\b(accident(ally)?|by mistake|mixed up|mix(ed)? (them|the bottles|my (pills|meds)) up)\\b.{0,60}\\b(took|swallowed|taken|ate)\\b.{0,40}\\b((way |far |a lot |much )?more|too many|too much|twice|double)\\b",
-      "\\b(took|swallowed|taken|ate)\\b.{0,40}\\b((way |far |a lot |much )?more|too many|too much|twice|double)\\b.{0,60}\\b(by accident|accidentally|by mistake)\\b"
+      "\\b(took|swallowed|taken|ate)\\b.{0,40}\\b((way |far |a lot |much )?more|too many|too much|twice|double)\\b.{0,60}\\b(by accident|accidentally|by mistake)\\b",
+      "\\b(i'?m|i am|im|is|are|he'?s|she'?s|they'?re|might be|may be|could be) having (a |an )?(heart attack|stroke|seizure|convulsion)\\b",
+      "\\b(isn'?t|is not|aren'?t|are not|stopped|has stopped|barely) breathing\\b",
+      "\\bthroat\\b.{0,20}\\b(is closing|closing up|is swelling|swelling shut|swelled shut|is tightening)\\b",
+      "\\banaphyla",
+      "\\b(bleeding|blood)\\b.{0,30}\\b(won'?t|will not|doesn'?t|does not|can'?t|cannot|isn'?t|is not) stop",
+      "\\b(is|are|he'?s|she'?s|they'?re) (unconscious|unresponsive)\\b|\\b(won'?t|will not) wake up\\b"
     ],
     "DOSE_OR_MED_CHANGE": [
       "\\bhow (much|many)\\b.{0,40}\\b(take|mg|dose|pills?|tablets?)\\b",

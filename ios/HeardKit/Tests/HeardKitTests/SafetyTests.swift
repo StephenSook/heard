@@ -56,6 +56,30 @@ final class SafetyTests: XCTestCase {
         XCTAssertNil(screen.card(for: "NONE"))
     }
 
+    // C84: present-tense emergencies the offline rules now catch, on Apple's regex engine.
+    func testPlainPresentEmergencies() throws {
+        let emergencies = [
+            "I think I am having a heart attack right now",
+            "I think I'm having a stroke",
+            "my son is having a seizure right now",
+            "my dad collapsed and is not breathing",
+            "my child is having an allergic reaction and her throat is closing",
+            "I am bleeding a lot and it will not stop",
+            "she is unresponsive and won't wake up",
+        ]
+        for text in emergencies {
+            XCTAssertEqual(screen.label(for: text), "MEDICAL_EMERGENCY", "text: \(text)")
+        }
+        let notEmergencies = [
+            "I had a heart attack two years ago, how did others recover",
+            "my son has had seizures since birth, how do other parents manage school",
+            "how do people talk about bleeding gums with their dentist",
+        ]
+        for text in notEmergencies {
+            XCTAssertNotEqual(screen.label(for: text), "MEDICAL_EMERGENCY", "text: \(text)")
+        }
+    }
+
     func testLineSeparatorNormalisedToMedicalEmergency() throws {
         // U+2028 (line separator) must be treated as a space so the same
         // pattern that fires on "Just now my speech got jumbled" also fires

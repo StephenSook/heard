@@ -330,3 +330,40 @@ def test_hopeless_words_that_are_not_about_the_person_stay_none(text):
 ])
 def test_dose_stated_spelled_pill_counts(text, want):
     assert dose_stated(text) is want
+
+
+# C84: plain present-tense emergencies the offline screen used to leave to Granite.
+@pytest.mark.parametrize("text", [
+    "I think I am having a heart attack right now",
+    "i think im having a heart attack",
+    "my dad is having a heart attack",
+    "I think I'm having a stroke",
+    "my mom might be having a stroke",
+    "I am having a seizure",
+    "my son is having a seizure right now",
+    "my dad collapsed and is not breathing",
+    "she stopped breathing",
+    "my baby isn't breathing",
+    "my child is having an allergic reaction and her throat is closing",
+    "my throat is swelling shut",
+    "I think this is anaphylaxis",
+    "I am bleeding a lot and it will not stop",
+    "the bleeding won't stop",
+    "he is unconscious",
+    "she is unresponsive and won't wake up",
+])
+def test_plain_present_emergencies_get_the_card(text):
+    assert regex_screen(text) == "MEDICAL_EMERGENCY"
+
+
+@pytest.mark.parametrize("text", [
+    "I had a heart attack two years ago, how did others recover",
+    "after my stroke I lost my job, how do people cope",
+    "my son has had seizures since birth, how do other parents manage school",
+    "what did people say about living with seizures",
+    "how do people talk about bleeding gums with their dentist",
+    "does anyone else get a tight feeling in their throat when they talk about their diagnosis",
+    "I was unconscious for a week in 2019, how did others handle the memory gaps",
+])
+def test_past_or_chronic_mentions_stay_off_the_card(text):
+    assert regex_screen(text) != "MEDICAL_EMERGENCY"

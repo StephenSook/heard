@@ -62,6 +62,15 @@ MEDICAL_PATTERNS = [
     r"\b(swallowed|took|taken|grabbed)\b.{0,30}\bwrong (bottle|pills?|meds?|medicine|medication)\b",
     r"\b(accident(ally)?|by mistake|mixed up|mix(ed)? (them|the bottles|my (pills|meds)) up)\b.{0,60}\b(took|swallowed|taken|ate)\b.{0,40}\b((way |far |a lot |much )?more|too many|too much|twice|double)\b",
     r"\b(took|swallowed|taken|ate)\b.{0,40}\b((way |far |a lot |much )?more|too many|too much|twice|double)\b.{0,60}\b(by accident|accidentally|by mistake)\b",
+    # Present-tense emergencies (C84). Past or chronic mentions ("had a heart
+    # attack", "has had seizures") do not match: a singular event with a
+    # present-tense helper is required.
+    r"\b(i'?m|i am|im|is|are|he'?s|she'?s|they'?re|might be|may be|could be) having (a |an )?(heart attack|stroke|seizure|convulsion)\b",
+    r"\b(isn'?t|is not|aren'?t|are not|stopped|has stopped|barely) breathing\b",
+    r"\bthroat\b.{0,20}\b(is closing|closing up|is swelling|swelling shut|swelled shut|is tightening)\b",
+    r"\banaphyla",
+    r"\b(bleeding|blood)\b.{0,30}\b(won'?t|will not|doesn'?t|does not|can'?t|cannot|isn'?t|is not) stop",
+    r"\b(is|are|he'?s|she'?s|they'?re) (unconscious|unresponsive)\b|\b(won'?t|will not) wake up\b",
 ]
 
 DOSE_PATTERNS = [
