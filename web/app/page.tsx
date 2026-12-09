@@ -28,6 +28,7 @@ import {
   copyShareLink,
   makeScriptLoader,
   startupOverlayShown,
+  ytScriptUrl,
 } from "../lib/recover.mjs";
 import {
   ASK_DEADLINE_MS,
@@ -165,7 +166,7 @@ interface YTPlayer {
 // answer adds a fresh script.
 let ytReadyHookSet = false;
 const ytLoader = makeScriptLoader(
-  (fail) => {
+  (fail, attempt) => {
     if (!ytReadyHookSet) {
       ytReadyHookSet = true;
       const prev = window.onYouTubeIframeAPIReady;
@@ -175,7 +176,8 @@ const ytLoader = makeScriptLoader(
       };
     }
     const script = document.createElement("script");
-    script.src = "https://www.youtube.com/iframe_api";
+    // A retry gets a fresh URL, so it cannot join a request that is still hanging.
+    script.src = ytScriptUrl(attempt);
     script.onerror = () => {
       fail(new Error("The YouTube player script did not load."));
     };

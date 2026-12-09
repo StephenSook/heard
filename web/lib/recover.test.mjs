@@ -12,6 +12,7 @@ import {
   isCancelled,
   makeScriptLoader,
   startupOverlayShown,
+  ytScriptUrl,
 } from "./recover.mjs";
 import { withDeadline } from "./deadline.mjs";
 
@@ -134,6 +135,28 @@ test("loader: after a failure the next answer adds the script again", async () =
   loader.ready();
   await second;
   assert.equal(loader.state(), "ready");
+});
+
+test("loader: each attempt gets its own number, so a retry can use a fresh URL", async () => {
+  const attempts = [];
+  const fails = [];
+  const loader = makeScriptLoader((fail, attempt) => {
+    attempts.push(attempt);
+    fails.push(fail);
+  });
+  const first = loader.load();
+  fails[0](new Error("hung"));
+  await assert.rejects(first);
+  const second = loader.load();
+  assert.deepEqual(attempts, [1, 2]);
+  loader.ready();
+  await second;
+});
+
+test("ytScriptUrl: the first attempt uses the plain URL, a retry a fresh one", () => {
+  assert.equal(ytScriptUrl(1), "https://www.youtube.com/iframe_api");
+  assert.equal(ytScriptUrl(2), "https://www.youtube.com/iframe_api?attempt=2");
+  assert.notEqual(ytScriptUrl(2), ytScriptUrl(3));
 });
 
 test("loader: a late failure from an old attempt does not touch the new one", async () => {
@@ -369,6 +392,11 @@ test("page.tsx: the YouTube script uses the resettable loader", () => {
   assert.match(PAGE, /const ytLoader = makeScriptLoader\(/);
   assert.match(PAGE, /script\.onerror = \(\) => \{/);
   assert.doesNotMatch(PAGE, /ytApiLoaded/);
+});
+
+test("page.tsx: a YouTube script retry uses a fresh URL", () => {
+  assert.match(PAGE, /\(fail, attempt\) => \{/);
+  assert.match(PAGE, /script\.src = ytScriptUrl\(attempt\);/);
 });
 
 test("page.tsx: each YouTube script attempt has a time limit and removes its tag", () => {

@@ -87,19 +87,32 @@ export function copyShareLink(url, writeText, isCurrent, on) {
 export const YT_SCRIPT_LIMIT_MS = 10000;
 
 /**
+ * The YouTube IFrame API URL for one attempt. A retry gets a URL of its own:
+ * after an attempt hangs, the browser can join a new tag with the same URL
+ * to the request still pending, so the retry would hang with it.
+ * @param {number} attempt  1 for the first attempt
+ * @returns {string}
+ */
+export function ytScriptUrl(attempt) {
+  const base = "https://www.youtube.com/iframe_api";
+  return attempt > 1 ? base + "?attempt=" + attempt : base;
+}
+
+/**
  * A loader for a script that announces itself through a global callback
  * (the YouTube IFrame API calls window.onYouTubeIframeAPIReady).
  *
- * inject(fail) adds the script tag and must call fail(err) if the tag fails
- * to load. It may return a cleanup function (remove the tag); the loader
- * calls it when the attempt fails. Call ready() from the global callback.
+ * inject(fail, attempt) adds the script tag and must call fail(err) if the
+ * tag fails to load; attempt counts from 1. It may return a cleanup function
+ * (remove the tag); the loader calls it when the attempt fails. Call ready()
+ * from the global callback.
  *
  * load() resolves once the script is ready. If the attempt fails, or with
  * options.timeoutMs has neither loaded nor failed after that long, every
  * waiting load() rejects, the tag is cleaned up and the loader goes back to
  * idle, so the next load() (the next answer) adds a fresh script instead of
  * waiting forever. A late ready() still counts.
- * @param {(fail: (err?: unknown) => void) => (void | (() => void))} inject
+ * @param {(fail: (err?: unknown) => void, attempt: number) => (void | (() => void))} inject
  * @param {{ timeoutMs?: number }} [options]
  */
 export function makeScriptLoader(inject, options) {
@@ -156,7 +169,7 @@ export function makeScriptLoader(inject, options) {
         timer = setTimeout(() => fail(new Error("The script did not load in time.")), timeoutMs);
       }
       try {
-        const c = inject(fail);
+        const c = inject(fail, mine);
         if (typeof c === "function") {
           if (failed) c();
           else cleanup = c;
