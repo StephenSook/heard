@@ -15,6 +15,7 @@ import { hrefForLine } from "../lib/cardlinks.mjs";
 import { UNAVAILABLE_CARD } from "../lib/offline_card.mjs";
 import { formatLength, reportLink, archiveLine } from "../lib/backlabel.mjs";
 import { shareUrl, isClipId } from "../lib/share.mjs";
+import { micSupported, dictationText } from "../lib/asr.mjs";
 import Loader from "./Loader";
 import Deck from "./Deck";
 
@@ -76,6 +77,14 @@ type ClipApiResponse =
 
 declare global {
   interface Window {
+    GraniteEngine: {
+      init(opts: { onProgress: (pct: number) => void }): Promise<void>;
+      startDictation(opts: {
+        stream: MediaStream;
+        onTranscript: (s: { committed: string[]; tentative: string }) => void;
+        onError: (err: unknown) => void;
+      }): Promise<{ stop(): Promise<void> }>;
+    };
     YT: {
       Player: new (
         el: HTMLElement,
@@ -319,6 +328,16 @@ export default function Home() {
   const tuningTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const latestAnswerRef = useRef(0);
 
+  // ASR (Ask out loud) state
+  const [micReady, setMicReady] = useState<boolean | null>(null);
+  const [listening, setListening] = useState(false);
+  const [asrNote, setAsrNote] = useState<string | null>(null);
+  const asrStreamRef = useRef<MediaStream | null>(null);
+  const asrHandleRef = useRef<{ stop(): Promise<void> } | null>(null);
+  const asrGenRef = useRef(0);
+  const asrInitDoneRef = useRef(false);
+  const questionInputRef = useRef<HTMLInputElement>(null);
+
   // Copy link state: "idle" | "copied" | "fallback"
   const [copyState, setCopyState] = useState<"idle" | "copied" | "fallback">("idle");
   const [copyFallbackUrl, setCopyFallbackUrl] = useState<string | null>(null);
@@ -402,6 +421,34 @@ export default function Home() {
   // document.fonts.ready job
   useEffect(() => {
     document.fonts.ready.then(() => bumpLoader("fonts"));
+  }, []);
+
+  // Check mic/GPU support after mount (never runs on server)
+  useEffect(() => {
+    const hasGpu = "gpu" in navigator;
+    if (!micSupported({ hasGpu, userAgent: navigator.userAgent })) {
+      setMicReady(false);
+      return;
+    }
+    (navigator as Navigator & { gpu: { requestAdapter(): Promise<unknown> } }).gpu
+      .requestAdapter()
+      .then((adapter) => setMicReady(adapter !== null))
+      .catch(() => setMicReady(false));
+  }, []);
+
+  // Cleanup ASR on unmount
+  useEffect(() => {
+    return () => {
+      asrGenRef.current++;
+      if (asrHandleRef.current) {
+        asrHandleRef.current.stop().catch(() => {});
+        asrHandleRef.current = null;
+      }
+      if (asrStreamRef.current) {
+        for (const track of asrStreamRef.current.getTracks()) track.stop();
+        asrStreamRef.current = null;
+      }
+    };
   }, []);
 
   // Scroll word window to keep the active word in the middle line
@@ -594,6 +641,148 @@ export default function Home() {
     e.preventDefault();
     sendRequest({ question, meeting_id: meetingId, not_now: false });
   };
+
+  async function loadScript(src: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error("Script load failed: " + src));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function handleAsrClick() {
+    // If already listening, stop
+    if (listening) {
+      const gen = asrGenRef.current;
+      setListening(false);
+      setAsrNote("Check the words, then tap Ask.");
+      if (asrHandleRef.current) {
+        await asrHandleRef.current.stop().catch(() => {});
+        asrHandleRef.current = null;
+      }
+      if (asrStreamRef.current) {
+        for (const track of asrStreamRef.current.getTracks()) track.stop();
+        asrStreamRef.current = null;
+      }
+      if (asrGenRef.current === gen) {
+        questionInputRef.current?.focus();
+      }
+      return;
+    }
+
+    const gen = ++asrGenRef.current;
+
+    // Load engine scripts on first use
+    if (!window.GraniteEngine) {
+      setAsrNote("Getting IBM Granite Speech ready: 0%");
+      try {
+        await loadScript("/ort/ort.all.min.js");
+        await loadScript("/granite-engine.js");
+      } catch (_) {
+        if (asrGenRef.current === gen) {
+          setAsrNote("Speaking isn't working here. Type your question instead.");
+        }
+        return;
+      }
+    }
+
+    if (asrGenRef.current !== gen) return;
+
+    // Init engine once
+    if (!asrInitDoneRef.current) {
+      setAsrNote(
+        "Getting IBM Granite Speech ready: 0%\nIBM Granite Speech runs on this computer. Your voice is never sent anywhere."
+      );
+      try {
+        await window.GraniteEngine.init({
+          onProgress: (pct: number) => {
+            if (asrGenRef.current !== gen) return;
+            setAsrNote(
+              "Getting IBM Granite Speech ready: " +
+                Math.round(pct) +
+                "%\nIBM Granite Speech runs on this computer. Your voice is never sent anywhere."
+            );
+          },
+        });
+        asrInitDoneRef.current = true;
+      } catch (_) {
+        if (asrGenRef.current === gen) {
+          setAsrNote("Speaking isn't working here. Type your question instead.");
+        }
+        return;
+      }
+    }
+
+    if (asrGenRef.current !== gen) return;
+
+    // Get mic
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: false,
+          autoGainControl: false,
+        },
+      });
+    } catch (err) {
+      if (asrGenRef.current !== gen) return;
+      if (err instanceof DOMException && err.name === "NotAllowedError") {
+        setAsrNote("Heard can't use the microphone. Type your question instead.");
+      } else {
+        setAsrNote("Speaking isn't working here. Type your question instead.");
+      }
+      return;
+    }
+
+    if (asrGenRef.current !== gen) {
+      for (const track of stream.getTracks()) track.stop();
+      return;
+    }
+
+    asrStreamRef.current = stream;
+
+    let handle: { stop(): Promise<void> };
+    try {
+      handle = await window.GraniteEngine.startDictation({
+        stream,
+        onTranscript: (s) => {
+          if (asrGenRef.current !== gen) return;
+          setQuestion(dictationText(s));
+        },
+        onError: () => {
+          if (asrGenRef.current !== gen) return;
+          setListening(false);
+          setAsrNote("Speaking isn't working here. Type your question instead.");
+          if (asrStreamRef.current) {
+            for (const track of asrStreamRef.current.getTracks()) track.stop();
+            asrStreamRef.current = null;
+          }
+        },
+      });
+    } catch (_) {
+      if (asrGenRef.current === gen) {
+        setAsrNote("Speaking isn't working here. Type your question instead.");
+        for (const track of stream.getTracks()) track.stop();
+        asrStreamRef.current = null;
+      }
+      return;
+    }
+
+    if (asrGenRef.current !== gen) {
+      await handle.stop().catch(() => {});
+      for (const track of stream.getTracks()) track.stop();
+      asrStreamRef.current = null;
+      return;
+    }
+
+    asrHandleRef.current = handle;
+    setListening(true);
+    setAsrNote("Listening. Tap Stop when you finish.");
+  }
 
   // On first mount, check for a ?clip= parameter and load that clip directly.
   const clipLoadedRef = useRef(false);
@@ -1005,6 +1194,7 @@ export default function Home() {
             <div className="question-row">
               <label htmlFor="question-input">Your question</label>
               <input
+                ref={questionInputRef}
                 id="question-input"
                 type="text"
                 value={question}
@@ -1012,10 +1202,27 @@ export default function Home() {
                 disabled={waiting}
                 placeholder="Type your question"
               />
+              {micReady === true && (
+                <button
+                  type="button"
+                  aria-pressed={listening}
+                  disabled={waiting}
+                  onClick={handleAsrClick}
+                >
+                  {listening ? "Stop" : "Ask out loud"}
+                </button>
+              )}
               <button type="submit" disabled={waiting}>
                 {waiting ? "Listening..." : "Ask"}
               </button>
             </div>
+            {asrNote && (
+              <p className="asr-note">
+                {asrNote.split("\n").map((line, i) => (
+                  <span key={i}>{line}<br /></span>
+                ))}
+              </p>
+            )}
           </form>
 
           <span className="sr-only" role="status">{srMessage}</span>
