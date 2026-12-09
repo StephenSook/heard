@@ -19,6 +19,7 @@ import { formatLength, reportLink } from "../lib/backlabel.mjs";
 import { shareUrl, isClipId } from "../lib/share.mjs";
 import { micSupported, dictationText } from "../lib/asr.mjs";
 import { EXAMPLES } from "../lib/examples.mjs";
+import { ASR_LOAD_LIMIT_MS, ASR_SLOW_NOTE, askDisabled, makeScriptLoader } from "../lib/recover.mjs";
 import {
   ASK_DEADLINE_MS,
   CLIP_DEADLINE_MS,
@@ -27,6 +28,8 @@ import {
   retryAction,
   meetingListFrom,
   isAnswer,
+  isDeadline,
+  withDeadline,
 } from "../lib/deadline.mjs";
 import Loader from "./Loader";
 import Deck from "./Deck";
@@ -147,30 +150,30 @@ interface YTPlayer {
 // Helpers
 // ---------------------------------------------------------------------------
 
-let ytApiLoaded = false;
-let ytApiReady = false;
-const ytReadyCallbacks: (() => void)[] = [];
+// The YouTube IFrame API script. If the script tag fails to load, the loader
+// resets, the waiting player shows the quote-and-link fallback, and the next
+// answer adds the script again.
+let ytReadyHookSet = false;
+const ytLoader = makeScriptLoader((fail) => {
+  if (!ytReadyHookSet) {
+    ytReadyHookSet = true;
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (prev) prev();
+      ytLoader.ready();
+    };
+  }
+  const script = document.createElement("script");
+  script.src = "https://www.youtube.com/iframe_api";
+  script.onerror = () => {
+    script.remove();
+    fail(new Error("The YouTube player script did not load."));
+  };
+  document.head.appendChild(script);
+});
 
 function loadYTApi(): Promise<void> {
-  return new Promise((resolve) => {
-    if (ytApiReady) {
-      resolve();
-      return;
-    }
-    ytReadyCallbacks.push(resolve);
-    if (!ytApiLoaded) {
-      ytApiLoaded = true;
-      const prev = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = () => {
-        ytApiReady = true;
-        if (prev) prev();
-        for (const cb of ytReadyCallbacks.splice(0)) cb();
-      };
-      const script = document.createElement("script");
-      script.src = "https://www.youtube.com/iframe_api";
-      document.head.appendChild(script);
-    }
-  });
+  return ytLoader.load();
 }
 
 function NoticeView({ notice }: { notice: Notice }) {
@@ -258,6 +261,11 @@ function YouTubePlayer({ clip, onPlayerReady, onFail, onState }: PlayerProps) {
           },
         },
       });
+    }).catch(() => {
+      // The YouTube script did not load: show the fallback now, not after 10 s.
+      if (cancelled) return;
+      clearTimeout(readyTimer);
+      fireFail();
     });
 
     return () => {
@@ -367,6 +375,9 @@ export default function Home() {
   const asrHandleRef = useRef<{ stop(): Promise<void> } | null>(null);
   const asrGenRef = useRef(0);
   const asrInitDoneRef = useRef(false);
+  const asrPrepareRef = useRef<Promise<void> | null>(null);
+  const asrWaitGenRef = useRef<number | null>(null);
+  const asrProgressNoteRef = useRef("Getting IBM Granite Speech ready: 0%");
   const questionInputRef = useRef<HTMLInputElement>(null);
 
   // Question that produced the current result (null when opened via ?clip=)
@@ -649,7 +660,8 @@ export default function Home() {
 
   const sendRequest = useCallback(
     async (req: AskRequest, cardNotice?: Notice | null) => {
-      loadYTApi();
+      // Warm up the player script; if it fails, the player shows its fallback.
+      loadYTApi().catch(() => {});
       // Cancel any in-progress tuning phase
       clearTuningTimers();
       setAnswerPhase(null);
@@ -700,6 +712,8 @@ export default function Home() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // Enter in the box must not send half-heard words while dictation listens.
+    if (askDisabled({ waiting, listening })) return;
     sendRequest({ question, meeting_id: meetingId, not_now: false });
   };
 
@@ -711,6 +725,53 @@ export default function Home() {
       s.onerror = () => reject(new Error("Script load failed: " + src));
       document.head.appendChild(s);
     });
+  }
+
+  // Progress notes come from the shared load below. Only the tap that is
+  // still waiting on it may show them, so a timed-out wait keeps its note.
+  function asrNoteIfWaiting(text: string) {
+    asrProgressNoteRef.current = text;
+    if (asrWaitGenRef.current !== null && asrWaitGenRef.current === asrGenRef.current) {
+      setAsrNote(text);
+    }
+  }
+
+  // Load the speech engine scripts and the model, once. The promise is kept,
+  // so a tap after a slow first load waits on the same work instead of
+  // starting it again. A failed load is forgotten, so the next tap starts over.
+  function prepareAsr(): Promise<void> {
+    if (!asrPrepareRef.current) {
+      const p = (async () => {
+        if (!window.GraniteEngine) {
+          asrNoteIfWaiting("Getting IBM Granite Speech ready: 0%");
+          await loadScript("/ort/ort.all.min.js");
+          await loadScript("/granite-engine.js");
+        }
+        asrNoteIfWaiting(
+          "Getting IBM Granite Speech ready: 0%\nIBM Granite Speech runs on this computer. Your voice is never sent anywhere."
+        );
+        await window.GraniteEngine.init({
+          onProgress: (prog) => {
+            const pct = prog.cached ? 100 : Math.round(prog.pct || 0);
+            asrNoteIfWaiting(
+              "Getting IBM Granite Speech ready: " +
+                pct +
+                "%\nIBM Granite Speech runs on this computer. Your voice is never sent anywhere."
+            );
+          },
+        });
+      })();
+      asrPrepareRef.current = p;
+      p.then(
+        () => {
+          asrInitDoneRef.current = true;
+        },
+        () => {
+          if (asrPrepareRef.current === p) asrPrepareRef.current = null;
+        }
+      );
+    }
+    return asrPrepareRef.current;
   }
 
   async function handleAsrClick() {
@@ -736,48 +797,30 @@ export default function Home() {
     setAsrLoading(true);
     const gen = ++asrGenRef.current;
 
-    // Load engine scripts on first use
-    if (!window.GraniteEngine) {
-      setAsrNote("Getting IBM Granite Speech ready: 0%");
-      try {
-        await loadScript("/ort/ort.all.min.js");
-        await loadScript("/granite-engine.js");
-      } catch (_) {
-        if (asrGenRef.current === gen) {
-          setAsrNote("Speaking isn't working here. Type your question instead.");
-          setAsrLoading(false);
-        }
-        return;
-      }
-    }
-
-    if (asrGenRef.current !== gen) return;
-
-    // Init engine once
+    // Load the engine scripts and the model once. If that has not finished
+    // after ASR_LOAD_LIMIT_MS, stop waiting: say so, move focus to the text box,
+    // and make the mic button usable again. The load keeps going in the
+    // background, so a later tap can still use it.
     if (!asrInitDoneRef.current) {
-      setAsrNote(
-        "Getting IBM Granite Speech ready: 0%\nIBM Granite Speech runs on this computer. Your voice is never sent anywhere."
-      );
+      const alreadyLoading = asrPrepareRef.current !== null;
+      asrWaitGenRef.current = gen;
+      if (alreadyLoading) setAsrNote(asrProgressNoteRef.current);
       try {
-        await window.GraniteEngine.init({
-          onProgress: (p) => {
-            if (asrGenRef.current !== gen) return;
-            const pct = p.cached ? 100 : Math.round(p.pct || 0);
-            setAsrNote(
-              "Getting IBM Granite Speech ready: " +
-                pct +
-                "%\nIBM Granite Speech runs on this computer. Your voice is never sent anywhere."
-            );
-          },
-        });
-        asrInitDoneRef.current = true;
-      } catch (_) {
+        await withDeadline(prepareAsr(), ASR_LOAD_LIMIT_MS);
+      } catch (err) {
+        if (asrWaitGenRef.current === gen) asrWaitGenRef.current = null;
         if (asrGenRef.current === gen) {
-          setAsrNote("Speaking isn't working here. Type your question instead.");
           setAsrLoading(false);
+          if (isDeadline(err)) {
+            setAsrNote(ASR_SLOW_NOTE);
+            questionInputRef.current?.focus();
+          } else {
+            setAsrNote("Speaking isn't working here. Type your question instead.");
+          }
         }
         return;
       }
+      if (asrWaitGenRef.current === gen) asrWaitGenRef.current = null;
     }
 
     if (asrGenRef.current !== gen) return;
@@ -1387,7 +1430,7 @@ export default function Home() {
                   {listening ? "Stop" : "Ask out loud"}
                 </button>
               )}
-              <button type="submit" disabled={waiting} style={{ minWidth: "7em" }}>
+              <button type="submit" disabled={askDisabled({ waiting, listening })} style={{ minWidth: "7em" }}>
                 {waiting ? "Searching..." : "Ask"}
               </button>
             </div>
