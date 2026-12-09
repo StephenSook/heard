@@ -35,6 +35,7 @@ stay with Bob.
 | C80 | none (audit gap 11: silence could only repeat the same meeting; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | eb2a475 |
 | C81 | none (Codex review of C78: model-path emergency card lacked 988; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 02536b5 |
 | C83 | none (phone check: the Meeting select overflowed the card at 390 px; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 3c0e952 |
+| C84 | none (audit addendum: offline screen missed plain present-tense emergencies; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | c6419b4 |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a
