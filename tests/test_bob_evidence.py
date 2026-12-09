@@ -192,6 +192,21 @@ def _load_eval_pins() -> set[str]:
     return {TEST_SHA256}
 
 
+ASR_PINS_FILE = REPO / "web" / "lib" / "asr.mjs"
+
+
+def _load_web_pins() -> set[str]:
+    """Return the public commit of IBM's Hugging Face Space that the web page
+    loads Granite Speech from, pinned in web/lib/asr.mjs ASR_SOURCE. It is a
+    public git commit id of IBM's Space, not a secret, and prompts and
+    receipts quote it."""
+    try:
+        text = ASR_PINS_FILE.read_text()
+    except OSError:
+        return set()
+    return set(re.findall(r"granite-speech-streaming-webgpu/resolve/([0-9a-f]{40})\b", text))
+
+
 def _is_git_commit(value: str) -> bool:
     """Return True if the 40-hex value is a reachable commit in this repo."""
     if len(value) != 40:
@@ -224,7 +239,7 @@ def _scan_file_for_tokens(path: Path) -> list[str]:
     # Also treat all sha256 values from vectors.json as safe (exact match or substring).
     vectors_hashes = _load_vectors_sha256_set()
     safe_hashes |= vectors_hashes
-    model_pins = _load_model_pins() | _load_build_pins() | _load_eval_pins()
+    model_pins = _load_model_pins() | _load_build_pins() | _load_eval_pins() | _load_web_pins()
     safe_hashes |= model_pins
     known_full = vectors_hashes | model_pins
     matches = _TOKEN_RE.findall(text)
@@ -556,3 +571,8 @@ def test_receipt_result_has_numeric_session_costs(path: Path):
     assert isinstance(costs, (int, float)), (
         f"{path.name}: stats.session_costs is {costs!r}, expected a number"
     )
+
+
+def test_web_pin_is_only_the_ibm_space_commit():
+    pins = _load_web_pins()
+    assert pins == {"c3f59960a21ecac56964cf3e01dd01945c3bf173"}
