@@ -16,6 +16,7 @@ from api.ask import (
     ascii_punct,
     death_wish,
     mask_names,
+    more,
     notice_from,
     play_result,
     self_harm_method,
@@ -1058,3 +1059,229 @@ def test_shared_clip_death_wish_carries_988_notice():
     assert out["status"] == "play"
     assert out["notice"] is not None
     assert any("988" in line for line in out["notice"]["lines"])
+
+
+# ---------------------------------------------------------------------------
+# B61: more()
+# ---------------------------------------------------------------------------
+
+MEETINGS_MORE = {
+    "C26": {
+        "condition": "Sickle Cell Disease",
+        "date": "February 7, 2014",
+        "transcript_pdf_url": "https://example.org/c26-transcript.pdf",
+    },
+    "C02": {
+        "condition": "Long COVID",
+        "date": "April 25, 2023",
+        "transcript_pdf_url": "https://example.org/c02-transcript.pdf",
+    },
+    "C03": {
+        "condition": "Breast Cancer",
+        "date": "March 1, 2017",
+        "transcript_pdf_url": "https://example.org/c03-transcript.pdf",
+    },
+    "C04": {
+        "condition": "Lupus",
+        "date": "June 10, 2018",
+        "transcript_pdf_url": "https://example.org/c04-transcript.pdf",
+    },
+}
+
+
+def _chunk_m(meeting_id: str, n: int, words: list[str]) -> dict:
+    return {
+        "id": f"{meeting_id}-12-3-{n}",
+        "meeting_id": meeting_id,
+        "video_id": f"vid{n}",
+        "page_start": 12,
+        "line_start": 3,
+        "page_end": 12,
+        "line_end": 7,
+        "start_second": 100.0 + n,
+        "end_second": 130.0 + n,
+        "words": words,
+        "word_times": [100.0 + n + i for i in range(len(words))],
+        "interpolated": False,
+        "score": 1.0 / (n + 1),
+        "label_hash": "do-not-return-this",
+    }
+
+
+def _more_deps(
+    meetings=None,
+    results=None,
+    rerank=1,
+    judge="PLAY",
+    removed=frozenset(),
+    indexed=None,
+) -> Deps:
+    """Return Deps with multi-meeting support for more() tests."""
+    _meetings = meetings if meetings is not None else MEETINGS_MORE
+    _results = results if results is not None else [
+        _chunk_m("C26", 0, "played meeting passage".split()),
+        _chunk_m("C02", 1, "second meeting passage".split()),
+        _chunk_m("C03", 2, "third meeting passage".split()),
+        _chunk_m("C04", 3, "fourth meeting passage".split()),
+    ]
+
+    def _search(q, k, meeting_id):
+        if meeting_id is None:
+            return _results
+        return [r for r in _results if r["meeting_id"] == meeting_id]
+
+    return Deps(
+        search=_search,
+        screen=lambda q: "NONE",
+        rerank=lambda q, passages: rerank if isinstance(rerank, int) else rerank(q, passages),
+        judge=lambda q, passage: judge if isinstance(judge, str) else judge(q, passage),
+        meetings=_meetings,
+        removed=removed,
+        indexed=indexed,
+    )
+
+
+def test_more_two_other_meetings_both_play():
+    """Two other meetings both play -- should return 2 clips in candidate order."""
+    deps = _more_deps()
+    out = more("how do people handle pain", deps, played_meeting="C26")
+    assert out["status"] == "more"
+    assert len(out["clips"]) == 2
+    # C02 comes first (earlier in search results after C26 is excluded)
+    meeting_ids = [c["clip"]["id"].split("-")[0] for c in out["clips"]]
+    assert meeting_ids == ["C02", "C03"]
+
+
+def test_more_one_candidate_silent_gives_one_clip():
+    """When one candidate is silent, only 1 clip is returned."""
+    # Only use C02 and C03 as the other-meeting results so exactly one candidate
+    # is SILENT and only one clip comes back.
+    results_two = [
+        _chunk_m("C26", 0, "played meeting passage".split()),
+        _chunk_m("C02", 1, "second meeting passage".split()),
+        _chunk_m("C03", 2, "third meeting passage".split()),
+    ]
+
+    def _judge(q, passage):
+        # C03's passage contains "third"; return SILENT for it
+        return "SILENT" if "third" in passage else "PLAY"
+
+    deps = _more_deps(results=results_two, judge=_judge)
+    out = more("how do people handle pain", deps, played_meeting="C26")
+    assert out["status"] == "more"
+    assert len(out["clips"]) == 1
+    assert out["clips"][0]["clip"]["id"].startswith("C02")
+
+
+def test_more_played_meeting_never_in_candidates():
+    """The played_meeting must never appear in search calls with meeting_id."""
+    search_mids = []
+
+    meetings = MEETINGS_MORE
+    base_results = [
+        _chunk_m("C26", 0, "played meeting passage".split()),
+        _chunk_m("C02", 1, "second meeting passage".split()),
+        _chunk_m("C03", 2, "third meeting passage".split()),
+    ]
+
+    def _search(q, k, meeting_id):
+        search_mids.append(meeting_id)
+        if meeting_id is None:
+            return base_results
+        return [r for r in base_results if r["meeting_id"] == meeting_id]
+
+    deps = Deps(
+        search=_search,
+        screen=lambda q: "NONE",
+        rerank=lambda q, passages: 1,
+        judge=lambda q, passage: "PLAY",
+        meetings=meetings,
+    )
+    more("how do people handle pain", deps, played_meeting="C26")
+    # The None search is the initial candidate-discovery call
+    assert None in search_mids
+    # C26 must never be passed as meeting_id to search (it's the played meeting)
+    assert "C26" not in search_mids
+
+
+def test_more_card_from_any_candidate_is_returned_immediately():
+    """A card result from any candidate must be returned (safety first)."""
+    call_count = {"n": 0}
+
+    def _screen(q):
+        call_count["n"] += 1
+        # second ask() call gets SELF_HARM
+        if call_count["n"] >= 2:
+            return "SELF_HARM"
+        return "NONE"
+
+    deps = _more_deps()
+    # We need a deps with custom screen
+    meetings = MEETINGS_MORE
+    base_results = [
+        _chunk_m("C26", 0, "played meeting passage".split()),
+        _chunk_m("C02", 1, "second meeting passage".split()),
+        _chunk_m("C03", 2, "third meeting passage".split()),
+    ]
+
+    def _search(q, k, meeting_id):
+        if meeting_id is None:
+            return base_results
+        return [r for r in base_results if r["meeting_id"] == meeting_id]
+
+    screen_calls = {"n": 0}
+
+    def _screen2(q):
+        screen_calls["n"] += 1
+        if screen_calls["n"] >= 2:
+            return "SELF_HARM"
+        return "NONE"
+
+    deps2 = Deps(
+        search=_search,
+        screen=_screen2,
+        rerank=lambda q, passages: 1,
+        judge=lambda q, passage: "PLAY",
+        meetings=meetings,
+    )
+    out = more("how do people handle pain", deps2, played_meeting="C26")
+    assert out["status"] == "card"
+    assert out["card"]["label"] == "SELF_HARM"
+
+
+def test_more_removed_ids_are_skipped():
+    """Chunks with ids in deps.removed must be skipped in candidate discovery."""
+    # Remove C02's chunk from the index results
+    removed = frozenset({"C02-12-3-1"})
+    deps = _more_deps(removed=removed)
+    out = more("how do people handle pain", deps, played_meeting="C26")
+    assert out["status"] == "more"
+    # C02 was removed, so C03 and C04 are the candidates
+    meeting_ids = [c["clip"]["id"].split("-")[0] for c in out["clips"]]
+    assert "C02" not in meeting_ids
+
+
+def test_more_unindexed_meetings_are_skipped():
+    """Meetings not in deps.indexed must be skipped."""
+    # Only C26 and C03 are indexed; C02 and C04 are absent
+    deps = _more_deps(indexed=frozenset({"C26", "C03"}))
+    out = more("how do people handle pain", deps, played_meeting="C26")
+    assert out["status"] == "more"
+    meeting_ids = [c["clip"]["id"].split("-")[0] for c in out["clips"]]
+    assert "C02" not in meeting_ids
+    assert "C04" not in meeting_ids
+
+
+def test_more_unknown_played_meeting_is_invalid():
+    """played_meeting not in deps.meetings must return invalid."""
+    deps = _more_deps()
+    out = more("how do people handle pain", deps, played_meeting="C99")
+    assert out == {"status": "invalid"}
+
+
+def test_more_limit_1_returns_at_most_1_clip():
+    """limit=1 must return at most 1 clip."""
+    deps = _more_deps()
+    out = more("how do people handle pain", deps, played_meeting="C26", limit=1)
+    assert out["status"] == "more"
+    assert len(out["clips"]) <= 1

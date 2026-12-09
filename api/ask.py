@@ -7,6 +7,7 @@ writes is ASCII; clip words are copied from the chunk with ascii_punct applied.
 
 from __future__ import annotations
 
+import concurrent.futures
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -455,3 +456,77 @@ def shared_clip(
     if self_harm_method(passage):
         return {"status": "not_found"}
     return play_result(chunk, meetings, None, death_wish(passage))
+
+
+def more(
+    question: str,
+    deps: Deps,
+    played_meeting: str,
+    not_now: bool = False,
+    ack_label: str | None = None,
+    limit: int = 2,
+) -> dict:
+    """Return up to *limit* additional clips from OTHER meetings for *question*.
+
+    Runs ask() for each candidate meeting in parallel (max 3 workers).
+    Returns {"status": "more", "clips": [...]}, a "card" result, or
+    {"status": "resting", ...}, or {"status": "invalid"}.
+    """
+    if not input_ok(question, deps) or played_meeting not in deps.meetings:
+        return {"status": "invalid"}
+    q = question.strip()
+
+    # b. Find candidate meeting ids from search results.
+    results = deps.search(q, SEARCH_DEPTH, None)
+    results = [r for r in results if r.get("id") not in deps.removed]
+    indexed = deps.indexed if deps.indexed is not None else frozenset(deps.meetings)
+    seen: list[str] = []
+    for r in results:
+        mid = r.get("meeting_id")
+        if mid is None:
+            continue
+        if mid not in deps.meetings:
+            continue
+        if mid not in indexed:
+            continue
+        if mid == played_meeting:
+            continue
+        if mid in seen:
+            continue
+        seen.append(mid)
+        if len(seen) >= limit + 1:
+            break
+
+    # c. Run ask() for each candidate in parallel.
+    def _run(mid: str) -> tuple[str, dict]:
+        return mid, ask(q, deps, meeting_id=mid, not_now=not_now, ack_label=ack_label)
+
+    ordered: list[tuple[str, dict]] = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+        futures = {pool.submit(_run, mid): mid for mid in seen}
+        done_map: dict[str, dict] = {}
+        for fut in concurrent.futures.as_completed(futures):
+            mid, res = fut.result()
+            done_map[mid] = res
+    for mid in seen:
+        ordered.append((mid, done_map[mid]))
+
+    # d. Priority: card > resting (when no play) > collect play clips.
+    for _, res in ordered:
+        if res.get("status") == "card":
+            return res
+
+    has_play = any(res.get("status") == "play" for _, res in ordered)
+    if not has_play:
+        for _, res in ordered:
+            if res.get("status") == "resting":
+                return res
+
+    clips = []
+    for _, res in ordered:
+        if res.get("status") == "play":
+            clips.append(res)
+            if len(clips) >= limit:
+                break
+
+    return {"status": "more", "clips": clips}
