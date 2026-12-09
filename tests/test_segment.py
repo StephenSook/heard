@@ -13,6 +13,8 @@ import pytest
 from pipeline.lines import Row
 from pipeline.segment import (
     Turn,
+    _load_overrides,
+    _make_label_hash,
     participant_turns,
     role_counts,
     roles_record,
@@ -526,3 +528,84 @@ def test_slide_at_park_stays_participant():
     )
     turns = segment(rows, MID)
     assert turns[0].role == "participant"
+
+
+# ---------------------------------------------------------------------------
+# Role overrides
+# ---------------------------------------------------------------------------
+
+
+def _make_12turn_rows(meeting_id: str, label: str) -> list[Row]:
+    """Return rows giving 'label' exactly 12 turns (would be moderator without override)."""
+    rows = [Row(page=5, line=1, text="P R O C E E D I N G S")]
+    for i in range(12):
+        rows.append(Row(page=5 + i, line=2, text=f"{label}: Turn {i + 1}."))
+    return rows
+
+
+def test_override_turns_moderator_into_participant(tmp_path):
+    """An override for a 12-turn speaker makes all their turns 'participant'."""
+    label = "OVERRIDEVOICE"
+    lhash = _make_label_hash("TESTMTG", label)
+    override_file = tmp_path / "role_overrides.json"
+    override_file.write_text(
+        f'{{"TESTMTG": {{"{lhash}": {{"role": "participant", "why": "test override"}}}}}}'
+    )
+    overrides = _load_overrides(override_file)
+    assert overrides == {"TESTMTG": {lhash: "participant"}}
+
+    # Patch module-level dict for this call only.
+    import pipeline.segment as _seg
+    original = _seg._ROLE_OVERRIDES
+    _seg._ROLE_OVERRIDES = overrides
+    try:
+        rows = _make_12turn_rows("TESTMTG", label)
+        turns = segment(rows, "TESTMTG")
+        assert all(t.role == "participant" for t in turns)
+    finally:
+        _seg._ROLE_OVERRIDES = original
+
+
+def test_override_does_not_affect_other_meeting():
+    """The same label_hash in a different meeting is not overridden."""
+    label = "OVERRIDEVOICE"
+    lhash = _make_label_hash("TESTMTG", label)
+
+    import pipeline.segment as _seg
+    original = _seg._ROLE_OVERRIDES
+    _seg._ROLE_OVERRIDES = {"TESTMTG": {lhash: "participant"}}
+    try:
+        # Same label string in a DIFFERENT meeting produces a different hash,
+        # so the override does not apply.
+        rows = _make_12turn_rows("OTHERMTG", label)
+        turns = segment(rows, "OTHERMTG")
+        assert all(t.role == "moderator" for t in turns)
+    finally:
+        _seg._ROLE_OVERRIDES = original
+
+
+def test_non_participant_override_raises(tmp_path):
+    """An override with role != 'participant' raises ValueError at load time."""
+    override_file = tmp_path / "role_overrides.json"
+    override_file.write_text(
+        '{"MX": {"abcd1234abcd1234": {"role": "staff", "why": "test"}}}'
+    )
+    with pytest.raises(ValueError, match="only 'participant' is allowed"):
+        _load_overrides(override_file)
+
+
+def test_committed_overrides_keys_are_hex_and_why_is_ascii():
+    """Every key in data/role_overrides.json is 16 lowercase hex chars and every 'why' is ASCII."""
+    overrides_path = Path(__file__).parent.parent / "data" / "role_overrides.json"
+    if not overrides_path.exists():
+        pytest.skip("data/role_overrides.json not present")
+    raw = json.loads(overrides_path.read_text())
+    for meeting_id, entries in raw.items():
+        for lhash, spec in entries.items():
+            assert re.fullmatch(r"[0-9a-f]{16}", lhash), (
+                f"{meeting_id}: key {lhash!r} is not 16 lowercase hex chars"
+            )
+            why = spec.get("why", "")
+            assert why.isascii(), (
+                f"{meeting_id}/{lhash}: 'why' contains non-ASCII characters"
+            )

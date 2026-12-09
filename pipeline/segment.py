@@ -16,6 +16,52 @@ from pathlib import Path
 from pipeline.lines import Row
 
 # ---------------------------------------------------------------------------
+# Role overrides (data/role_overrides.json)
+# Keyed by meeting_id -> label_hash -> {role, why}.
+# A missing file means no overrides. Only "participant" is allowed as role.
+# ---------------------------------------------------------------------------
+
+_OVERRIDES_PATH = Path(__file__).parent.parent / "data" / "role_overrides.json"
+
+
+def _load_overrides(path: Path) -> dict[str, dict[str, str]]:
+    """Load and validate the role overrides file.
+
+    Returns {meeting_id: {label_hash: role}} -- the 'why' field is consumed
+    here for validation only.
+
+    Raises ValueError if any override role is not 'participant', if any key
+    is not a 16-character lowercase hex string, or if any 'why' value
+    contains non-ASCII characters.
+    """
+    if not path.exists():
+        return {}
+    raw: dict = json.loads(path.read_text())
+    result: dict[str, dict[str, str]] = {}
+    for meeting_id, entries in raw.items():
+        result[meeting_id] = {}
+        for lhash, spec in entries.items():
+            if not re.fullmatch(r"[0-9a-f]{16}", lhash):
+                raise ValueError(
+                    f"role_overrides: key {lhash!r} is not 16 lowercase hex chars"
+                )
+            role = spec["role"]
+            if role != "participant":
+                raise ValueError(
+                    f"role_overrides: only 'participant' is allowed; got {role!r}"
+                )
+            why = spec.get("why", "")
+            if not why.isascii():
+                raise ValueError(
+                    f"role_overrides: 'why' for {lhash} contains non-ASCII characters"
+                )
+            result[meeting_id][lhash] = role
+    return result
+
+
+_ROLE_OVERRIDES: dict[str, dict[str, str]] = _load_overrides(_OVERRIDES_PATH)
+
+# ---------------------------------------------------------------------------
 # Speaker label patterns
 # ---------------------------------------------------------------------------
 
@@ -374,6 +420,7 @@ def segment(rows: list[Row], meeting_id: str) -> list[Turn]:
                 break
 
     # Pass 2: assign roles.
+    meeting_overrides = _ROLE_OVERRIDES.get(meeting_id, {})
     turns: list[Turn] = []
     for label, lhash, ps, ls, parts, pe, le in raw:
         if _is_other_label(label):
@@ -388,6 +435,9 @@ def segment(rows: list[Row], meeting_id: str) -> list[Turn]:
                 role = "moderator"
             else:
                 role = "participant"
+            # Apply committed override after pass 2 (only "participant" allowed).
+            if lhash in meeting_overrides:
+                role = meeting_overrides[lhash]
         text = " ".join(parts)
         turns.append(Turn(
             meeting_id=meeting_id,

@@ -1,0 +1,19 @@
+{
+  "C01": {"d9093b02d25119db": {"role": "participant", "why": "daughter and caregiver telling her mother's story; 12 turns tripped the moderator rule"}},
+  "C06": {"5327a25967b782c9": {"role": "participant", "why": "patient telling her own story; 16 turns tripped the moderator rule"}},
+  "C08": {
+    "86ff0615c489f431": {"role": "participant", "why": "patient panelist describing her own pain; 12 turns tripped the moderator rule"},
+    "cc7385e069a7bf3d": {"role": "participant", "why": "patient describing her own conditions and medicines; 17 turns tripped the moderator rule"},
+    "d69cf4f8a11267a3": {"role": "participant", "why": "patient describing her own nerve pain; 16 turns tripped the moderator rule"}
+  },
+  "C23": {
+    "3eefb10b53d05e9a": {"role": "participant", "why": "heart transplant patient; 20 turns tripped the moderator rule"},
+    "0ae39bb117bb5fe1": {"role": "participant", "why": "kidney transplant recipient; 14 turns tripped the moderator rule"}
+  },
+  "C26": {
+    "a5d15b83ff4a51a0": {"role": "participant", "why": "panelist with sickle cell disease; 16 short turns tripped the moderator rule"},
+    "b385288f60205bb9": {"role": "participant", "why": "patient advocate who says she has sickle cell disease; 16 turns tripped the moderator rule"},
+    "9e4cf4f1db4af689": {"role": "participant", "why": "mother of a child with sickle cell; her surname matches a name on the FDA staff roster"}
+  },
+  "C28": {"74a5f5407bf1b733": {"role": "participant", "why": "patient describing her own systemic sclerosis; 13 turns tripped the moderator rule"}}
+}
