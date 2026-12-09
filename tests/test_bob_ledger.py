@@ -23,3 +23,8 @@ def test_ledger_counts_lines_by_trailer():
     assert "Bob-authored product lines:" in text
     assert "| `api/safety.py` |" in text  # a Bob file is listed
     assert "package-lock.json" not in text
+    # the native apps count by Swift and Kotlin source, never by generated files
+    assert "| `ios/Heard/ContentView.swift` |" in text
+    assert "| `android/app/src/main/java/com/stephensookra/heard/MainActivity.kt` |" in text
+    assert "project.pbxproj" not in text
+    assert "safety_rules.json" not in text
