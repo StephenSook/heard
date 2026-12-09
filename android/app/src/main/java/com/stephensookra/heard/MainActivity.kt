@@ -52,7 +52,6 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFram
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-private val VIDEO_ID_RE = Regex("^[A-Za-z0-9_-]{11}$")
 
 class MainActivity : ComponentActivity() {
 
@@ -353,18 +352,23 @@ private fun PlayView(state: ScreenState.PlayState, onRetry: () -> Unit) {
     val context = LocalContext.current
     val activity = context as? ComponentActivity
     val clip = state.result.clip
-    val validVideoId = VIDEO_ID_RE.matches(clip.video_id)
+    var failed by remember(clip.id) { mutableStateOf(false) }
 
     NoticeView(state.result.notice)
 
-    if (validVideoId) {
+    if (!clipOk(clip) || failed) {
+        Text("The video did not load here.", style = MaterialTheme.typography.bodyLarge)
+    } else {
         // YouTubePlayerView inside AndroidView
         var playerRef by remember { mutableStateOf<YouTubePlayer?>(null) }
         val viewRef = remember { mutableStateOf<YouTubePlayerView?>(null) }
 
         DisposableEffect(clip.video_id) {
             onDispose {
-                viewRef.value?.release()
+                viewRef.value?.let { v ->
+                    activity?.lifecycle?.removeObserver(v)
+                    v.release()
+                }
                 viewRef.value = null
                 playerRef = null
             }
@@ -407,10 +411,7 @@ private fun PlayView(state: ScreenState.PlayState, onRetry: () -> Unit) {
                                 youTubePlayer: YouTubePlayer,
                                 error: com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstants.PlayerError
                             ) {
-                                viewRef.value?.let { v ->
-                                    // signal failure via tag so the Box fallback can be shown
-                                    v.tag = "error"
-                                }
+                                failed = true
                             }
                         },
                         options
@@ -421,8 +422,6 @@ private fun PlayView(state: ScreenState.PlayState, onRetry: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             )
         }
-    } else {
-        Text("The video did not load here.", style = MaterialTheme.typography.bodyLarge)
     }
 
     Spacer(modifier = Modifier.height(8.dp))
@@ -457,7 +456,7 @@ private fun PlayView(state: ScreenState.PlayState, onRetry: () -> Unit) {
 
     Spacer(modifier = Modifier.height(4.dp))
 
-    if (validVideoId) {
+    if (clipOk(clip)) {
         val ytUrl = "https://www.youtube.com/watch?v=${clip.video_id}&t=${clip.start_second.toInt()}s"
         TextButton(
             onClick = {
