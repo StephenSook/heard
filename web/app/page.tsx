@@ -889,6 +889,7 @@ export default function Home() {
             <p><a href="https://github.com/StephenSook/heard">Source code</a></p>
             <p><a href="/evidence">How we measured</a></p>
             <p><a href="/judge">For judges</a></p>
+            <p><a href="/privacy">Privacy and terms</a></p>
           </footer>
         </main>
       </div>

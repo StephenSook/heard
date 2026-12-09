@@ -1,0 +1,100 @@
+// Server component -- no "use client"
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Privacy and terms - Heard",
+};
+
+export default function PrivacyPage() {
+  return (
+    <div className="stage">
+      <div className="tv">
+        <main className="screen ev-screen">
+          <h1>Privacy and terms</h1>
+
+          <h2>What happens to your question</h2>
+          <ul>
+            <li>Heard has no accounts and no sign-in.</li>
+            <li>
+              Your question goes to Heard's server. Heard's code does not save
+              it to a database or write it to a log.
+            </li>
+            <li>
+              To find a clip, the server sends your question and a few passages
+              from FDA's public meeting transcripts to IBM Granite 4.2 8B.
+              OpenRouter runs it on CoreWeave, and Heard's request requires zero
+              data retention and turns data collection off.
+            </li>
+            <li>
+              The server keeps your internet address in memory for about one
+              minute, only to limit how many questions one person can send at
+              once. It is not saved.
+            </li>
+            <li>
+              In the iPhone and Android apps, the first safety check runs on
+              the phone and sends nothing.
+            </li>
+          </ul>
+
+          <h2>The videos</h2>
+          <ul>
+            <li>
+              Clips play in YouTube's own embedded player, from FDA's YouTube
+              channel. Heard uses YouTube API Services.
+            </li>
+            <li>
+              By playing a clip you agree to the YouTube Terms of Service:{" "}
+              <a
+                href="https://www.youtube.com/t/terms"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                https://www.youtube.com/t/terms
+              </a>
+            </li>
+            <li>
+              YouTube may set cookies and collect data when the player loads.
+              Google's Privacy Policy covers that:{" "}
+              <a
+                href="https://policies.google.com/privacy"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                https://policies.google.com/privacy
+              </a>
+            </li>
+            <li>Heard never downloads, saves or changes the videos.</li>
+          </ul>
+
+          <h2>What Heard is not</h2>
+          <ul>
+            <li>
+              Not medical advice. Talk to your own care team before you change
+              anything.
+            </li>
+            <li>
+              In an emergency, dial 911. To reach the 988 Suicide and Crisis
+              Lifeline, call or text 988.
+            </li>
+            <li>Not affiliated with or endorsed by FDA.</li>
+          </ul>
+
+          <h2>Removing a clip</h2>
+          <ul>
+            <li>
+              If you spoke at one of these meetings, or you are family or a
+              caregiver of someone who did, use "Ask to remove this clip" under
+              the clip. It opens a short form on GitHub; a free GitHub account
+              is needed. Heard removes the clip within 7 days, and a removed
+              clip never plays again.
+            </li>
+          </ul>
+
+          <p>
+            <a href="/">Back to Heard</a>
+          </p>
+        </main>
+      </div>
+    </div>
+  );
+}
