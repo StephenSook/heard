@@ -5,7 +5,7 @@ the product folders (pipeline, api, web, heard_mcp) and of the iPhone and
 Android apps' Swift and Kotlin source counts for the commit that last changed
 it. A commit with a `Bob-Task:` trailer counts as Bob.
 
-**Bob-authored product lines: 11005 of 14326 (76.8%)**
+**Bob-authored product lines: 11000 of 14326 (76.8%)**
 
 | File | Bob lines | Lines |
 |---|---|---|
@@ -30,7 +30,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `android/build.gradle.kts` | 6 | 6 |
 | `android/settings.gradle.kts` | 18 | 18 |
 | `api/app.py` | 174 | 336 |
-| `api/ask.py` | 281 | 495 |
+| `api/ask.py` | 278 | 495 |
 | `api/conditions.py` | 119 | 119 |
 | `api/embed.py` | 60 | 60 |
 | `api/evidence.py` | 0 | 113 |
@@ -75,11 +75,11 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `web/app/Loader.tsx` | 169 | 169 |
 | `web/app/evidence/page.tsx` | 256 | 269 |
 | `web/app/get/ios/page.tsx` | 0 | 30 |
-| `web/app/judge/page.tsx` | 135 | 138 |
+| `web/app/judge/page.tsx` | 134 | 138 |
 | `web/app/layout.tsx` | 50 | 50 |
 | `web/app/m/[id]/page.tsx` | 16 | 77 |
 | `web/app/opengraph-image.alt.txt` | 1 | 1 |
-| `web/app/page.tsx` | 1066 | 1491 |
+| `web/app/page.tsx` | 1065 | 1491 |
 | `web/app/privacy/page.tsx` | 131 | 131 |
 | `web/app/support/page.tsx` | 76 | 76 |
 | `web/app/tokens.css` | 987 | 1031 |
