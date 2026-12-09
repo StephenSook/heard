@@ -5,7 +5,7 @@ the product folders (pipeline, api, web, heard_mcp) and of the iPhone and
 Android apps' Swift and Kotlin source counts for the commit that last changed
 it. A commit with a `Bob-Task:` trailer counts as Bob.
 
-**Bob-authored product lines: 11055 of 13829 (79.9%)**
+**Bob-authored product lines: 11055 of 13889 (79.6%)**
 
 | File | Bob lines | Lines |
 |---|---|---|
@@ -36,7 +36,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `api/evidence.py` | 33 | 100 |
 | `api/granite.py` | 0 | 139 |
 | `api/ratelimit.py` | 81 | 81 |
-| `api/safety.py` | 126 | 172 |
+| `api/safety.py` | 126 | 181 |
 | `api/search.py` | 90 | 122 |
 | `heard_mcp/server.py` | 120 | 120 |
 | `ios/Heard/AskHeardIntent.swift` | 35 | 35 |
@@ -58,7 +58,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `ios/HeardKit/Tests/HeardKitTests/LatestOnlyTests.swift` | 31 | 31 |
 | `ios/HeardKit/Tests/HeardKitTests/NoticeTests.swift` | 45 | 45 |
 | `ios/HeardKit/Tests/HeardKitTests/PlayerHTMLTests.swift` | 12 | 12 |
-| `ios/HeardKit/Tests/HeardKitTests/SafetyTests.swift` | 61 | 61 |
+| `ios/HeardKit/Tests/HeardKitTests/SafetyTests.swift` | 61 | 84 |
 | `ios/HeardKit/Tests/HeardKitTests/WithCrisisNoticeTests.swift` | 50 | 50 |
 | `pipeline/align.py` | 353 | 353 |
 | `pipeline/build_offsets.py` | 308 | 308 |
@@ -81,7 +81,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `web/app/page.tsx` | 1070 | 1464 |
 | `web/app/privacy/page.tsx` | 131 | 131 |
 | `web/app/support/page.tsx` | 76 | 76 |
-| `web/app/tokens.css` | 989 | 1021 |
+| `web/app/tokens.css` | 989 | 1029 |
 | `web/app/twitter-image.alt.txt` | 1 | 1 |
 | `web/lib/asr.mjs` | 39 | 39 |
 | `web/lib/asr.test.mjs` | 90 | 90 |
@@ -115,6 +115,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `web/lib/offline_card.test.mjs` | 16 | 16 |
 | `web/lib/outage.mjs` | 4 | 9 |
 | `web/lib/outage.test.mjs` | 0 | 20 |
+| `web/lib/phonelayout.test.mjs` | 0 | 20 |
 | `web/lib/prefill.mjs` | 16 | 16 |
 | `web/lib/prefill.test.mjs` | 30 | 30 |
 | `web/lib/printcard.mjs` | 24 | 24 |
