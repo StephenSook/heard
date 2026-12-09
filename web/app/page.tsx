@@ -14,7 +14,7 @@ import { CHANNEL_FRAMES } from "../lib/channel.mjs";
 import { scrollTopFor } from "../lib/wordwindow.mjs";
 import { hrefForLine } from "../lib/cardlinks.mjs";
 import { UNAVAILABLE_CARD } from "../lib/offline_card.mjs";
-import { formatLength, reportLink, archiveLine } from "../lib/backlabel.mjs";
+import { formatLength, reportLink } from "../lib/backlabel.mjs";
 import { shareUrl, isClipId } from "../lib/share.mjs";
 import { micSupported, dictationText } from "../lib/asr.mjs";
 import { EXAMPLES } from "../lib/examples.mjs";
@@ -884,6 +884,15 @@ export default function Home() {
   // ---------------------------------------------------------------------------
 
   function renderResult() {
+    if (waiting) {
+      return (
+        <div className="static">
+          <div className="static-message">
+            <span>Searching...</span>
+          </div>
+        </div>
+      );
+    }
     if (!result) return null;
 
     if (result.status === "invalid") {
@@ -1211,38 +1220,28 @@ export default function Home() {
             playingId={playingMeetingId}
           />
 
-          {meetings.length > 0 && (() => {
-            if (meetingId !== null) {
-              const sel = meetings.find((m) => m.meeting_id === meetingId);
-              if (!sel) return null;
-              const len = formatLength(sel.video_seconds ?? null);
-              const link = reportLink(sel);
-              if (!len && !link) return null;
-              return (
-                <p className="scope crt">
-                  {len}{len && link ? " -- " : ""}{link ? (
-                    <a href={link.href} target="_blank" rel="noopener noreferrer">{link.text}</a>
-                  ) : null}
-                </p>
-              );
-            }
-            const line = archiveLine(archive);
-            if (!line) return null;
-            return <p className="scope crt">{line}</p>;
-          })()}
-
           {meetings.length > 0 && (
             <p className="scope crt">
               {meetingId === null ? (
-                <>Heard will pick the closest of {meetings.length} meetings. Pick yours on the deck to choose it yourself.</>
+                <>Pick a condition, or let Heard pick from {meetings.length} meetings.</>
               ) : (() => {
                 const sel = meetings.find((m) => m.meeting_id === meetingId);
                 if (!sel) return null;
+                const len = formatLength(sel.video_seconds ?? null);
+                const link = reportLink(sel);
                 return (
                   <>
                     Searching only: {sel.condition}, {sel.date}
                     {" "}
                     <button type="button" onClick={() => setMeetingId(null)}>Search all</button>
+                    {(len || link) && (
+                      <span className="scope-meta">
+                        {len && <span>{len}</span>}
+                        {link && (
+                          <a href={link.href} target="_blank" rel="noopener noreferrer">{link.text}</a>
+                        )}
+                      </span>
+                    )}
                   </>
                 );
               })()}
@@ -1290,8 +1289,8 @@ export default function Home() {
                   {listening ? "Stop" : "Ask out loud"}
                 </button>
               )}
-              <button type="submit" disabled={waiting}>
-                {waiting ? "Listening..." : "Ask"}
+              <button type="submit" disabled={waiting} style={{ minWidth: "7em" }}>
+                {waiting ? "Searching..." : "Ask"}
               </button>
             </div>
             {asrNote && (

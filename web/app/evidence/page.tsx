@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { systemRows, splitTitle, formatP, excludedLabel } from "../../lib/evidence.mjs";
+import { archiveLine } from "../../lib/backlabel.mjs";
 
 // ---------------------------------------------------------------------------
 // Types matching GET /api/evidence response
@@ -145,14 +146,28 @@ function SplitSection({ name, split }: { name: string; split: SplitData }) {
 // Main page
 // ---------------------------------------------------------------------------
 
+interface Archive {
+  meetings: number;
+  hours: number;
+  passages: number;
+}
+
 export default function EvidencePage() {
   const [data, setData] = useState<EvidenceResponse | null>(null);
+  const [archive, setArchive] = useState<Archive | null>(null);
 
   useEffect(() => {
     fetch("/api/evidence")
       .then((r) => r.json())
       .then((d: EvidenceResponse) => setData(d))
       .catch(() => setData({ status: "unavailable" }));
+  }, []);
+
+  useEffect(() => {
+    fetch("/api/meetings")
+      .then((r) => r.json())
+      .then((d) => setArchive(d.archive ?? null))
+      .catch(() => {});
   }, []);
 
   if (!data) {
@@ -196,6 +211,8 @@ export default function EvidencePage() {
       <div className="tv">
         <main className="screen ev-screen">
           <h1>How well does Heard do?</h1>
+
+          {archive && <p className="scope crt">{archiveLine(archive)}</p>}
 
           {!hasTest && <p>Test questions: not scored yet.</p>}
 
