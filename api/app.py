@@ -81,6 +81,17 @@ def granite_fns(api_key: str | None, transport=None) -> tuple[Callable, Callable
     )
 
 
+def index_ids(root: Path) -> frozenset[str]:
+    """Return the meeting_id of every line in data/index/chunks.jsonl."""
+    ids: set[str] = set()
+    with open(root / "data/index/chunks.jsonl") as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                ids.add(json.loads(line)["meeting_id"])
+    return frozenset(ids)
+
+
 def build_deps(root: Path, env: Mapping[str, str]) -> Deps:
     """Load the index, the embedding model and the Granite client."""
     from api.embed import Embedder
@@ -98,6 +109,7 @@ def build_deps(root: Path, env: Mapping[str, str]) -> Deps:
         meetings=load_meetings(root / "data/meetings.csv"),
         route=lambda q: searcher.route(q),
         removed=load_removed(root / "data/removed_clips.txt"),
+        indexed=index_ids(root),
     )
 
 
@@ -107,12 +119,7 @@ def index_meetings(root: Path) -> list[dict]:
     Each entry includes video_seconds, report_url and report_source from
     meeting_extras.csv (None when absent). Raises when the index file is missing.
     """
-    ids: set[str] = set()
-    with open(root / "data/index/chunks.jsonl") as f:
-        for line in f:
-            line = line.strip()
-            if line:
-                ids.add(json.loads(line)["meeting_id"])
+    ids = index_ids(root)
     meetings = load_meetings(root / "data/meetings.csv")
     extras = load_extras(root / "data/meeting_extras.csv")
     out = []

@@ -87,6 +87,7 @@ class Deps:
     meetings: dict[str, dict]
     route: Callable[[str], str | None] | None = None
     removed: frozenset[str] = field(default_factory=frozenset)
+    indexed: frozenset[str] | None = None
 
 
 def ascii_punct(text: str) -> str:
@@ -313,7 +314,7 @@ def ask(
         notice = notice_from(card_for(label))
 
     # c2. Outside-archive condition check (no network call).
-    msg = outside_condition(q, deps.meetings)
+    msg = outside_condition(q, deps.indexed if deps.indexed is not None else frozenset(deps.meetings))
     if msg is not None:
         out: dict = {"status": "silent", "message": msg}
         if notice is not None:
