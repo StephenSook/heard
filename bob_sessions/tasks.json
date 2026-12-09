@@ -879,5 +879,13 @@
     "receipt_slugs": [
       "57b-unavailable-card-no-duplicate-911"
     ]
+  },
+  "B58": {
+    "plan_step": "Step 10 (review fixes)",
+    "prompt_file": "58-condition-check-spelling-and-meeting.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "58-condition-check-spelling-and-meeting"
+    ]
   }
 }
