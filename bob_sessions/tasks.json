@@ -1031,5 +1031,13 @@
     "receipt_slugs": [
       "69b-emergency-988-outage-heading"
     ]
+  },
+  "B70": {
+    "plan_step": "Lane D (UI audit fixes)",
+    "prompt_file": "70-deck-and-button-layout.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "70-deck-and-button-layout"
+    ]
   }
 }
