@@ -26,9 +26,9 @@ export default function PrivacyPage() {
               data retention and turns data collection off.
             </li>
             <li>
-              The server keeps your internet address in memory for about one
-              minute, only to limit how many questions one person can send at
-              once. It is not saved.
+              To limit how many questions one person can send per minute, the
+              server holds your internet address in memory for a short time.
+              Heard&apos;s code never saves it.
             </li>
             <li>
               In the iPhone and Android apps, the first safety check runs on
