@@ -14,6 +14,7 @@ import { CHANNEL_FRAMES } from "../lib/channel.mjs";
 import { scrollTopFor } from "../lib/wordwindow.mjs";
 import { hrefForLine } from "../lib/cardlinks.mjs";
 import { UNAVAILABLE_CARD } from "../lib/offline_card.mjs";
+import { cardHeading } from "../lib/outage.mjs";
 import { formatLength, reportLink } from "../lib/backlabel.mjs";
 import { shareUrl, isClipId } from "../lib/share.mjs";
 import { micSupported, dictationText } from "../lib/asr.mjs";
@@ -968,6 +969,7 @@ export default function Home() {
       }
       const isEscape = card.label !== "UNAVAILABLE";
       const firstLineId = "safety-card-first-line";
+      const heading = cardHeading(card.label);
       const button = (
         <button
           type="button"
@@ -990,13 +992,15 @@ export default function Home() {
           className="safety-card"
           ref={safetyCardRef}
           tabIndex={-1}
-          aria-labelledby={card.lines.length > 0 ? firstLineId : undefined}
+          aria-labelledby={heading || card.lines.length > 0 ? firstLineId : undefined}
         >
+          {heading && <p id={firstLineId} className="card-heading">{heading}</p>}
           {card.lines.map((line, i) => {
             const href = hrefForLine(line, card.links);
-            // The first line names the card. Focus moving to the card reads it once;
-            // no role="alert", which would read it a second time.
-            const id = i === 0 ? firstLineId : undefined;
+            // The first line names the card (or the heading does, when there is one).
+            // Focus moving to the card reads it once; no role="alert", which would
+            // read it a second time.
+            const id = i === 0 && !heading ? firstLineId : undefined;
             return href ? (
               <a key={i} id={id} href={href}>{line}</a>
             ) : (
