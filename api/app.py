@@ -44,6 +44,27 @@ def load_meetings(path: Path) -> dict[str, dict]:
         }
 
 
+def load_extras(path: Path) -> dict[str, dict]:
+    """Return meeting_id -> {video_seconds, report_url, report_source} from meeting_extras.csv.
+
+    A missing file returns {}. Empty fields become None. video_seconds is an int.
+    """
+    if not path.exists():
+        return {}
+    with open(path, newline="") as f:
+        out: dict[str, dict] = {}
+        for row in csv.DictReader(f):
+            vs = row.get("video_seconds", "").strip()
+            ru = row.get("report_url", "").strip() or None
+            rs = row.get("report_source", "").strip() or None
+            out[row["meeting_id"]] = {
+                "video_seconds": int(vs) if vs else None,
+                "report_url": ru,
+                "report_source": rs,
+            }
+        return out
+
+
 def granite_fns(api_key: str | None, transport=None) -> tuple[Callable, Callable, Callable]:
     """Return (screen, rerank, judge) callables.
 
@@ -83,7 +104,8 @@ def build_deps(root: Path, env: Mapping[str, str]) -> Deps:
 def index_meetings(root: Path) -> list[dict]:
     """Return the meetings that have chunks in the index, sorted by condition.
 
-    Raises when the index file is missing.
+    Each entry includes video_seconds, report_url and report_source from
+    meeting_extras.csv (None when absent). Raises when the index file is missing.
     """
     ids: set[str] = set()
     with open(root / "data/index/chunks.jsonl") as f:
@@ -92,12 +114,39 @@ def index_meetings(root: Path) -> list[dict]:
             if line:
                 ids.add(json.loads(line)["meeting_id"])
     meetings = load_meetings(root / "data/meetings.csv")
-    out = [
-        {"meeting_id": mid, "condition": meetings[mid]["condition"], "date": meetings[mid]["date"]}
-        for mid in ids
-        if mid in meetings
-    ]
+    extras = load_extras(root / "data/meeting_extras.csv")
+    out = []
+    for mid in ids:
+        if mid not in meetings:
+            continue
+        ex = extras.get(mid, {})
+        out.append({
+            "meeting_id": mid,
+            "condition": meetings[mid]["condition"],
+            "date": meetings[mid]["date"],
+            "video_seconds": ex.get("video_seconds"),
+            "report_url": ex.get("report_url"),
+            "report_source": ex.get("report_source"),
+        })
     return sorted(out, key=lambda m: (m["condition"], m["meeting_id"]))
+
+
+def archive_summary(root: Path) -> dict:
+    """Return {"meetings": count, "hours": total_hours, "passages": chunk_count}."""
+    meetings = index_meetings(root)
+    total_seconds = sum(m["video_seconds"] or 0 for m in meetings)
+    hours = round(total_seconds / 3600, 1)
+    passages = 0
+    chunks_path = root / "data/index/chunks.jsonl"
+    with open(chunks_path) as f:
+        for line in f:
+            if line.strip():
+                passages += 1
+    return {
+        "meetings": len(meetings),
+        "hours": hours,
+        "passages": passages,
+    }
 
 
 class _Lazy:
@@ -133,6 +182,7 @@ def create_app(
     allowed_hosts: list[str] | None = None,
     *,
     evidence_factory: Callable[[], dict] | None = None,
+    archive_factory: Callable[[], dict] | None = None,
     limiter: RateLimiter | None = None,
 ) -> FastAPI:
     """Build the FastAPI app around injected factories."""
@@ -144,6 +194,7 @@ def create_app(
     deps = _Lazy(deps_factory)
     meetings = _Lazy(meetings_factory)
     evidence = _Lazy(evidence_factory or (lambda: load_evidence(ROOT)))
+    archive = _Lazy(archive_factory) if archive_factory is not None else None
     _limiter = limiter if limiter is not None else RateLimiter()
 
     def _answer(question: str, meeting_id: str | None) -> dict:
@@ -178,9 +229,13 @@ def create_app(
     @app.get("/api/meetings")
     def list_meetings() -> JSONResponse:
         try:
-            return _json({"meetings": meetings.get()})
+            arch: dict | None = archive.get() if archive is not None else None
         except Exception:
-            return _json({"meetings": []})
+            arch = None
+        try:
+            return _json({"meetings": meetings.get(), "archive": arch})
+        except Exception:
+            return _json({"meetings": [], "archive": None})
 
     @app.get("/api/evidence")
     def get_evidence() -> JSONResponse:
@@ -268,8 +323,10 @@ def _module_meetings() -> list[dict]:
 
 _module_deps = _Lazy(lambda: build_deps(ROOT, os.environ))
 _module_meetings_cache = _Lazy(lambda: index_meetings(ROOT))
+_module_archive_cache = _Lazy(lambda: archive_summary(ROOT))
 
 app = create_app(
     lambda: _module_deps.get(),
     lambda: _module_meetings_cache.get(),
+    archive_factory=lambda: _module_archive_cache.get(),
 )

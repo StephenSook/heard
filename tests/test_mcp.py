@@ -261,7 +261,7 @@ def test_meetings_still_works():
     with _client() as c:
         r = c.get("/api/meetings")
         assert r.status_code == 200
-        assert r.json() == {"meetings": MEETING_LIST}
+        assert r.json() == {"meetings": MEETING_LIST, "archive": None}
 
 
 def test_ask_still_works():

@@ -11,7 +11,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from api.app import ROOT, create_app, granite_fns, index_meetings, load_meetings
+from api.app import ROOT, archive_summary, create_app, granite_fns, index_meetings, load_extras, load_meetings
 from api.ask import Deps
 from api.ratelimit import RateLimiter
 from api.safety import card_for
@@ -136,7 +136,9 @@ def test_ask_null_meeting_and_explicit_not_now_false_are_fine():
 def test_meetings_lists_and_survives_a_failing_factory():
     r = _client().get("/api/meetings")
     assert r.status_code == 200
-    assert r.json() == {"meetings": MEETING_LIST}
+    body = r.json()
+    assert body["meetings"] == MEETING_LIST
+    assert "archive" in body
     assert r.headers["cache-control"] == "no-store"
 
     calls = {"n": 0}
@@ -148,9 +150,9 @@ def test_meetings_lists_and_survives_a_failing_factory():
         return MEETING_LIST
 
     client = _client(meetings_factory=flaky)
-    assert client.get("/api/meetings").json() == {"meetings": []}
-    assert client.get("/api/meetings").json() == {"meetings": MEETING_LIST}
-    assert client.get("/api/meetings").json() == {"meetings": MEETING_LIST}
+    assert client.get("/api/meetings").json()["meetings"] == []
+    assert client.get("/api/meetings").json()["meetings"] == MEETING_LIST
+    assert client.get("/api/meetings").json()["meetings"] == MEETING_LIST
     assert calls["n"] == 2
 
 
@@ -176,7 +178,15 @@ def test_index_meetings_joins_the_manifest(tmp_path):
         json.dumps({"id": "a", "meeting_id": "C02"}) + "\n"
         + json.dumps({"id": "b", "meeting_id": "C02"}) + "\n"
     )
-    assert index_meetings(tmp_path) == MEETING_LIST
+    result = index_meetings(tmp_path)
+    assert len(result) == 1
+    assert result[0]["meeting_id"] == "C02"
+    assert result[0]["condition"] == "Long COVID"
+    assert result[0]["date"] == "April 25, 2023"
+    # extras fields are None when no extras file exists
+    assert result[0]["video_seconds"] is None
+    assert result[0]["report_url"] is None
+    assert result[0]["report_source"] is None
 
 
 def test_index_meetings_raises_without_an_index(tmp_path):
@@ -403,3 +413,113 @@ def test_ask_runs_in_the_threadpool_not_on_the_event_loop(monkeypatch):
     r = TestClient(app).post("/api/ask", json=QUESTION)
     assert r.json()["status"] == "play"
     assert real_ask in seen
+
+
+# ---------------------------------------------------------------------------
+# B50: load_extras, index_meetings extras join, archive_summary, route archive key
+# ---------------------------------------------------------------------------
+
+def _make_root(tmp_path, meetings_csv, chunks_text, extras_csv=None):
+    """Build a minimal root with meetings.csv, chunks.jsonl and optionally extras.csv."""
+    (tmp_path / "data" / "index").mkdir(parents=True)
+    (tmp_path / "data" / "meetings.csv").write_text(meetings_csv)
+    (tmp_path / "data" / "index" / "chunks.jsonl").write_text(chunks_text)
+    if extras_csv is not None:
+        (tmp_path / "data" / "meeting_extras.csv").write_text(extras_csv)
+    return tmp_path
+
+
+def test_load_extras_missing_file_gives_empty(tmp_path):
+    assert load_extras(tmp_path / "data" / "meeting_extras.csv") == {}
+
+
+def test_load_extras_parses_values(tmp_path):
+    p = tmp_path / "extras.csv"
+    p.write_text("meeting_id,video_seconds,report_url,report_source\nX01,3600,https://example.com/r,fda\n")
+    result = load_extras(p)
+    assert result["X01"]["video_seconds"] == 3600
+    assert result["X01"]["report_url"] == "https://example.com/r"
+    assert result["X01"]["report_source"] == "fda"
+
+
+def test_load_extras_empty_fields_become_none(tmp_path):
+    p = tmp_path / "extras.csv"
+    p.write_text("meeting_id,video_seconds,report_url,report_source\nX01,,, \n")
+    result = load_extras(p)
+    assert result["X01"]["video_seconds"] is None
+    assert result["X01"]["report_url"] is None
+    assert result["X01"]["report_source"] is None
+
+
+def test_index_meetings_extras_join(tmp_path):
+    meetings_csv = (
+        "meeting_id,condition,date,video_ids,transcript_pdf_url,transcript_pages\n"
+        "M01,Condition A,Jan 1 2023,v1,https://a.pdf,10\n"
+        "M02,Condition B,Feb 1 2023,v2,https://b.pdf,10\n"
+    )
+    chunks = (
+        json.dumps({"meeting_id": "M01"}) + "\n"
+        + json.dumps({"meeting_id": "M02"}) + "\n"
+    )
+    extras_csv = (
+        "meeting_id,video_seconds,report_url,report_source\n"
+        "M01,7200,https://example.com/r,fda\n"
+    )
+    root = _make_root(tmp_path, meetings_csv, chunks, extras_csv)
+    result = index_meetings(root)
+    m01 = next(r for r in result if r["meeting_id"] == "M01")
+    m02 = next(r for r in result if r["meeting_id"] == "M02")
+    assert m01["video_seconds"] == 7200
+    assert m01["report_url"] == "https://example.com/r"
+    assert m01["report_source"] == "fda"
+    # M02 is absent from extras -- all None
+    assert m02["video_seconds"] is None
+    assert m02["report_url"] is None
+    assert m02["report_source"] is None
+
+
+def test_archive_summary_counts(tmp_path):
+    meetings_csv = (
+        "meeting_id,condition,date,video_ids,transcript_pdf_url,transcript_pages\n"
+        "M01,Condition A,Jan 1 2023,v1,https://a.pdf,10\n"
+        "M02,Condition B,Feb 1 2023,v2,https://b.pdf,10\n"
+    )
+    # 3600 + 7200 = 10800 seconds = 3.0 hours; 3 non-blank lines = 3 passages
+    extras_csv = (
+        "meeting_id,video_seconds,report_url,report_source\n"
+        "M01,3600,,\n"
+        "M02,7200,,\n"
+    )
+    chunks = (
+        json.dumps({"meeting_id": "M01"}) + "\n"
+        + json.dumps({"meeting_id": "M02"}) + "\n"
+        + json.dumps({"meeting_id": "M01"}) + "\n"
+    )
+    root = _make_root(tmp_path, meetings_csv, chunks, extras_csv)
+    summary = archive_summary(root)
+    assert summary["meetings"] == 2
+    assert summary["hours"] == 3.0
+    assert summary["passages"] == 3
+
+
+def test_meetings_route_has_archive_key(tmp_path):
+    app = create_app(
+        FakeFactory(),
+        lambda: MEETING_LIST,
+        archive_factory=lambda: {"meetings": 5, "hours": 10.0, "passages": 100},
+    )
+    r = TestClient(app).get("/api/meetings")
+    body = r.json()
+    assert body["archive"] == {"meetings": 5, "hours": 10.0, "passages": 100}
+
+
+def test_meetings_route_archive_null_when_factory_fails():
+    app = create_app(
+        FakeFactory(),
+        lambda: MEETING_LIST,
+        archive_factory=lambda: (_ for _ in ()).throw(RuntimeError("no index")),
+    )
+    r = TestClient(app).get("/api/meetings")
+    body = r.json()
+    assert body["meetings"] == MEETING_LIST
+    assert body["archive"] is None
