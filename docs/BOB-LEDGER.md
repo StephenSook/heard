@@ -5,7 +5,7 @@ the product folders (pipeline, api, web, heard_mcp) and of the iPhone and
 Android apps' Swift and Kotlin source counts for the commit that last changed
 it. A commit with a `Bob-Task:` trailer counts as Bob.
 
-**Bob-authored product lines: 9905 of 10760 (92.1%)**
+**Bob-authored product lines: 9906 of 10761 (92.1%)**
 
 | File | Bob lines | Lines |
 |---|---|---|
@@ -30,7 +30,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `android/build.gradle.kts` | 6 | 6 |
 | `android/settings.gradle.kts` | 18 | 18 |
 | `api/app.py` | 160 | 278 |
-| `api/ask.py` | 178 | 350 |
+| `api/ask.py` | 179 | 351 |
 | `api/conditions.py` | 119 | 119 |
 | `api/embed.py` | 60 | 60 |
 | `api/evidence.py` | 0 | 70 |
