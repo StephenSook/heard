@@ -49,3 +49,6 @@ of them.
   "Invalid or expired API key".
 - The 31 receipts written with that key add up to 49.904 Bobcoins, which matches the
   dashboard total of 50.
+- Cancelled 2026-12-09 about 00:45 EST on myIBM after the coins were spent. The banner
+  reads "Cancellation in progress: IBM Bob Pro plan. Your plan will be set to end on
+  January 8, 2027." (bob-account2-pro-cancelled-20261209.png; no personal details on it).
