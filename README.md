@@ -12,8 +12,9 @@ Live: https://heard-voices.vercel.app
 - Heard finds the turn in an FDA Patient-Focused Drug Development meeting where a
   patient or caregiver spoke to it, and returns FDA's video at that second with the
   transcript page and line.
-- It never writes, summarizes or changes what a patient said.
-- If nobody at these meetings said anything close, it stays silent.
+- It plays the original recording and never writes or summarizes for a patient; the on-screen
+  transcript masks some names.
+- If it finds no clear match at these meetings, it stays silent.
 - If the question sounds like an emergency or self-harm, it shows 911 or 988 and
   plays nothing.
 - You can type the question or tap Ask out loud (desktop browsers with WebGPU): IBM
@@ -35,7 +36,7 @@ Live: https://heard-voices.vercel.app
 
 1. Read the text lines of FDA's transcript PDFs with Docling, cross-checked with
    pdftotext.
-2. Time every word against public copies of FDA's meeting videos with whisper.cpp.
+2. Estimate word times against public copies of FDA's meeting videos with whisper.cpp.
    Only meetings that pass every check are indexed (`data/gates.json`).
 3. Search with BM25 and Granite Embedding English R2 (int8 ONNX), fused with
    reciprocal rank fusion.

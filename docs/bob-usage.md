@@ -9,8 +9,9 @@ a Bobcoin cap and a turn cap, and it names the files Bob may touch and the check
 in Agent mode with the project rules in .bob/rules/project.md, wrote the code and the tests, ran the
 checks, and committed its work with a "Bob-Task" trailer. I used Plan mode to write the build plan.
 
-Every run left a receipt in bob_sessions/receipts/. docs/BOB-TASKS.md lists all 155 of them (2 are smoke
-tests): 135 tasks, 4,089 Bob tool calls, 247.44 Bobcoins, and 382 commits that carry a Bob-Task trailer.
+bob_sessions/receipts/ holds 155 receipt files, listed in docs/BOB-TASKS.md (2 are smoke tests): 135 tasks,
+4,089 Bob tool calls, recorded costs of 247.44 Bobcoins, and 382 commits that carry a Bob-Task trailer.
+A few one-turn key checks saved no receipt.
 The caps were tight on purpose, so most runs stopped at a cap. When a run stopped with tested work still
 uncommitted, I checked the files and committed them unchanged under Bob's trailer, and the commit says so.
 
