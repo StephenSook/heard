@@ -1523,6 +1523,7 @@ export default function Home() {
                 ref={questionInputRef}
                 id="question-input"
                 type="text"
+                autoComplete="off"
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 disabled={waiting}
