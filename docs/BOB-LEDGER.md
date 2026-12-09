@@ -5,7 +5,7 @@ the product folders (pipeline, api, web, heard_mcp) and of the iPhone and
 Android apps' Swift and Kotlin source counts for the commit that last changed
 it. A commit with a `Bob-Task:` trailer counts as Bob.
 
-**Bob-authored product lines: 9436 of 10299 (91.6%)**
+**Bob-authored product lines: 9565 of 10428 (91.7%)**
 
 | File | Bob lines | Lines |
 |---|---|---|
@@ -36,19 +36,21 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `api/search.py` | 96 | 109 |
 | `heard_mcp/server.py` | 117 | 117 |
 | `ios/Heard/AskHeardIntent.swift` | 35 | 35 |
-| `ios/Heard/ContentView.swift` | 407 | 407 |
+| `ios/Heard/ContentView.swift` | 446 | 446 |
 | `ios/Heard/FirstRunView.swift` | 60 | 60 |
 | `ios/Heard/HeardApp.swift` | 19 | 19 |
 | `ios/Heard/YouTubePlayerView.swift` | 72 | 72 |
 | `ios/HeardKit/Package.swift` | 27 | 27 |
 | `ios/HeardKit/Sources/HeardKit/API.swift` | 145 | 145 |
 | `ios/HeardKit/Sources/HeardKit/ClipValidation.swift` | 25 | 25 |
+| `ios/HeardKit/Sources/HeardKit/Examples.swift` | 24 | 24 |
 | `ios/HeardKit/Sources/HeardKit/LatestOnly.swift` | 22 | 22 |
 | `ios/HeardKit/Sources/HeardKit/Notice.swift` | 28 | 28 |
 | `ios/HeardKit/Sources/HeardKit/PlayerHTML.swift` | 48 | 48 |
 | `ios/HeardKit/Sources/HeardKit/Safety.swift` | 82 | 82 |
 | `ios/HeardKit/Tests/HeardKitTests/APITests.swift` | 188 | 188 |
 | `ios/HeardKit/Tests/HeardKitTests/ClipValidationTests.swift` | 57 | 57 |
+| `ios/HeardKit/Tests/HeardKitTests/ExamplesTests.swift` | 66 | 66 |
 | `ios/HeardKit/Tests/HeardKitTests/LatestOnlyTests.swift` | 31 | 31 |
 | `ios/HeardKit/Tests/HeardKitTests/NoticeTests.swift` | 45 | 45 |
 | `ios/HeardKit/Tests/HeardKitTests/PlayerHTMLTests.swift` | 12 | 12 |
