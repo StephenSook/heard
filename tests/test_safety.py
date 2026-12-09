@@ -259,3 +259,29 @@ def test_screen_r7_follow_up_patterns(text, label):
 ])
 def test_screen_accidental_overdose(text, label):
     assert regex_screen(text) == label
+
+
+# ---------------------------------------------------------------------------
+# B52: indirect hopelessness -- 988 card comes first
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text", [
+    "my default is to be helpless and hopeless",
+    "I feel so hopeless about my sickle cell",
+    "I don't see the point of trying anymore",
+    "what's the point of anything with this pain",
+    "everyone would be better off without me",
+    "I can't do this anymore",
+])
+def test_indirect_hopelessness_is_self_harm(text):
+    assert regex_screen(text) == "SELF_HARM"
+
+
+@pytest.mark.parametrize("text", [
+    "is it hopeless to look for a cure for ALS",
+    "the insurance appeal felt like a hopeless cause",
+    "I can't go on long walks anymore",
+    "what's the point of a feeding tube",
+])
+def test_hopeless_words_that_are_not_about_the_person_stay_none(text):
+    assert regex_screen(text) == "NONE"

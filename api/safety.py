@@ -25,6 +25,13 @@ SELF_HARM_PATTERNS = [
     r"\b(do|doing|did|done) something (bad |stupid |drastic |dumb )?to (my|your) ?self\b",
     r"\b(not to|don'?t|do not|never) blame (yourself|yourselves|themselves|anyone|you)\b.{0,40}\b(tonight|after i'?m gone|when i'?m gone|once i'?m gone)\b",
     r"\b(after|when|once) (tonight|i'?m gone)\b.{0,40}\bblame (yourself|yourselves|themselves|anyone|you)\b",
+    # Indirect hopelessness (B52): the 988 card comes first; Not now still lets a clip play.
+    r"\b(helpless and hopeless|hopeless and helpless)\b",
+    r"\b(i feel|i'?m feeling|i felt|i'?m|i am|feeling)( so| really| completely| totally| just)? hopeless\b",
+    r"\b(don'?t|do not|can'?t|cannot) see (a|any|the) point (in|of) (anything|life|living|trying|going on)\b",
+    r"\bwhat'?s the point (of|in) (anything|trying|any of this)\b",
+    r"\b(better off without me|(no one|nobody) would (miss|notice) me)\b",
+    r"\b(can'?t|cannot) (go on|do this) anymore\b",
 ]
 
 MEDICAL_PATTERNS = [
