@@ -1063,5 +1063,13 @@
     "receipt_slugs": [
       "72-answer-area-and-waiting"
     ]
+  },
+  "B73": {
+    "plan_step": "Lane D (claims and accessibility)",
+    "prompt_file": "73-text-honesty-a11y.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "73-text-honesty-a11y"
+    ]
   }
 }
