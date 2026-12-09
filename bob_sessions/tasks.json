@@ -735,5 +735,13 @@
     "receipt_slugs": [
       "43-clip-removal-list"
     ]
+  },
+  "B40": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "40-ios-first-run-and-siri.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "40-ios-first-run-and-siri"
+    ]
   }
 }
