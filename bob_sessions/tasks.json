@@ -1023,5 +1023,13 @@
     "receipt_slugs": [
       "69-crisis-fast-path"
     ]
+  },
+  "B69b": {
+    "plan_step": "Lane D (judging-week reliability)",
+    "prompt_file": "69b-emergency-988-outage-heading.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "69b-emergency-988-outage-heading"
+    ]
   }
 }
