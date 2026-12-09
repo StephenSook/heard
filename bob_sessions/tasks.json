@@ -935,5 +935,13 @@
     "receipt_slugs": [
       "63-ask-out-loud-web"
     ]
+  },
+  "B63b": {
+    "plan_step": "Lane C item 4 (ask out loud)",
+    "prompt_file": "63b-ask-out-loud-fixes.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "63b-ask-out-loud-fixes"
+    ]
   }
 }
