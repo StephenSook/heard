@@ -270,7 +270,7 @@ def create_app(
         if not isinstance(not_now, bool):
             return _json({"status": "invalid"})
         ack_label = body.get("ack_label", None)
-        if ack_label is not None and ack_label not in _VALID_ACK_LABELS:
+        if ack_label is not None and (not isinstance(ack_label, str) or ack_label not in _VALID_ACK_LABELS):
             return _json({"status": "invalid"})
 
         question: str = body["question"]

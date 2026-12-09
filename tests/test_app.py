@@ -121,6 +121,8 @@ def test_ask_passes_the_meeting_to_search():
     {**QUESTION, "not_now": None},
     {**QUESTION, "ack_label": "NONE"},
     {**QUESTION, "ack_label": 5},
+    {**QUESTION, "ack_label": []},
+    {**QUESTION, "ack_label": {}},
     {},
     {"question": 5},
     ["How do you sleep?"],
