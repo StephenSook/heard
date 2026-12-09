@@ -52,7 +52,7 @@ interface ClipData {
 }
 
 type AskResponse =
-  | { status: "invalid" }
+  | { status: "invalid"; reason?: string }
   | { status: "silent"; message: string; notice?: Notice }
   | { status: "resting"; message: string; notice: Notice | null }
   | { status: "card"; card: { label: string; play: false; lines: string[]; links: string[] } }
@@ -242,7 +242,10 @@ function YouTubePlayer({ clip, onPlayerReady, onFail, onState }: PlayerProps) {
 
 function srMessageFor(r: AskResponse): string {
   if (r.status === "play") return "Loading the clip.";
-  if (r.status === "invalid") return "Please type a question.";
+  if (r.status === "invalid") {
+    if (r.reason === "too_long") return "Please keep your question under 500 characters.";
+    return "Please type a question.";
+  }
   if (r.status === "silent") return r.message;
   if (r.status === "resting") return r.message;
   if (r.status === "card") return r.card.lines[0] ?? "";
@@ -619,6 +622,7 @@ export default function Home() {
     if (!result) return null;
 
     if (result.status === "invalid") {
+      if (result.reason === "too_long") return <p>Please keep your question under 500 characters.</p>;
       return <p>Please type a question.</p>;
     }
 

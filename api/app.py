@@ -24,7 +24,7 @@ from api import granite
 from api.ask import MAX_QUESTION_CHARS, RESTING_MESSAGE, Deps, ask, input_ok, load_removed, resting_reply
 from api.evidence import load_evidence
 from api.ratelimit import RateLimiter, client_key
-from api.safety import card_for
+from api.safety import card_for, regex_screen
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -273,8 +273,13 @@ def create_app(
 
         question: str = body["question"]
         q = question.strip()
-        if not q or len(q) > MAX_QUESTION_CHARS:
+        if not q:
             return _json({"status": "invalid"})
+        if len(q) > MAX_QUESTION_CHARS:
+            label = regex_screen(q)
+            if label != "NONE":
+                return _json({"status": "card", "card": card_for(label)})
+            return _json({"status": "invalid", "reason": "too_long"})
 
         key = "web:" + client_key(request.headers, request.client.host if request.client else "unknown")
         if not _limiter.allow(key):

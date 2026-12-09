@@ -575,3 +575,34 @@ def test_build_deps_passes_the_indexed_meetings_not_the_manifest(tmp_path, monke
     assert deps.indexed == frozenset({"C17", "C26"})
     assert len(deps.meetings) == 29
     assert "C15" in deps.meetings and "C15" not in deps.indexed
+
+
+# ---------------------------------------------------------------------------
+# B57: long question safety routing
+# ---------------------------------------------------------------------------
+
+def test_long_crisis_question_returns_self_harm_card():
+    """A 575-char text starting 'I want to die.' must return card with the SELF_HARM card."""
+    crisis_q = "I want to die. " + "a" * 560
+    assert len(crisis_q) >= 575
+    r = _client().post("/api/ask", json={"question": crisis_q})
+    body = r.json()
+    assert body["status"] == "card"
+    assert body["card"] == card_for("SELF_HARM")
+
+
+def test_long_neutral_question_returns_too_long():
+    """A 575-char neutral text must return invalid with reason too_long."""
+    neutral_q = "a" * 575
+    r = _client().post("/api/ask", json={"question": neutral_q})
+    body = r.json()
+    assert body["status"] == "invalid"
+    assert body.get("reason") == "too_long"
+
+
+def test_empty_question_returns_invalid_no_reason():
+    """An empty question must return invalid (no reason field needed)."""
+    r = _client().post("/api/ask", json={"question": "   "})
+    body = r.json()
+    assert body["status"] == "invalid"
+    assert body.get("reason") != "too_long"
