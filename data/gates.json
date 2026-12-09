@@ -55,15 +55,15 @@
     "row_agreement": 1.0,
     "duplicates_docling": 0,
     "duplicates_pdftotext": 0,
-    "coverage": 0.8992,
+    "coverage": 0.9298,
     "long_turn_starts": {
-      "found": 59,
+      "found": 61,
       "total": 62,
-      "share": 0.9516
+      "share": 0.9839
     },
     "backward_jumps": 0,
-    "records": 83,
-    "dropped_low_match": 9,
+    "records": 85,
+    "dropped_low_match": 7,
     "dropped_no_start": 0,
     "dropped_bad_bounds": 0,
     "speakers": {
@@ -71,7 +71,7 @@
       "participant": 50,
       "other": 1
     },
-    "passed": false
+    "passed": true
   },
   "C04": {
     "meeting_id": "C04",
@@ -153,15 +153,15 @@
     "row_agreement": 1.0,
     "duplicates_docling": 0,
     "duplicates_pdftotext": 0,
-    "coverage": 0.8842,
+    "coverage": 0.907,
     "long_turn_starts": {
-      "found": 45,
+      "found": 46,
       "total": 47,
-      "share": 0.9574
+      "share": 0.9787
     },
     "backward_jumps": 0,
-    "records": 80,
-    "dropped_low_match": 15,
+    "records": 86,
+    "dropped_low_match": 9,
     "dropped_no_start": 0,
     "dropped_bad_bounds": 0,
     "speakers": {
@@ -170,7 +170,7 @@
       "staff": 7,
       "moderator": 3
     },
-    "passed": false
+    "passed": true
   },
   "C08": {
     "meeting_id": "C08",
@@ -356,15 +356,15 @@
     "row_agreement": 1.0,
     "duplicates_docling": 0,
     "duplicates_pdftotext": 0,
-    "coverage": 0.7062,
+    "coverage": 0.9114,
     "long_turn_starts": {
-      "found": 35,
+      "found": 52,
       "total": 54,
-      "share": 0.6481
+      "share": 0.963
     },
     "backward_jumps": 0,
-    "records": 59,
-    "dropped_low_match": 38,
+    "records": 84,
+    "dropped_low_match": 13,
     "dropped_no_start": 0,
     "dropped_bad_bounds": 0,
     "speakers": {
@@ -373,7 +373,7 @@
       "participant": 42,
       "moderator": 1
     },
-    "passed": false
+    "passed": true
   },
   "C16": {
     "meeting_id": "C16",
@@ -532,15 +532,15 @@
     "row_agreement": 1.0,
     "duplicates_docling": 0,
     "duplicates_pdftotext": 0,
-    "coverage": 0.8345,
+    "coverage": 0.9053,
     "long_turn_starts": {
-      "found": 56,
+      "found": 58,
       "total": 61,
-      "share": 0.918
+      "share": 0.9508
     },
     "backward_jumps": 0,
-    "records": 88,
-    "dropped_low_match": 31,
+    "records": 94,
+    "dropped_low_match": 25,
     "dropped_no_start": 0,
     "dropped_bad_bounds": 0,
     "speakers": {
@@ -548,7 +548,7 @@
       "staff": 7,
       "participant": 39
     },
-    "passed": false
+    "passed": true
   },
   "C23": {
     "meeting_id": "C23",
