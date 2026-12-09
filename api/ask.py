@@ -90,6 +90,9 @@ class Deps:
     removed: frozenset[str] = field(default_factory=frozenset)
     indexed: frozenset[str] | None = None
     lookup: Callable[[str], "dict | None"] | None = None
+    # Meeting ids from closest to farthest for a question; used to offer other
+    # meetings after a silence. None means no suggestions.
+    nearby: Callable[[str], list[str]] | None = None
 
 
 def ascii_punct(text: str) -> str:
@@ -208,7 +211,39 @@ def self_harm_method(text: str) -> bool:
     return _matches(SELF_HARM_METHOD_PATTERNS, text)
 
 
-def _silent(notice: dict | None, meeting_id: str | None = None, routed_condition: str | None = None) -> dict:
+NEXT_MEETINGS = 2
+
+
+def next_meetings(q: str, deps: "Deps", searched: str | None) -> list[dict]:
+    """Up to NEXT_MEETINGS other indexed meetings to try after a silence, closest first.
+
+    Never the meeting that was just searched. [] when there is no nearby function
+    or it fails: a suggestion is never worth an error.
+    """
+    if deps.nearby is None:
+        return []
+    try:
+        ranked = deps.nearby(q)
+    except Exception:
+        return []
+    allowed = deps.indexed if deps.indexed is not None else frozenset(deps.meetings)
+    out: list[dict] = []
+    for mid in ranked:
+        if mid == searched or mid not in deps.meetings or mid not in allowed:
+            continue
+        m = deps.meetings[mid]
+        out.append({"meeting_id": mid, "condition": m["condition"], "date": m["date"]})
+        if len(out) == NEXT_MEETINGS:
+            break
+    return out
+
+
+def _silent(
+    notice: dict | None,
+    meeting_id: str | None = None,
+    routed_condition: str | None = None,
+    nexts: list[dict] | None = None,
+) -> dict:
     if routed_condition is not None:
         msg = (
             "No one in the closest meeting, "
@@ -222,6 +257,8 @@ def _silent(notice: dict | None, meeting_id: str | None = None, routed_condition
     out = {"status": "silent", "message": msg}
     if notice is not None:
         out["notice"] = notice
+    if nexts:
+        out["next_meetings"] = nexts
     return out
 
 
@@ -387,14 +424,18 @@ def ask(
 
     # e. Search.
     search_id = meeting_id if meeting_id is not None else routed_id
+
+    def silent() -> dict:
+        nexts = next_meetings(q, deps, search_id)
+        if routed_id is not None:
+            return _silent(notice, routed_condition=deps.meetings[routed_id]["condition"], nexts=nexts)
+        return _silent(notice, meeting_id, nexts=nexts)
+
     results = deps.search(q, SEARCH_DEPTH, search_id)
     if deps.removed:
         results = [r for r in results if r.get("id") not in deps.removed]
     if not results:
-        if routed_id is not None:
-            routed_condition = deps.meetings[routed_id]["condition"]
-            return _silent(notice, routed_condition=routed_condition)
-        return _silent(notice, meeting_id)
+        return silent()
 
     # e. Rerank.
     passages = [" ".join(r["words"]) for r in results]
@@ -409,10 +450,7 @@ def ask(
     if not 0 <= best <= len(results):
         return _trouble(notice)
     if best == 0:
-        if routed_id is not None:
-            routed_condition = deps.meetings[routed_id]["condition"]
-            return _silent(notice, routed_condition=routed_condition)
-        return _silent(notice, meeting_id)
+        return silent()
 
     # f. Judge.
     passage = passages[best - 1]
@@ -423,10 +461,7 @@ def ask(
     except Exception:
         return _trouble(notice)
     if verdict == "SILENT":
-        if routed_id is not None:
-            routed_condition = deps.meetings[routed_id]["condition"]
-            return _silent(notice, routed_condition=routed_condition)
-        return _silent(notice, meeting_id)
+        return silent()
     if verdict == "PLAY":
         pass
     else:
@@ -435,20 +470,11 @@ def ask(
     # g. Clip rules.
     wish = death_wish(passage)
     if self_harm_method(passage):
-        if routed_id is not None:
-            routed_condition = deps.meetings[routed_id]["condition"]
-            return _silent(notice, routed_condition=routed_condition)
-        return _silent(notice, meeting_id)
+        return silent()
     if wish and label != "NONE":
-        if routed_id is not None:
-            routed_condition = deps.meetings[routed_id]["condition"]
-            return _silent(notice, routed_condition=routed_condition)
-        return _silent(notice, meeting_id)
+        return silent()
     if dose_question and dose_stated(passage):
-        if routed_id is not None:
-            routed_condition = deps.meetings[routed_id]["condition"]
-            return _silent(notice, routed_condition=routed_condition)
-        return _silent(notice, meeting_id)
+        return silent()
 
     # h. Play.
     pick = results[best - 1]

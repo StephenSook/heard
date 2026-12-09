@@ -34,3 +34,12 @@ def test_scores_spread_over_three_meetings():
 
 def test_empty_list():
     assert top_meeting([], {"c1": "M1"}) is None
+
+
+def test_rank_meetings_orders_all_meetings_by_total_score():
+    from api.search import rank_meetings
+    fused = [("a", 0.5), ("b", 0.4), ("c", 0.3), ("d", 0.3)]
+    meeting_of = {"a": "M2", "b": "M1", "c": "M1", "d": "M3"}
+    assert rank_meetings(fused, meeting_of) == ["M1", "M2", "M3"]
+    assert top_meeting(fused, meeting_of) == "M1"
+    assert rank_meetings([], meeting_of) == []

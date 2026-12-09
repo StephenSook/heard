@@ -109,6 +109,7 @@ def build_deps(root: Path, env: Mapping[str, str]) -> Deps:
         judge=judge,
         meetings=load_meetings(root / "data/meetings.csv"),
         route=lambda q: searcher.route(q),
+        nearby=lambda q: searcher.rank(q),
         removed=load_removed(root / "data/removed_clips.txt"),
         indexed=index_ids(root),
         lookup=searcher.chunk_by_id,

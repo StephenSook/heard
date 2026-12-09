@@ -1388,3 +1388,80 @@ def test_fast_emergency_card_does_not_change_card_for():
 def test_fast_self_harm_card_is_the_plain_self_harm_card():
     from api.ask import fast_card
     assert fast_card("I want to end my life", False, None)["card"] == card_for("SELF_HARM")
+
+
+# ---------------------------------------------------------------------------
+# C80: silence offers the next closest meetings
+# ---------------------------------------------------------------------------
+
+MEETINGS_FOUR = {
+    **MEETINGS_TWO,
+    "C02": {"condition": "Long COVID", "date": "April 25, 2023", "transcript_pdf_url": "https://example.org/c02.pdf"},
+    "C14": {"condition": "HIV", "date": "June 1, 2013", "transcript_pdf_url": "https://example.org/c14.pdf"},
+}
+
+
+def _deps_nearby(nearby, results, route=lambda q: "C26", indexed=None, judge="PLAY"):
+    fake = Fake(results=results, judge=judge)
+    return Deps(
+        search=fake.search,
+        screen=fake.screen,
+        rerank=fake.rerank,
+        judge=fake.judge,
+        meetings=MEETINGS_FOUR,
+        route=route,
+        nearby=nearby,
+        indexed=indexed,
+    ), fake
+
+
+def test_routed_silence_offers_two_other_meetings_closest_first():
+    deps, _ = _deps_nearby(lambda q: ["C26", "C02", "C99", "C14"], results=[])
+    out = ask("how do people handle pain", deps)
+    assert out["status"] == "silent"
+    assert out["next_meetings"] == [
+        {"meeting_id": "C02", "condition": "Long COVID", "date": "April 25, 2023"},
+        {"meeting_id": "C99", "condition": "Other Condition", "date": "January 1, 2020"},
+    ]
+
+
+def test_pinned_silence_skips_the_pinned_meeting():
+    deps, _ = _deps_nearby(lambda q: ["C02", "C26", "C99"], results=[])
+    out = ask("how do people handle pain", deps, meeting_id="C02")
+    assert [m["meeting_id"] for m in out["next_meetings"]] == ["C26", "C99"]
+
+
+def test_next_meetings_only_lists_indexed_meetings():
+    deps, _ = _deps_nearby(
+        lambda q: ["C26", "C14", "C02", "C99"], results=[],
+        indexed=frozenset({"C26", "C02", "C99"}),
+    )
+    out = ask("how do people handle pain", deps)
+    assert [m["meeting_id"] for m in out["next_meetings"]] == ["C02", "C99"]
+
+
+def test_judge_silence_also_offers_next_meetings():
+    deps, _ = _deps_nearby(lambda q: ["C26", "C02"], results=None, judge="SILENT")
+    out = ask("how do people handle pain", deps)
+    assert out["status"] == "silent"
+    assert [m["meeting_id"] for m in out["next_meetings"]] == ["C02"]
+
+
+def test_no_next_meetings_without_nearby_or_when_it_fails():
+    deps, _ = _deps_nearby(None, results=[])
+    assert "next_meetings" not in ask("how do people handle pain", deps)
+
+    def _boom(q):
+        raise RuntimeError("boom")
+
+    deps, _ = _deps_nearby(_boom, results=[])
+    out = ask("how do people handle pain", deps)
+    assert out["status"] == "silent"
+    assert "next_meetings" not in out
+
+
+def test_a_play_never_carries_next_meetings():
+    deps, _ = _deps_nearby(lambda q: ["C26", "C02"], results=None)
+    out = ask("how do people handle pain", deps)
+    assert out["status"] == "play"
+    assert "next_meetings" not in out

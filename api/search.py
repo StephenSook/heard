@@ -12,6 +12,20 @@ from pipeline.fuse import rrf
 from pipeline.timing import tokens
 
 
+def rank_meetings(fused: list[tuple[str, float]], meeting_of: dict[str, str]) -> list[str]:
+    """Return every meeting id in *fused*, largest sum of fused scores first.
+
+    Ties are broken by the smaller (lexicographically first) meeting id.
+    """
+    totals: dict[str, float] = {}
+    for chunk_id, score in fused:
+        m = meeting_of.get(chunk_id)
+        if m is None:
+            continue
+        totals[m] = totals.get(m, 0.0) + score
+    return sorted(totals, key=lambda m: (-totals[m], m))
+
+
 def top_meeting(fused: list[tuple[str, float]], meeting_of: dict[str, str]) -> str | None:
     """Return the meeting id with the largest sum of fused scores.
 
@@ -20,17 +34,8 @@ def top_meeting(fused: list[tuple[str, float]], meeting_of: dict[str, str]) -> s
     Ties are broken by the smaller (lexicographically first) meeting id.
     Returns None for an empty list.
     """
-    if not fused:
-        return None
-    totals: dict[str, float] = {}
-    for chunk_id, score in fused:
-        m = meeting_of.get(chunk_id)
-        if m is None:
-            continue
-        totals[m] = totals.get(m, 0.0) + score
-    if not totals:
-        return None
-    return min(totals, key=lambda m: (-totals[m], m))
+    ranked = rank_meetings(fused, meeting_of)
+    return ranked[0] if ranked else None
 
 
 class Searcher:
@@ -134,6 +139,14 @@ class Searcher:
             return None
         meeting_of = {c["id"]: c["meeting_id"] for c in self._chunks}
         return top_meeting(fused[:top], meeting_of)
+
+    def rank(self, query: str, pool: int = 200, top: int = 100) -> list[str]:
+        """Return meeting ids ordered from closest to *query*, the same way route() picks one."""
+        fused, had_tokens = self._fuse(query, pool)
+        if not had_tokens:
+            return []
+        meeting_of = {c["id"]: c["meeting_id"] for c in self._chunks}
+        return rank_meetings(fused[:top], meeting_of)
 
     def chunk_by_id(self, clip_id: str) -> "dict | None":
         """Return the chunk dict for *clip_id*, or None if not in the index."""
