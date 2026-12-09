@@ -919,5 +919,13 @@
     "receipt_slugs": [
       "61-more-patients-api"
     ]
+  },
+  "B62": {
+    "plan_step": "Lane C item 2 (chorus)",
+    "prompt_file": "62-more-patients-web.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "62-more-patients-web"
+    ]
   }
 }
