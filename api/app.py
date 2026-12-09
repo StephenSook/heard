@@ -22,7 +22,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from api import granite
-from api.ask import MAX_QUESTION_CHARS, RESTING_MESSAGE, Deps, ask, fast_card, input_ok, load_removed, resting_reply, shared_clip
+from api.ask import MAX_QUESTION_CHARS, RESTING_MESSAGE, Deps, ask, crisis_card, fast_card, input_ok, load_removed, resting_reply, shared_clip
 from api.evidence import load_evidence
 from api.ratelimit import RateLimiter, client_key
 from api.safety import card_for, regex_screen
@@ -299,7 +299,7 @@ def create_app(
         if len(q) > MAX_QUESTION_CHARS:
             label = regex_screen(q)
             if label != "NONE":
-                return _json({"status": "card", "card": card_for(label)})
+                return _json({"status": "card", "card": crisis_card(label)})
             return _json({"status": "invalid", "reason": "too_long"})
 
         fc = fast_card(q, not_now, ack_label)

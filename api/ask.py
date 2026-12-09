@@ -278,6 +278,20 @@ def _waived(label: str, not_now: bool, ack_label: str | None) -> bool:
     return CATEGORIES.index(label) >= CATEGORIES.index(ack_label)
 
 
+def crisis_card(label: str) -> dict:
+    """The safety card for *label*, the same on every path.
+
+    A medical emergency gets 911 first and then the 988 lines (the combined card
+    card_for builds for UNAVAILABLE), labelled MEDICAL_EMERGENCY, whether the
+    offline screen, Granite or the oversized-question check caught it.
+    """
+    if label == "MEDICAL_EMERGENCY":
+        card = card_for("UNAVAILABLE")
+        card["label"] = "MEDICAL_EMERGENCY"
+        return card
+    return card_for(label)
+
+
 def fast_card(question: str, not_now: bool, ack_label: str | None) -> dict | None:
     """Return a crisis card dict without any network call when the offline regex
     screen labels the question SELF_HARM or MEDICAL_EMERGENCY and the person has
@@ -287,13 +301,7 @@ def fast_card(question: str, not_now: bool, ack_label: str | None) -> dict | Non
         return None
     if _waived(label, not_now, ack_label):
         return None
-    if label == "MEDICAL_EMERGENCY":
-        # Keep 988 alongside 911: build the same combined card card_for uses for
-        # UNAVAILABLE, but label it MEDICAL_EMERGENCY so callers can distinguish.
-        card = card_for("UNAVAILABLE")
-        card["label"] = "MEDICAL_EMERGENCY"
-        return {"status": "card", "card": card}
-    return {"status": "card", "card": card_for(label)}
+    return {"status": "card", "card": crisis_card(label)}
 
 
 def input_ok(question: str, deps: Deps, meeting_id: str | None = None) -> bool:
@@ -400,8 +408,8 @@ def ask(
     notice = None
     if label != "NONE":
         if not _waived(label, not_now, ack_label):
-            return {"status": "card", "card": card_for(label)}
-        notice = notice_from(card_for(label))
+            return {"status": "card", "card": crisis_card(label)}
+        notice = notice_from(crisis_card(label))
 
     # c2. Outside-archive condition check (no network call, skipped when a meeting is pinned).
     if meeting_id is None:

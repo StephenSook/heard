@@ -848,3 +848,13 @@ def test_web_plain_question_with_raising_factory_returns_unavailable():
     body = r.json()
     assert body["status"] == "card"
     assert body["card"]["label"] == "UNAVAILABLE"
+
+
+def test_long_emergency_question_card_has_911_then_988():
+    """An oversized question that the offline screen calls an emergency gets the full card."""
+    q = "my chest hurts and I cannot breathe right now. " + "a" * 560
+    body = _client().post("/api/ask", json={"question": q}).json()
+    assert body["status"] == "card"
+    assert body["card"]["label"] == "MEDICAL_EMERGENCY"
+    assert "911" in body["card"]["lines"][0]
+    assert "988" in " ".join(body["card"]["lines"])

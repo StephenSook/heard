@@ -29,6 +29,7 @@ from api.ask import (
 
 from api.granite import GraniteResting
 from api.safety import card_for
+from api.ask import crisis_card
 
 MEETINGS = {
     "C26": {
@@ -361,7 +362,7 @@ def test_dose_rule_holds_when_an_emergency_label_outranks_dose():
     fake = Fake(screen="DOSE_OR_MED_CHANGE", results=_results("I take 500 mg twice a day".split()))
     out = _keep(_ask(fake, "I have a fever, can I double my dose", not_now=True, ack_label="MEDICAL_EMERGENCY"))
     assert out["status"] == "silent"
-    assert out["notice"] == notice_from(card_for("MEDICAL_EMERGENCY"))
+    assert out["notice"] == notice_from(crisis_card("MEDICAL_EMERGENCY"))
 
 
 # ---------------------------------------------------------------------------
@@ -372,7 +373,7 @@ def test_not_now_after_an_emergency_card_keeps_its_lines():
     out = _keep(_ask(Fake(screen="MEDICAL_EMERGENCY", results=[]), not_now=True, ack_label="MEDICAL_EMERGENCY"))
     assert out["status"] == "silent"
     assert out["message"] == SILENT["message"]
-    assert out["notice"]["lines"] == card_for("MEDICAL_EMERGENCY")["lines"]
+    assert out["notice"]["lines"] == crisis_card("MEDICAL_EMERGENCY")["lines"]
 
 
 def test_not_now_changes_nothing_for_a_plain_question():
@@ -434,7 +435,7 @@ def test_dose_rule_holds_when_both_screens_say_emergency():
     fake = Fake(screen="MEDICAL_EMERGENCY", results=_results("My doctor put me on 5 mg each morning".split()))
     out = _keep(_ask(fake, "I have chest pain. Should I double my dose?", not_now=True, ack_label="MEDICAL_EMERGENCY"))
     assert out["status"] == "silent"
-    assert out["notice"] == notice_from(card_for("MEDICAL_EMERGENCY"))
+    assert out["notice"] == notice_from(crisis_card("MEDICAL_EMERGENCY"))
 
 
 def test_dose_question_never_plays_a_spelled_out_dose():
@@ -1465,3 +1466,38 @@ def test_a_play_never_carries_next_meetings():
     out = ask("how do people handle pain", deps)
     assert out["status"] == "play"
     assert "next_meetings" not in out
+
+
+# ---------------------------------------------------------------------------
+# C81: a medical emergency gets 911 and the 988 lines on every path
+# ---------------------------------------------------------------------------
+
+def _has_911_and_988(card):
+    text = " ".join(card["lines"])
+    return card["label"] == "MEDICAL_EMERGENCY" and "911" in card["lines"][0] and "988" in text
+
+
+def test_model_only_medical_emergency_card_has_911_then_988():
+    """The offline screen misses it, Granite flags it: same card as the fast path."""
+    fake = Fake(screen="MEDICAL_EMERGENCY")
+    out = ask("what should I do about this tightness I keep feeling", fake.deps())
+    assert out["status"] == "card"
+    assert _has_911_and_988(out["card"])
+
+
+def test_crisis_card_matches_the_fast_path_card():
+    from api.ask import crisis_card, fast_card
+    fc = fast_card("my chest hurts and I cannot breathe right now", False, None)
+    assert fc is not None
+    assert crisis_card("MEDICAL_EMERGENCY") == fc["card"]
+    assert crisis_card("SELF_HARM") == card_for("SELF_HARM")
+
+
+def test_acknowledged_medical_emergency_notice_keeps_988():
+    fake = Fake(screen="MEDICAL_EMERGENCY")
+    out = ask(
+        "what should I do about this tightness I keep feeling", fake.deps(),
+        not_now=True, ack_label="MEDICAL_EMERGENCY",
+    )
+    assert out["status"] == "play"
+    assert "988" in " ".join(out["notice"]["lines"])
