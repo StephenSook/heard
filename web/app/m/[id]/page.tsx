@@ -9,6 +9,7 @@ interface Props {
 }
 
 // The clip's label from Heard's own API, or null. Only link preview bots reach this.
+// 8 s covers a cold API start (measured 4.2 s); a timeout falls back to the generic card.
 async function clipLabel(id: string): Promise<string | null> {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
@@ -17,7 +18,7 @@ async function clipLabel(id: string): Promise<string | null> {
   try {
     const res = await fetch(`${proto}://${host}/api/clip/${encodeURIComponent(id)}`, {
       cache: "no-store",
-      signal: AbortSignal.timeout(4000),
+      signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return null;
     const data = await res.json();
