@@ -999,5 +999,13 @@
     "receipt_slugs": [
       "67b-evidence-index-change"
     ]
+  },
+  "B65": {
+    "plan_step": "Lane C item 3 (share links, native)",
+    "prompt_file": "65-native-share-clip.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "65-native-share-clip"
+    ]
   }
 }
