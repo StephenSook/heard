@@ -17,6 +17,7 @@ import { UNAVAILABLE_CARD } from "../lib/offline_card.mjs";
 import { formatLength, reportLink, archiveLine } from "../lib/backlabel.mjs";
 import { shareUrl, isClipId } from "../lib/share.mjs";
 import { micSupported, dictationText } from "../lib/asr.mjs";
+import { EXAMPLES } from "../lib/examples.mjs";
 import Loader from "./Loader";
 import Deck from "./Deck";
 
@@ -1276,6 +1277,26 @@ export default function Home() {
               </p>
             )}
           </form>
+
+          {result === null && !waiting && (
+            <div className="examples-row">
+              <span className="examples-label">Try one:</span>
+              {EXAMPLES.map((ex) => (
+                <button
+                  key={ex.meeting_id}
+                  type="button"
+                  className="examples-btn"
+                  onClick={() => {
+                    setMeetingId(ex.meeting_id);
+                    setQuestion(ex.question);
+                    sendRequest({ question: ex.question, meeting_id: ex.meeting_id, not_now: false });
+                  }}
+                >
+                  {ex.label}
+                </button>
+              ))}
+            </div>
+          )}
 
           <span className="sr-only" role="status">{srMessage}</span>
           <div ref={resultDivRef}>{renderResult()}</div>

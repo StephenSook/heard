@@ -1087,3 +1087,41 @@ html.safety .deck-wrapper::before {
     margin: 0.75in;
   }
 }
+
+/* Example questions row */
+.examples-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+
+.examples-label {
+  font-family: var(--font-mono), monospace;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+  font-size: 0.85em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.examples-btn {
+  min-height: 44px;
+  padding: 0 1em;
+  border-color: var(--text-accent);
+}
+
+/* Phone meeting picker -- narrow screens only */
+.meeting-picker-row {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .meeting-picker-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0.5rem 0;
+  }
+}
