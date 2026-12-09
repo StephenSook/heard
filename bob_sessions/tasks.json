@@ -719,5 +719,13 @@
     "receipt_slugs": [
       "47b-android-safety-hardening"
     ]
+  },
+  "B44": {
+    "plan_step": "Step 8 (answer screen)",
+    "prompt_file": "44-privacy-page-and-silence-wording.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "44-privacy-page-and-silence-wording"
+    ]
   }
 }
