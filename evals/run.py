@@ -174,10 +174,29 @@ def engine_answer() -> Answer:
     return lambda question, meeting_id: ask(question, deps, meeting_id)
 
 
+# The four meetings indexed after the final run (2026-12-09). Their sealed test
+# questions were excluded from final.json as not indexed; the addendum runs them
+# once, scored against the same pinned labels, and reports them separately.
+ADDENDUM_MEETINGS = ("C03", "C07", "C15", "C22")
+ADDENDUM_OUT = "addendum-20261209-new4.json"
+
+
+def addendum_questions(questions: list[dict]) -> list[dict]:
+    """The test questions for ADDENDUM_MEETINGS, in their original order."""
+    return [q for q in questions if q["meeting_id"] in ADDENDUM_MEETINGS]
+
+
+def final_keyword_threshold(final: dict) -> float:
+    """The keyword threshold the single final run used (inf means never play)."""
+    t = final["config"]["keyword_threshold"]
+    return float("inf") if t is None else float(t)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", default="dev", choices=["dev"])
     ap.add_argument("--final", action="store_true")
+    ap.add_argument("--addendum", action="store_true")
     ap.add_argument("--questions", type=Path)
     ap.add_argument("--labels", type=Path)
     ap.add_argument("--index", type=Path, default=ROOT / "data/index")
@@ -186,7 +205,23 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     results = ROOT / "evals/results"
 
-    if args.final:
+    if args.addendum:
+        if args.final or args.out is not None:
+            print("refusing: the addendum always writes its own file and is not the final run", file=sys.stderr)
+            return 2
+        if args.questions is None or args.labels is None:
+            print("--addendum needs --questions and --labels", file=sys.stderr)
+            return 2
+        if sha256(args.questions) != TEST_SHA256 or sha256(args.labels) != TEST_LABELS_SHA256:
+            print("refusing: the addendum uses only the frozen test split and the pinned test labels", file=sys.stderr)
+            return 2
+        out = results / ADDENDUM_OUT
+        if out.exists():
+            print(f"refusing: {out} exists; the addendum runs once", file=sys.stderr)
+            return 2
+        tuned = final_keyword_threshold(json.loads((results / "final.json").read_text()))
+        questions_path, labels_path = args.questions, args.labels
+    elif args.final:
         if args.questions is None or args.labels is None:
             print("--final needs --questions and --labels", file=sys.stderr)
             return 2
@@ -221,6 +256,8 @@ def main(argv: list[str] | None = None) -> int:
         tuned = None
 
     questions = load_questions(questions_path)
+    if args.addendum:
+        questions = addendum_questions(questions)
     gold = load_gold(labels_path)
     meetings = load_meetings(ROOT / "data/meetings.csv")
     chunks = load_chunks(args.index)
@@ -248,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
 
     report = score_split(questions, gold, meetings, indexed, systems)
     report["config"] = {
-        "split": "test" if args.final else "dev",
+        "split": "test-addendum" if args.addendum else ("test" if args.final else "dev"),
         "questions_sha256": sha256(questions_path),
         "labels_sha256": sha256(labels_path),
         "index_chunks_sha256": sha256(args.index / "chunks.jsonl"),
@@ -260,7 +297,7 @@ def main(argv: list[str] | None = None) -> int:
     }
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n")
-    if not args.final:
+    if not args.final and not args.addendum:
         out.with_name("dev-keyword-threshold.json").write_text(
             json.dumps({"threshold": None if tuned == float("inf") else tuned, "from": out.name}) + "\n"
         )

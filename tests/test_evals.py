@@ -516,3 +516,48 @@ def test_dev_run_cannot_write_final_json(tmp_path, monkeypatch):
     q.write_text("id\tcondition\tquestion\n")
     assert R.main(["--questions", str(q), "--labels", str(q), "--out", str(tmp_path / "evals/results/final.json")]) == 2
     assert not (tmp_path / "evals/results/final.json").exists()
+
+
+# ---------------------------------------------------------------------------
+# Addendum: the sealed test questions for the four meetings indexed on 2026-12-09
+# ---------------------------------------------------------------------------
+
+def test_addendum_keeps_only_the_four_new_meetings():
+    qs = [{"id": "C03-02", "meeting_id": "C03"}, {"id": "C26-01", "meeting_id": "C26"},
+          {"id": "C15-01", "meeting_id": "C15"}, {"id": "C22-08", "meeting_id": "C22"},
+          {"id": "C07-02", "meeting_id": "C07"}]
+    assert [q["id"] for q in R.addendum_questions(qs)] == ["C03-02", "C15-01", "C22-08", "C07-02"]
+    assert R.ADDENDUM_MEETINGS == ("C03", "C07", "C15", "C22")
+
+
+def test_addendum_refuses_a_file_that_is_not_the_frozen_test_split(tmp_path, monkeypatch):
+    monkeypatch.setattr(R, "ROOT", tmp_path)
+    q = tmp_path / "q.tsv"
+    q.write_text("id\tcondition\tquestion\n")
+    assert R.main(["--addendum", "--questions", str(q), "--labels", str(q)]) == 2
+
+
+def test_addendum_refuses_out_and_final(tmp_path):
+    q = tmp_path / "q.tsv"
+    q.write_text("x")
+    assert R.main(["--addendum", "--final", "--questions", str(q), "--labels", str(q)]) == 2
+    assert R.main(["--addendum", "--questions", str(q), "--labels", str(q), "--out", str(tmp_path / "o.json")]) == 2
+
+
+def test_addendum_runs_once(tmp_path, monkeypatch):
+    monkeypatch.setattr(R, "ROOT", tmp_path)
+    monkeypatch.setattr(R, "sha256", lambda p: R.TEST_SHA256 if "questions" in str(p) else R.TEST_LABELS_SHA256)
+    (tmp_path / "evals/results").mkdir(parents=True)
+    (tmp_path / "evals/results" / R.ADDENDUM_OUT).write_text("{}")
+    q = tmp_path / "questions.tsv"
+    q.write_text("x")
+    lab = tmp_path / "labels.tsv"
+    lab.write_text("x")
+    assert R.main(["--addendum", "--questions", str(q), "--labels", str(lab)]) == 2
+    assert not (tmp_path / "evals/results/final.json").exists()
+
+
+def test_addendum_uses_the_final_runs_keyword_threshold(tmp_path):
+    final = {"config": {"keyword_threshold": 3.5}}
+    assert R.final_keyword_threshold(final) == 3.5
+    assert R.final_keyword_threshold({"config": {"keyword_threshold": None}}) == float("inf")

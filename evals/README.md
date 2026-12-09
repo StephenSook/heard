@@ -161,3 +161,7 @@ ANSWER, Codex 20; they agreed on 49 of 61), and a third family (Gemini 4 Hydroge
 40 questions the first extra clip is right. Two stricter Granite checks tried on the same
 items kept 0 and 6 clips (2 right). The web button (B62) was reverted before it was deployed;
 no number here is claimed for the product.
+
+## Addendum: the four meetings indexed on 2026-12-09 (logged 2026-12-09 10:57 EST, before the run)
+
+The final run excluded the sealed test questions of C03 (alopecia areata), C07 (Chagas), C15 (Huntington's) and C22 (Parkinson's) as not indexed, so no engine has seen them. They now run once with `python -m evals.run --addendum`: the 20 questions C03-02, C03-04, C03-05, C03-06, C03-07, C07-02, C07-03, C07-04, C07-05, C07-08, C15-01, C15-04, C15-05, C15-06, C15-08, C22-02, C22-03, C22-04, C22-05 and C22-08, read from the frozen test split (sha256 58bcd729...), scored against the same pinned labels (sha256 7f87927c...), with keyword search at the threshold the final run used (16.615974678562623). The engine is today's code and today's index, so this measures the current system, not the December 8 one. The result is written to `evals/results/addendum-20261209-new4.json` and reported on its own, never merged into the 41 of 107. The runner refuses a second addendum run.
