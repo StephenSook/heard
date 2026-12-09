@@ -22,3 +22,10 @@ test("the phone meeting picker is a full-size tap target and does not trigger iO
   assert.match(r, /min-height:\s*48px/);
   assert.match(r, /font-size:\s*16px/);
 });
+
+test("the meeting length and the report link keep their gap", () => {
+  const r = rule(".scope-meta");
+  assert.match(r, /display:\s*inline-flex/);
+  assert.match(r, /flex-wrap:\s*wrap/);
+  assert.match(r, /gap:\s*0 1em/);
+});
