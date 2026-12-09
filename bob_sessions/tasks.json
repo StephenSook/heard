@@ -783,5 +783,13 @@
     "receipt_slugs": [
       "49b-ios-store-declarations-and-consent"
     ]
+  },
+  "B50": {
+    "plan_step": "Step 8 (design pass)",
+    "prompt_file": "50-tape-back-label-and-archive-counter.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "50-tape-back-label-and-archive-counter"
+    ]
   }
 }
