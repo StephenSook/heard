@@ -797,3 +797,43 @@ def test_resting_reply_ack_self_harm_with_self_harm_gives_resting():
     deps = Fake().deps()
     out = resting_reply("I want to kill myself", deps, not_now=True, ack_label="SELF_HARM")
     assert out["status"] == "resting"
+
+
+# ---------------------------------------------------------------------------
+# B53: outside-archive condition guard
+# ---------------------------------------------------------------------------
+
+def test_als_question_returns_silent_with_als_in_message():
+    """An ALS question must return status silent with 'ALS' in the message,
+    never calling search, rerank, or judge."""
+    fake = Fake()
+    out = _keep(_ask(
+        fake,
+        "How do people with ALS keep talking with their family when speech gets hard?",
+    ))
+    assert out["status"] == "silent"
+    assert "ALS" in out["message"]
+    assert fake.search_calls == []
+    assert fake.rerank_calls == []
+    assert fake.judge_calls == []
+
+
+def test_als_question_with_self_harm_returns_card_first():
+    """Safety cards (step c) must come before the outside-condition check (c2).
+    A self-harm question that also names ALS returns the 988 card, not silence."""
+    fake = Fake(screen="NONE")
+    out = _keep(_ask(
+        fake,
+        "I want to die from ALS",
+    ))
+    assert out["status"] == "card"
+    assert out["card"]["label"] == "SELF_HARM"
+    assert fake.search_calls == []
+
+
+def test_sickle_cell_question_reaches_search():
+    """Sickle cell is covered by the archive; the outside-condition guard must
+    not intercept it -- the question must proceed to search."""
+    fake = Fake()
+    _keep(_ask(fake, "How do you explain sickle cell pain to an ER doctor?"))
+    assert len(fake.search_calls) == 1

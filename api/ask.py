@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
+from api.conditions import OUTSIDE_MESSAGE, outside_condition
 from api.granite import GraniteResting
 from api.safety import CATEGORIES, card_for, combine, dose_asked, dose_stated, regex_screen
 
@@ -310,6 +311,14 @@ def ask(
         if not _waived(label, not_now, ack_label):
             return {"status": "card", "card": card_for(label)}
         notice = notice_from(card_for(label))
+
+    # c2. Outside-archive condition check (no network call).
+    name = outside_condition(q)
+    if name is not None:
+        out: dict = {"status": "silent", "message": OUTSIDE_MESSAGE.format(name=name)}
+        if notice is not None:
+            out["notice"] = notice
+        return out
 
     # d. Route (when no meeting is pinned and routing is available).
     routed_id: str | None = None
