@@ -171,7 +171,7 @@ def test_corpus_change_2026_12_09_meetings_and_removals():
     assert {"C03", "C07", "C15", "C22"} <= passed
     assert len(passed) == 24
     ids = load_removed(Path("data/removed_clips.txt"))
-    assert len(ids) == 890
+    assert len(ids) == 1359
     # interpreted Chagas turns and an FDA office director's welcome never play
     assert "C07-63-17-0" in ids
     assert "C12-15-12-0" in ids
