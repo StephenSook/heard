@@ -5,7 +5,7 @@ the product folders (pipeline, api, web, heard_mcp) and of the iPhone and
 Android apps' Swift and Kotlin source counts for the commit that last changed
 it. A commit with a `Bob-Task:` trailer counts as Bob.
 
-**Bob-authored product lines: 11055 of 13889 (79.6%)**
+**Bob-authored product lines: 11045 of 14185 (77.9%)**
 
 | File | Bob lines | Lines |
 |---|---|---|
@@ -29,7 +29,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `android/app/src/test/java/com/stephensookra/heard/SafetyTest.kt` | 65 | 65 |
 | `android/build.gradle.kts` | 6 | 6 |
 | `android/settings.gradle.kts` | 18 | 18 |
-| `api/app.py` | 180 | 311 |
+| `api/app.py` | 174 | 336 |
 | `api/ask.py` | 281 | 495 |
 | `api/conditions.py` | 119 | 119 |
 | `api/embed.py` | 60 | 60 |
@@ -76,9 +76,9 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `web/app/evidence/page.tsx` | 257 | 257 |
 | `web/app/judge/page.tsx` | 136 | 138 |
 | `web/app/layout.tsx` | 50 | 50 |
-| `web/app/m/[id]/page.tsx` | 16 | 72 |
+| `web/app/m/[id]/page.tsx` | 16 | 77 |
 | `web/app/opengraph-image.alt.txt` | 1 | 1 |
-| `web/app/page.tsx` | 1070 | 1464 |
+| `web/app/page.tsx` | 1066 | 1483 |
 | `web/app/privacy/page.tsx` | 131 | 131 |
 | `web/app/support/page.tsx` | 76 | 76 |
 | `web/app/tokens.css` | 989 | 1029 |
@@ -111,6 +111,8 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `web/lib/meeting.test.mjs` | 19 | 19 |
 | `web/lib/more.mjs` | 22 | 22 |
 | `web/lib/more.test.mjs` | 18 | 18 |
+| `web/lib/nextmeetings.mjs` | 0 | 51 |
+| `web/lib/nextmeetings.test.mjs` | 0 | 102 |
 | `web/lib/offline_card.mjs` | 16 | 16 |
 | `web/lib/offline_card.test.mjs` | 16 | 16 |
 | `web/lib/outage.mjs` | 4 | 9 |
@@ -128,8 +130,8 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `web/lib/recover.test.mjs` | 0 | 435 |
 | `web/lib/share.mjs` | 13 | 13 |
 | `web/lib/share.test.mjs` | 30 | 30 |
-| `web/lib/sharemeta.mjs` | 0 | 19 |
-| `web/lib/sharemeta.test.mjs` | 0 | 48 |
+| `web/lib/sharemeta.mjs` | 0 | 40 |
+| `web/lib/sharemeta.test.mjs` | 0 | 116 |
 | `web/lib/spring.mjs` | 17 | 17 |
 | `web/lib/spring.test.mjs` | 24 | 24 |
 | `web/lib/timecode.mjs` | 15 | 15 |
@@ -138,6 +140,6 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `web/lib/wordwindow.test.mjs` | 18 | 18 |
 | `web/lib/youtube.mjs` | 13 | 13 |
 | `web/lib/youtube.test.mjs` | 27 | 27 |
-| `web/next.config.mjs` | 24 | 24 |
+| `web/next.config.mjs` | 24 | 29 |
 | `web/package.json` | 22 | 22 |
 | `web/tsconfig.json` | 37 | 37 |
