@@ -20,3 +20,16 @@ tasks that passed their cost cap by a few hundredths before Bob stopped them.
 
 The 37 receipts written before that key (account 1) add up to 47.529 Bobcoins; 2 of those
 receipts have no cost line. No account 1 dashboard screenshot was taken.
+
+## Account 3 (organization bob-001, United States East, Pro plan, first month free)
+
+Captured 2026-12-08 19:51 and 19:52 EST from bob.ibm.com/admin (Subscription and API keys
+pages, the second API keys image after the key was revoked). The account name, the
+"Created by" email and the signed-in user card are covered with gray boxes; an OCR check
+finds no part of them.
+
+- Monthly Bobcoin usage: 50 spent of a 50 Bobcoin budget.
+- One API key, heard-build-4, scope Inference, created Dec 8, 2026, 5:07 PM. It ran every
+  headless Bob Shell task from B35 to B47d, then was revoked.
+- The 30 receipts written with that key add up to 49.982 Bobcoins, which matches the
+  dashboard total of 50.

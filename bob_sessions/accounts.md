@@ -32,3 +32,22 @@ Heard was built with IBM Bob Shell in headless runs. Each run's receipt is in
 - API key: `heard-build-3` (Inference scope, team default, expires 2026-12-31),
   created 2026-12-08 at about 1:31 PM EST. A one-turn key check at 1:32 PM EST
   answered OK.
+
+## Account 3: Pro plan, first month free, United States (East)
+
+- Started on 2026-12-08 at about 5 PM EST, when account 2 ran out of Bobcoins and
+  new free trials were not available (bob.ibm.com/trial sent new sign-ups to the
+  pricing page). It is a Pro plan bought through the IBM store with the first month
+  free (order total $0), on a different IBMid; the owner is not named here.
+- Used for tasks B35 to B47d (see `docs/BOB-TASKS.md`).
+- Bobcoins: 50 of the 50-Bobcoin monthly budget spent, read on the account's
+  Subscription page on 2026-12-08 at 19:51 EST
+  (`usage/bob-account3-subscription-20261208.png`). The 30 receipts written with
+  this account's key add up to 49.982 Bobcoins.
+- API key: `heard-build-4` (Inference scope), created 2026-12-08 5:07 PM
+  (`usage/bob-account3-apikeys-20261208.png`). Revoked on 2026-12-08 after the last
+  task (`usage/bob-account3-apikeys-revoked-20261208.png`); a one-turn key check at
+  19:52 EST was refused with "Invalid or expired API key".
+- The plan was cancelled on 2026-12-08 so it does not renew; access ends on
+  2027-01-07. After its last coins ran out, Claude finished B47d item 2 (see
+  `docs/CLAUDE-TASKS.md`).
