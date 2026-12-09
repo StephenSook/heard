@@ -19,6 +19,32 @@ export function askDisabled({ waiting, listening }) {
   return Boolean(waiting) || Boolean(listening);
 }
 
+/**
+ * Wraps a wait so the page can stop waiting without stopping the work.
+ * cancel() rejects `promise` with an Error named "Cancelled"; the wrapped
+ * work keeps running (a later tap can reuse the same speech-model load).
+ * Used so that a typed question cancels an Ask out loud attempt: its 90 s
+ * timer is cleared and it can no longer move focus or start dictation.
+ * @template T
+ * @param {Promise<T>} work
+ * @returns {{ promise: Promise<T>, cancel: () => void }}
+ */
+export function cancellable(work) {
+  let cancel = () => {};
+  const stop = new Promise((_resolve, reject) => {
+    cancel = () => {
+      const err = new Error("Cancelled");
+      err.name = "Cancelled";
+      reject(err);
+    };
+  });
+  return { promise: Promise.race([work, stop]), cancel };
+}
+
+export function isCancelled(err) {
+  return Boolean(err) && err.name === "Cancelled";
+}
+
 // How long one attempt at the YouTube IFrame API may take before the loader
 // gives up on it (the same as the player's own 10 s fallback timer).
 export const YT_SCRIPT_LIMIT_MS = 10000;

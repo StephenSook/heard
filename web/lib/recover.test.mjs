@@ -7,8 +7,11 @@ import {
   ASR_SLOW_NOTE,
   YT_SCRIPT_LIMIT_MS,
   askDisabled,
+  cancellable,
+  isCancelled,
   makeScriptLoader,
 } from "./recover.mjs";
+import { withDeadline } from "./deadline.mjs";
 
 const flush = () => new Promise((r) => setImmediate(r));
 
@@ -36,6 +39,51 @@ test("askDisabled: pressing Stop (listening off) turns Ask back on", () => {
 test("askDisabled: Ask is off while a question is being searched", () => {
   assert.equal(askDisabled({ waiting: true, listening: false }), true);
   assert.equal(askDisabled({ waiting: true, listening: true }), true);
+});
+
+// ---------------------------------------------------------------------------
+// cancellable: a typed question cancels a speech-model wait
+// ---------------------------------------------------------------------------
+
+test("cancellable: cancel rejects the wait with Cancelled", async () => {
+  const wait = cancellable(new Promise(() => {}));
+  wait.cancel();
+  await assert.rejects(wait.promise, (err) => isCancelled(err));
+});
+
+test("cancellable: cancelling also clears the 90 s timer wrapped around it", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let fired = 0;
+  const wait = cancellable(new Promise(() => {}));
+  const limited = withDeadline(wait.promise, ASR_LOAD_LIMIT_MS, () => fired++);
+  t.mock.timers.tick(30000);
+  wait.cancel();
+  await assert.rejects(limited, (err) => isCancelled(err));
+  t.mock.timers.tick(120000);
+  await flush();
+  assert.equal(fired, 0, "no timeout fires after the cancel (it would steal focus)");
+});
+
+test("cancellable: a wait that finishes first resolves, and a late cancel does nothing", async () => {
+  const wait = cancellable(Promise.resolve("ready"));
+  assert.equal(await wait.promise, "ready");
+  wait.cancel();
+  assert.equal(await wait.promise, "ready");
+});
+
+test("cancellable: the work itself keeps going after a cancel", async () => {
+  let finish;
+  const work = new Promise((r) => (finish = r));
+  const wait = cancellable(work);
+  wait.cancel();
+  await assert.rejects(wait.promise);
+  finish("loaded");
+  assert.equal(await work, "loaded", "a later tap can still reuse the load");
+});
+
+test("isCancelled is false for other errors", () => {
+  assert.equal(isCancelled(new Error("x")), false);
+  assert.equal(isCancelled(null), false);
 });
 
 // ---------------------------------------------------------------------------
@@ -238,8 +286,15 @@ test("page.tsx: the Ask button and Enter both respect askDisabled", () => {
   assert.match(PAGE, /if \(askDisabled\(\{ waiting, listening \}\)\) return;\s*sendRequest\(/);
 });
 
+test("page.tsx: starting any request cancels a speech attempt in progress", () => {
+  assert.match(PAGE, /async \(req: AskRequest, cardNotice\?: Notice \| null\) => \{[\s\S]{0,400}?cancelSpeech\(\);/);
+  assert.match(PAGE, /function loadSharedClip\(id: string\) \{\s*cancelSpeech\(\);/);
+  assert.match(PAGE, /const wait = cancellable\(prepareAsr\(\)\);/);
+  assert.match(PAGE, /asrCancelWaitRef\.current = wait\.cancel;/);
+});
+
 test("page.tsx: the speech model wait is limited and ends in the text box", () => {
-  assert.match(PAGE, /await withDeadline\(prepareAsr\(\), ASR_LOAD_LIMIT_MS\)/);
+  assert.match(PAGE, /await withDeadline\(wait\.promise, ASR_LOAD_LIMIT_MS\)/);
   assert.match(PAGE, /setAsrNote\(ASR_SLOW_NOTE\);\s*questionInputRef\.current\?\.focus\(\);/);
 });
 

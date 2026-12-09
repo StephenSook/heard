@@ -24,6 +24,7 @@ import {
   ASR_SLOW_NOTE,
   YT_SCRIPT_LIMIT_MS,
   askDisabled,
+  cancellable,
   makeScriptLoader,
 } from "../lib/recover.mjs";
 import {
@@ -390,6 +391,8 @@ export default function Home() {
   const asrPrepareRef = useRef<Promise<void> | null>(null);
   const asrWaitGenRef = useRef<number | null>(null);
   const asrProgressNoteRef = useRef("Getting IBM Granite Speech ready: 0%");
+  const asrCancelWaitRef = useRef<(() => void) | null>(null);
+  const asrAttemptGenRef = useRef<number | null>(null);
   const questionInputRef = useRef<HTMLInputElement>(null);
 
   // Question that produced the current result (null when opened via ?clip=)
@@ -669,8 +672,37 @@ export default function Home() {
     []
   );
 
+  // A request is starting (a typed question, an example, a card button, a
+  // shared clip). Cancel any Ask out loud attempt in progress, so it cannot
+  // later move focus off the answer (or a safety card) or start dictation
+  // that rewrites the box. The speech-model load itself keeps going, and a
+  // later mic tap may reuse it. Uses refs only, so a stale closure is safe.
+  function cancelSpeech() {
+    const attempted = asrAttemptGenRef.current !== null && asrAttemptGenRef.current === asrGenRef.current;
+    if (!attempted) return;
+    asrGenRef.current++;
+    asrAttemptGenRef.current = null;
+    asrWaitGenRef.current = null;
+    if (asrCancelWaitRef.current) {
+      asrCancelWaitRef.current();
+      asrCancelWaitRef.current = null;
+    }
+    if (asrHandleRef.current) {
+      asrHandleRef.current.stop().catch(() => {});
+      asrHandleRef.current = null;
+    }
+    if (asrStreamRef.current) {
+      for (const track of asrStreamRef.current.getTracks()) track.stop();
+      asrStreamRef.current = null;
+    }
+    setListening(false);
+    setAsrLoading(false);
+    setAsrNote(null);
+  }
+
   const sendRequest = useCallback(
     async (req: AskRequest, cardNotice?: Notice | null) => {
+      cancelSpeech();
       // Warm up the player script; if it fails, the player shows its fallback.
       loadYTApi().catch(() => {});
       // Cancel any in-progress tuning phase
@@ -808,18 +840,23 @@ export default function Home() {
 
     setAsrLoading(true);
     const gen = ++asrGenRef.current;
+    asrAttemptGenRef.current = gen;
 
     // Load the engine scripts and the model once. If that has not finished
     // after ASR_LOAD_LIMIT_MS, stop waiting: say so, move focus to the text box,
     // and make the mic button usable again. The load keeps going in the
-    // background, so a later tap can still use it.
+    // background, so a later tap can still use it. A typed question that
+    // starts meanwhile cancels this wait (cancelSpeech), clearing its timer.
     if (!asrInitDoneRef.current) {
       const alreadyLoading = asrPrepareRef.current !== null;
       asrWaitGenRef.current = gen;
       if (alreadyLoading) setAsrNote(asrProgressNoteRef.current);
+      const wait = cancellable(prepareAsr());
+      asrCancelWaitRef.current = wait.cancel;
       try {
-        await withDeadline(prepareAsr(), ASR_LOAD_LIMIT_MS);
+        await withDeadline(wait.promise, ASR_LOAD_LIMIT_MS);
       } catch (err) {
+        if (asrCancelWaitRef.current === wait.cancel) asrCancelWaitRef.current = null;
         if (asrWaitGenRef.current === gen) asrWaitGenRef.current = null;
         if (asrGenRef.current === gen) {
           setAsrLoading(false);
@@ -832,6 +869,7 @@ export default function Home() {
         }
         return;
       }
+      if (asrCancelWaitRef.current === wait.cancel) asrCancelWaitRef.current = null;
       if (asrWaitGenRef.current === gen) asrWaitGenRef.current = null;
     }
 
@@ -909,6 +947,7 @@ export default function Home() {
   // Load one clip by id (a shared /m/<id> link arrives as ?clip=<id>).
   // A deadline or network error shows the outage card; its Try again calls this again.
   function loadSharedClip(id: string) {
+    cancelSpeech();
     clearTuningTimers();
     setAnswerPhase(null);
     setSpinTo(null);
