@@ -19,7 +19,7 @@ ARCHIVE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("C09", "female sexual dysfunction",          (r"\bsexual dysfunction",)),
     ("C10", "fibromyalgia",                       (r"\bfibromyalgia",)),
     ("C11", "functional GI disorders",            (r"\bfunctional (gi|gastro)", r"\bibs\b", r"\birritable bowel", r"\bgastroparesis", r"\bdyspepsia")),
-    ("C12", "hemophilia",                         (r"\bhaem?ophilia",)),
+    ("C12", "hemophilia",                         (r"\bha?emophilia",)),
     ("C13", "hereditary angioedema",              (r"\bangioedema", r"\bhae\b")),
     ("C14", "HIV",                                (r"\bhiv\b",)),
     ("C15", "Huntington's disease",               (r"\bhuntington",)),

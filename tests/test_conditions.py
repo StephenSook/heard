@@ -72,6 +72,12 @@ INDEXED = frozenset({
         ("sickle cell and HIV", None),
         # B58: haemophilia (British spelling) matches C12 (indexed) -> None.
         ("What helps with fatigue if you have haemophilia and HIV?", None),
+        # B66: hemophilia (US spelling) also matches C12 (indexed) -> None.
+        ("hemophilia and fatigue", None),
+        # B66: hemophilia alone matches C12 (indexed) -> None.
+        ("How does hemophilia affect daily life?", None),
+        # B66: hemophilia with HIV -- both C12 (indexed) and HIV meeting detected -> None.
+        ("How does hemophilia change your sleep if you also have HIV?", None),
         # B58: hyphenated "pulmonary-fibrosis" normalises to "pulmonary fibrosis",
         # matching C16 (indexed) -> None, even though COPD is also named.
         ("How do people with pulmonary-fibrosis stay active if they also have COPD?", None),
