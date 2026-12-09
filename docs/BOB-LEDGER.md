@@ -5,7 +5,7 @@ the product folders (pipeline, api, web, heard_mcp) and of the iPhone and
 Android apps' Swift and Kotlin source counts for the commit that last changed
 it. A commit with a `Bob-Task:` trailer counts as Bob.
 
-**Bob-authored product lines: 10913 of 11751 (92.9%)**
+**Bob-authored product lines: 10939 of 11777 (92.9%)**
 
 | File | Bob lines | Lines |
 |---|---|---|
@@ -29,8 +29,8 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `android/app/src/test/java/com/stephensookra/heard/SafetyTest.kt` | 65 | 65 |
 | `android/build.gradle.kts` | 6 | 6 |
 | `android/settings.gradle.kts` | 18 | 18 |
-| `api/app.py` | 172 | 290 |
-| `api/ask.py` | 292 | 450 |
+| `api/app.py` | 178 | 296 |
+| `api/ask.py` | 305 | 463 |
 | `api/conditions.py` | 119 | 119 |
 | `api/embed.py` | 60 | 60 |
 | `api/evidence.py` | 22 | 89 |
@@ -38,7 +38,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `api/ratelimit.py` | 81 | 81 |
 | `api/safety.py` | 126 | 172 |
 | `api/search.py` | 100 | 113 |
-| `heard_mcp/server.py` | 117 | 117 |
+| `heard_mcp/server.py` | 120 | 120 |
 | `ios/Heard/AskHeardIntent.swift` | 35 | 35 |
 | `ios/Heard/ContentView.swift` | 451 | 451 |
 | `ios/Heard/FirstRunView.swift` | 60 | 60 |
@@ -109,6 +109,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `web/lib/more.test.mjs` | 18 | 18 |
 | `web/lib/offline_card.mjs` | 16 | 16 |
 | `web/lib/offline_card.test.mjs` | 16 | 16 |
+| `web/lib/outage.mjs` | 4 | 4 |
 | `web/lib/prefill.mjs` | 16 | 16 |
 | `web/lib/prefill.test.mjs` | 30 | 30 |
 | `web/lib/printcard.mjs` | 24 | 24 |
