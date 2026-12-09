@@ -855,5 +855,13 @@
     "receipt_slugs": [
       "55-ios-home-examples-and-remove-link"
     ]
+  },
+  "B56": {
+    "plan_step": "Step 12 (Android)",
+    "prompt_file": "56-android-consent-and-home.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "56-android-consent-and-home"
+    ]
   }
 }
