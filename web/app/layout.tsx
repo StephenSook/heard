@@ -23,9 +23,24 @@ const pixel = VT323({
   variable: "--font-pixel",
 });
 
+const DESCRIPTION = "Ask a health question. Hear a patient who answered it at an FDA meeting.";
+
 export const metadata: Metadata = {
   title: "Heard",
-  description: "Ask a health question. Hear a patient who answered it at an FDA meeting.",
+  description: DESCRIPTION,
+  metadataBase: new URL("https://heard-voices.vercel.app"),
+  openGraph: {
+    title: "Heard",
+    description: DESCRIPTION,
+    url: "/",
+    siteName: "Heard",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Heard",
+    description: DESCRIPTION,
+  },
 };
 
 export default function RootLayout({
