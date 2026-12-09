@@ -56,7 +56,8 @@ jobs:
         run: pip install pytest
 
       - name: Run built-app tests
-        run: pytest -m ios_build
+        # Only this file: the other test modules need the server's packages.
+        run: pytest -m ios_build tests/test_ios_store_readiness.py
 
   ingest-tests:
     runs-on: ubuntu-24.04
