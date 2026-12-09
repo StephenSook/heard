@@ -8,6 +8,7 @@ import {
   YT_SCRIPT_LIMIT_MS,
   askDisabled,
   cancellable,
+  copyShareLink,
   isCancelled,
   makeScriptLoader,
   startupOverlayShown,
@@ -294,6 +295,54 @@ test("startupOverlayShown: gone once the loader finished", () => {
 });
 
 // ---------------------------------------------------------------------------
+// copyShareLink: a late clipboard answer never touches a newer clip
+// ---------------------------------------------------------------------------
+
+function copySpy() {
+  const calls = [];
+  return { calls, on: { copied: () => calls.push(["copied"]), fallback: (u) => calls.push(["fallback", u]) } };
+}
+
+test("copyShareLink: copied while the clip is still current", async () => {
+  const spy = copySpy();
+  await copyShareLink("https://h/m/A", () => Promise.resolve(), () => true, spy.on);
+  assert.deepEqual(spy.calls, [["copied"]]);
+});
+
+test("copyShareLink: a refused copy shows the link as a fallback", async () => {
+  const spy = copySpy();
+  await copyShareLink("https://h/m/A", () => Promise.reject(new Error("denied")), () => true, spy.on);
+  assert.deepEqual(spy.calls, [["fallback", "https://h/m/A"]]);
+});
+
+test("copyShareLink: no clipboard at all also shows the fallback", async () => {
+  const spy = copySpy();
+  const missing = () => {
+    throw new TypeError("Cannot read properties of undefined (reading 'writeText')");
+  };
+  await copyShareLink("https://h/m/A", missing, () => true, spy.on);
+  assert.deepEqual(spy.calls, [["fallback", "https://h/m/A"]]);
+});
+
+test("copyShareLink: once a newer clip opened, a late answer does nothing", async () => {
+  let current = "A";
+  let finishOk;
+  let finishFail;
+  const okSpy = copySpy();
+  const ok = copyShareLink("https://h/m/A", () => new Promise((r) => (finishOk = r)), () => current === "A", okSpy.on);
+  const failSpy = copySpy();
+  const bad = copyShareLink("https://h/m/A", () => new Promise((_r, j) => (finishFail = j)), () => current === "A", failSpy.on);
+  await flush();
+  current = "B"; // clip B opened while both copies were pending
+  finishOk();
+  finishFail(new Error("denied"));
+  await ok;
+  await bad;
+  assert.deepEqual(okSpy.calls, [], "no stale 'Link copied' or reset timer for B");
+  assert.deepEqual(failSpy.calls, [], "A's link never shows under B");
+});
+
+// ---------------------------------------------------------------------------
 // The page uses these
 // ---------------------------------------------------------------------------
 
@@ -338,6 +387,14 @@ test("page.tsx: warming up the YouTube script never leaves a rejection unhandled
 test("page.tsx: the startup overlay is drawn only while no answer exists, and ends for good", () => {
   assert.match(PAGE, /\{startupOverlayShown\(\{ loaderGone, result \}\) && \(\s*<Loader/);
   assert.match(PAGE, /if \(result !== null && !loaderGone\) setLoaderGone\(true\);/);
+});
+
+test("page.tsx: Copy link checks the answer and a new request clears the copy timer", () => {
+  assert.match(PAGE, /const answerAt = latestAnswerRef\.current;/);
+  assert.match(PAGE, /copyShareLink\(\s*url,[\s\S]{0,200}?\(\) => latestAnswerRef\.current === answerAt/);
+  const clears = PAGE.match(/if \(copyTimerRef\.current\) \{ clearTimeout\(copyTimerRef\.current\); copyTimerRef\.current = null; \}/g) || [];
+  assert.ok(clears.length >= 2, "sendRequest and loadSharedClip both clear the copy timer");
+  assert.doesNotMatch(PAGE, /navigator\.clipboard\.writeText\(url\)\.then/);
 });
 
 test("recover.mjs is ASCII", () => {

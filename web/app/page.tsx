@@ -25,6 +25,7 @@ import {
   YT_SCRIPT_LIMIT_MS,
   askDisabled,
   cancellable,
+  copyShareLink,
   makeScriptLoader,
   startupOverlayShown,
 } from "../lib/recover.mjs";
@@ -723,6 +724,7 @@ export default function Home() {
       setResult(null);
       setCopyState("idle");
       setCopyFallbackUrl(null);
+      if (copyTimerRef.current) { clearTimeout(copyTimerRef.current); copyTimerRef.current = null; }
       setPendingNotice(null);
       setPlayerState(null);
       playerStateRef.current = null;
@@ -963,6 +965,9 @@ export default function Home() {
     destroyPlayer();
     setFailedClipId(null);
     setResult(null);
+    setCopyState("idle");
+    setCopyFallbackUrl(null);
+    if (copyTimerRef.current) { clearTimeout(copyTimerRef.current); copyTimerRef.current = null; }
     setPendingNotice(null);
     setPlayerState(null);
     playerStateRef.current = null;
@@ -1270,16 +1275,26 @@ export default function Home() {
                     type="button"
                     onClick={() => {
                       const url = shareUrl(clip.id, window.location.origin);
-                      navigator.clipboard.writeText(url).then(
-                        () => {
-                          setCopyState("copied");
-                          setCopyFallbackUrl(null);
-                          if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-                          copyTimerRef.current = setTimeout(() => setCopyState("idle"), 2000);
-                        },
-                        () => {
-                          setCopyState("fallback");
-                          setCopyFallbackUrl(url);
+                      // A late clipboard answer must not touch a newer clip.
+                      const answerAt = latestAnswerRef.current;
+                      copyShareLink(
+                        url,
+                        (u) => navigator.clipboard.writeText(u),
+                        () => latestAnswerRef.current === answerAt,
+                        {
+                          copied: () => {
+                            setCopyState("copied");
+                            setCopyFallbackUrl(null);
+                            if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                            copyTimerRef.current = setTimeout(() => {
+                              copyTimerRef.current = null;
+                              setCopyState("idle");
+                            }, 2000);
+                          },
+                          fallback: (u) => {
+                            setCopyState("fallback");
+                            setCopyFallbackUrl(u);
+                          },
                         }
                       );
                     }}

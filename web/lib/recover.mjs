@@ -57,6 +57,31 @@ export function startupOverlayShown({ loaderGone, result }) {
   return !loaderGone && (result === null || result === undefined);
 }
 
+/**
+ * "Copy link to this clip". writeText(url) copies; isCurrent() says whether
+ * the clip the copy was for is still the one on screen. A late answer for an
+ * older clip does nothing: no "Link copied" (and no reset timer) and no
+ * fallback box with the old clip's link under a newer clip. A missing
+ * clipboard (writeText throws) shows the fallback box, like a refusal.
+ * @param {string} url
+ * @param {(url: string) => Promise<unknown>} writeText
+ * @param {() => boolean} isCurrent
+ * @param {{ copied: () => void, fallback: (url: string) => void }} on
+ * @returns {Promise<void>}
+ */
+export function copyShareLink(url, writeText, isCurrent, on) {
+  return Promise.resolve()
+    .then(() => writeText(url))
+    .then(
+      () => {
+        if (isCurrent()) on.copied();
+      },
+      () => {
+        if (isCurrent()) on.fallback(url);
+      }
+    );
+}
+
 // How long one attempt at the YouTube IFrame API may take before the loader
 // gives up on it (the same as the player's own 10 s fallback timer).
 export const YT_SCRIPT_LIMIT_MS = 10000;
