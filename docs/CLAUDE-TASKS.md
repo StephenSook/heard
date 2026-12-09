@@ -30,6 +30,7 @@ stay with Bob.
 | C62r | none (revert of B62 item 2, 3ab3643, after the dev chorus check; no Bob prompt) | Bob account 2 Pro month out of Bobcoins (50 of 50) and key revoked, 2026-12-09 | a2bab25 |
 | C76 | none (fixes B76, 6bbaba7, which multiplied multi-video meetings; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 8111abe |
 | C77 | none (B69, 41d371d, added OUTAGE_HEADING but did not render it; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 78584f9 |
+| C78 | 74-request-deadlines.md (written for Bob as B74, never run; built by Claude after three review rounds: Codex, Grok, Codex) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 717ee67, c274449, 68d8b84, 5469feb, b77785a, 905dde7, f1d1bf0, 88c09c6, ae59f5a, ff6c386 |
 | C79 | none (audit gap 14: shared links previewed with the generic title; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | eecbd76, e7e63af |
 | C80 | none (audit gap 11: silence could only repeat the same meeting; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | eb2a475 |
 | C81 | none (Codex review of C78: model-path emergency card lacked 988; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 02536b5 |
