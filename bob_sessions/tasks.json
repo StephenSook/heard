@@ -1039,5 +1039,13 @@
     "receipt_slugs": [
       "70-deck-and-button-layout"
     ]
+  },
+  "B71": {
+    "plan_step": "Lane D (UI audit fixes)",
+    "prompt_file": "71-examples-phone-picker.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "71-examples-phone-picker"
+    ]
   }
 }
