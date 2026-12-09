@@ -175,10 +175,11 @@ def card_for(label: str) -> dict | None:
     if label == "UNAVAILABLE":
         med = _CARDS["MEDICAL_EMERGENCY"]
         sh = _CARDS["SELF_HARM"]
+        sh_lines = [line for line in sh["lines"] if "911" not in line]
         return {
             "label": label,
             "play": False,
-            "lines": med["lines"] + sh["lines"],
+            "lines": med["lines"] + sh_lines,
             "links": sh["links"],
         }
     if label not in _CARDS:

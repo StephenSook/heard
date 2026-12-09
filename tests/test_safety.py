@@ -101,6 +101,19 @@ def test_self_harm_card_contains_911():
     assert "911" in lines[0], "911 must be in the first line of SELF_HARM card"
 
 
+def test_unavailable_card_911_exactly_once():
+    """B57b: UNAVAILABLE card must mention 911 in exactly one line."""
+    import json as _json
+    rules = _json.loads((REPO_ROOT / "data" / "safety_rules.json").read_text())
+    lines = card_for("UNAVAILABLE")["lines"]
+    assert sum(1 for line in lines if "911" in line) == 1, (
+        "UNAVAILABLE card must contain '911' in exactly one line"
+    )
+    assert lines == rules["cards"]["UNAVAILABLE"]["lines"], (
+        "UNAVAILABLE card lines must match data/safety_rules.json"
+    )
+
+
 def test_safety_json_copies_are_identical():
     """B57: data/, iOS, and Android safety_rules.json must be byte-for-byte identical."""
     source = (REPO_ROOT / "data" / "safety_rules.json").read_bytes()
