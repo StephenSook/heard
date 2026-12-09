@@ -983,5 +983,13 @@
     "receipt_slugs": [
       "64c-print-note-lines"
     ]
+  },
+  "B67": {
+    "plan_step": "Lane C item 7 (role overrides)",
+    "prompt_file": "67-role-overrides-c26.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "67-role-overrides-c26"
+    ]
   }
 }
