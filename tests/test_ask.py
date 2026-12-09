@@ -1358,3 +1358,33 @@ def test_more_limit_1_returns_at_most_1_clip():
     out = more("how do people handle pain", deps, played_meeting="C26", limit=1)
     assert out["status"] == "more"
     assert len(out["clips"]) <= 1
+
+
+# ---------------------------------------------------------------------------
+# B69b: the fast emergency card keeps 988 (Claude-written tests)
+# ---------------------------------------------------------------------------
+
+def test_fast_emergency_card_starts_with_911_and_keeps_988():
+    from api.ask import fast_card
+    out = fast_card("I cannot breathe and my chest hurts", False, None)
+    card = out["card"]
+    assert card["label"] == "MEDICAL_EMERGENCY"
+    assert card["play"] is False
+    assert "911" in card["lines"][0]
+    assert "Call: 988" in card["lines"]
+    assert "Text: 988" in card["lines"]
+    assert "https://988lifeline.org/chat/" in card["links"]
+    assert sum("911" in line for line in card["lines"]) == 1
+
+
+def test_fast_emergency_card_does_not_change_card_for():
+    from api.ask import fast_card
+    before = card_for("MEDICAL_EMERGENCY")
+    fast_card("I cannot breathe and my chest hurts", False, None)
+    assert card_for("MEDICAL_EMERGENCY") == before
+    assert card_for("UNAVAILABLE")["label"] == "UNAVAILABLE"
+
+
+def test_fast_self_harm_card_is_the_plain_self_harm_card():
+    from api.ask import fast_card
+    assert fast_card("I want to end my life", False, None)["card"] == card_for("SELF_HARM")
