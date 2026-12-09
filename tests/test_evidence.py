@@ -31,6 +31,7 @@ def test_committed_bundle_recomputes_and_matches():
     assert dev["systems"] == published["systems"] and dev["mcnemar"] == published["mcnemar"]
     assert dev["check_offline"] == "python -m evals.verify data/evidence/dev.json data/evidence/dev-labels.tsv data/evidence/dev-questions.tsv data/evidence/dev-gates.json"
     assert dev["problems"] == [] and dev["excluded"] == {"not_indexed": 27, "unlabeled": 0, "disputed": 2}
+    assert isinstance(dev["changed_since_run"], list)
 
 
 def _copy_root(tmp_path: Path) -> Path:
@@ -69,6 +70,7 @@ def test_bundled_gates_must_match_the_shipped_gate_report(tmp_path):
     root = _copy_root(tmp_path)
     live = json.loads((ROOT / "data/gates.json").read_text())
     (root / "data/gates.json").write_text(json.dumps(live))
+    # pass/fail map matches bundled -- recomputed_matches stays True
     assert load_evidence(root)["splits"]["dev"]["recomputed_matches"] is True
     failed = next(k for k, v in live.items() if not v["passed"])
     live[failed]["passed"] = True  # a meeting that failed a gate is now said to pass
@@ -76,6 +78,32 @@ def test_bundled_gates_must_match_the_shipped_gate_report(tmp_path):
     out = load_evidence(root)["splits"]["dev"]
     assert out["recomputed_matches"] is False
     assert "differs from data/gates.json" in " ".join(out["problems"])
+
+
+def test_changed_since_run_when_only_counts_differ(tmp_path):
+    """When pass/fail results match but a meeting's counts changed, recomputed_matches is
+    True and changed_since_run lists the affected meeting ids."""
+    import copy
+    root = _copy_root(tmp_path)
+    bundled_path = root / "data/evidence" / "dev-gates.json"
+    bundled = json.loads(bundled_path.read_text())
+    live = copy.deepcopy(bundled)
+    # Change only C26's records count -- pass value unchanged
+    live["C26"]["records"] = live["C26"]["records"] + 11
+    (root / "data/gates.json").write_text(json.dumps(live))
+    out = load_evidence(root)["splits"]["dev"]
+    assert out["recomputed_matches"] is True
+    assert out["changed_since_run"] == ["C26"]
+
+
+def test_changed_since_run_empty_when_gates_identical(tmp_path):
+    """When the live gates.json is identical to the bundled one, changed_since_run is []."""
+    root = _copy_root(tmp_path)
+    bundled_path = root / "data/evidence" / "dev-gates.json"
+    (root / "data/gates.json").write_text(bundled_path.read_text())
+    out = load_evidence(root)["splits"]["dev"]
+    assert out["recomputed_matches"] is True
+    assert out["changed_since_run"] == []
 
 
 def test_a_duplicate_key_in_the_report_is_refused(tmp_path):

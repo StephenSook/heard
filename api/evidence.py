@@ -60,9 +60,27 @@ def load_evidence(root: Path) -> dict:
         if result["summary"] is None:
             raise ValueError(f"{name}: " + "; ".join(result["errors"]))
         live_gates = root / "data/gates.json"
-        if live_gates.exists() and verify.load_json(gates_path) != verify.load_json(live_gates):
-            result["ok"] = False
-            result["errors"] = result["errors"] + ["the bundled gate report differs from data/gates.json"]
+        changed_since_run: list[str] = []
+        if live_gates.exists():
+            bundled = verify.load_json(gates_path)
+            live = verify.load_json(live_gates)
+            bundled_pass = {k: v["passed"] for k, v in bundled.items()}
+            live_pass = {k: v["passed"] for k, v in live.items()}
+            if bundled_pass != live_pass:
+                differing = sorted(
+                    k for k in set(bundled_pass) | set(live_pass)
+                    if bundled_pass.get(k) != live_pass.get(k)
+                )
+                result["ok"] = False
+                result["errors"] = result["errors"] + [
+                    "the bundled gate report differs from data/gates.json in which meetings pass: "
+                    + ", ".join(differing)
+                ]
+            elif bundled != live:
+                changed_since_run = sorted(
+                    k for k in set(bundled) | set(live)
+                    if bundled.get(k) != live.get(k)
+                )
         summary = result["summary"]
         splits[name] = {
             "split": report["config"]["split"],
@@ -72,6 +90,7 @@ def load_evidence(root: Path) -> dict:
             "excluded": {kind: len(ids) for kind, ids in report["excluded"].items()},
             "recomputed_matches": result["ok"],
             "problems": result["errors"],
+            "changed_since_run": changed_since_run,
             "files": {
                 kind: {"path": f"{EVIDENCE_DIR}/{entry[kind]['path']}", "sha256": entry[kind]["sha256"]}
                 for kind in ("report", "labels", "questions", "gates")
