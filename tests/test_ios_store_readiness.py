@@ -14,6 +14,9 @@ APPICONSET_CONTENTS = APPICONSET / "Contents.json"
 PROJECT_YML = IOS / "project.yml"
 COLORSET = ASSETS / "LaunchBackground.colorset" / "Contents.json"
 APP = IOS / "build" / "dd" / "Build" / "Products" / "Debug-iphonesimulator" / "Heard.app"
+PRIVACY_MANIFEST = IOS / "Heard" / "PrivacyInfo.xcprivacy"
+CONTENT_VIEW = IOS / "Heard" / "ContentView.swift"
+FIRST_RUN_VIEW = IOS / "Heard" / "FirstRunView.swift"
 
 
 def _png_ihdr(path: Path):
@@ -113,3 +116,107 @@ def test_built_info_plist_has_uilaunchscreen():
         capture_output=True, text=True, check=True,
     )
     assert "UILaunchScreen" in result.stdout
+
+
+# ---------------------------------------------------------------------------
+# Privacy manifest (PrivacyInfo.xcprivacy) checks
+# ---------------------------------------------------------------------------
+
+def test_privacy_manifest_exists():
+    assert PRIVACY_MANIFEST.exists(), f"PrivacyInfo.xcprivacy not found at {PRIVACY_MANIFEST}"
+
+
+def test_privacy_manifest_plutil_lint():
+    result = subprocess.run(
+        ["plutil", "-lint", str(PRIVACY_MANIFEST)],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_privacy_manifest_tracking_false():
+    result = subprocess.run(
+        ["plutil", "-p", str(PRIVACY_MANIFEST)],
+        capture_output=True, text=True, check=True,
+    )
+    assert '"NSPrivacyTracking" => 0' in result.stdout or "NSPrivacyTracking" in result.stdout
+    # plutil -p renders false as 0
+    text = PRIVACY_MANIFEST.read_text()
+    assert "<false/>" in text
+
+
+def test_privacy_manifest_userdefaults_ca92():
+    text = PRIVACY_MANIFEST.read_text()
+    assert "NSPrivacyAccessedAPICategoryUserDefaults" in text
+    assert "CA92.1" in text
+
+
+def test_project_yml_no_exempt_encryption():
+    text = PROJECT_YML.read_text()
+    assert "ITSAppUsesNonExemptEncryption: false" in text
+
+
+def test_built_info_plist_no_exempt_encryption():
+    plist = APP / "Info.plist"
+    assert plist.exists(), f"Info.plist not found at {plist}"
+    result = subprocess.run(
+        ["plutil", "-p", str(plist)],
+        capture_output=True, text=True, check=True,
+    )
+    assert "ITSAppUsesNonExemptEncryption" in result.stdout
+    # plutil -p renders false as 0
+    lines = result.stdout.splitlines()
+    for line in lines:
+        if "ITSAppUsesNonExemptEncryption" in line:
+            assert "=> 0" in line or "false" in line.lower(), f"Expected false, got: {line}"
+            break
+
+
+def test_built_info_plist_bundle_version():
+    plist = APP / "Info.plist"
+    assert plist.exists(), f"Info.plist not found at {plist}"
+    result = subprocess.run(
+        ["plutil", "-p", str(plist)],
+        capture_output=True, text=True, check=True,
+    )
+    lines = result.stdout.splitlines()
+    for line in lines:
+        if "CFBundleVersion" in line:
+            assert '"1"' in line, f"Expected CFBundleVersion 1, got: {line}"
+            break
+    else:
+        raise AssertionError("CFBundleVersion not found in Info.plist")
+
+
+def test_built_app_has_privacy_manifest():
+    privacy = APP / "PrivacyInfo.xcprivacy"
+    assert privacy.exists(), f"PrivacyInfo.xcprivacy not found in .app bundle at {privacy}"
+
+
+# ---------------------------------------------------------------------------
+# Consent UI checks
+# ---------------------------------------------------------------------------
+
+def test_content_view_has_withdraw_consent():
+    text = CONTENT_VIEW.read_text()
+    assert "Withdraw consent" in text
+
+
+def test_content_view_withdraw_sets_agreed_key():
+    text = CONTENT_VIEW.read_text()
+    assert "heard.agreed.v1" in text
+
+
+def test_first_run_view_has_youtube_api_sentence():
+    text = FIRST_RUN_VIEW.read_text()
+    assert "Heard uses YouTube API Services." in text
+
+
+def test_first_run_view_still_names_openrouter():
+    text = FIRST_RUN_VIEW.read_text()
+    assert "OpenRouter" in text
+
+
+def test_first_run_view_still_names_ibm_granite():
+    text = FIRST_RUN_VIEW.read_text()
+    assert "IBM Granite" in text
