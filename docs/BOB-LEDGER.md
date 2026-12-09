@@ -5,7 +5,7 @@ the product folders (pipeline, api, web, heard_mcp) and of the iPhone and
 Android apps' Swift and Kotlin source counts for the commit that last changed
 it. A commit with a `Bob-Task:` trailer counts as Bob.
 
-**Bob-authored product lines: 11045 of 14185 (77.9%)**
+**Bob-authored product lines: 11043 of 14193 (77.8%)**
 
 | File | Bob lines | Lines |
 |---|---|---|
@@ -81,7 +81,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `web/app/page.tsx` | 1066 | 1483 |
 | `web/app/privacy/page.tsx` | 131 | 131 |
 | `web/app/support/page.tsx` | 76 | 76 |
-| `web/app/tokens.css` | 989 | 1029 |
+| `web/app/tokens.css` | 987 | 1031 |
 | `web/app/twitter-image.alt.txt` | 1 | 1 |
 | `web/lib/asr.mjs` | 39 | 39 |
 | `web/lib/asr.test.mjs` | 90 | 90 |
@@ -117,7 +117,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `web/lib/offline_card.test.mjs` | 16 | 16 |
 | `web/lib/outage.mjs` | 4 | 9 |
 | `web/lib/outage.test.mjs` | 0 | 20 |
-| `web/lib/phonelayout.test.mjs` | 0 | 20 |
+| `web/lib/phonelayout.test.mjs` | 0 | 26 |
 | `web/lib/prefill.mjs` | 16 | 16 |
 | `web/lib/prefill.test.mjs` | 30 | 30 |
 | `web/lib/printcard.mjs` | 24 | 24 |
