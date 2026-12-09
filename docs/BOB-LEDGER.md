@@ -5,7 +5,7 @@ the product folders (pipeline, api, web, heard_mcp) and of the iPhone and
 Android apps' Swift and Kotlin source counts for the commit that last changed
 it. A commit with a `Bob-Task:` trailer counts as Bob.
 
-**Bob-authored product lines: 10787 of 11628 (92.8%)**
+**Bob-authored product lines: 10819 of 11657 (92.8%)**
 
 | File | Bob lines | Lines |
 |---|---|---|
@@ -33,7 +33,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `api/ask.py` | 292 | 450 |
 | `api/conditions.py` | 119 | 119 |
 | `api/embed.py` | 60 | 60 |
-| `api/evidence.py` | 0 | 70 |
+| `api/evidence.py` | 22 | 89 |
 | `api/granite.py` | 0 | 139 |
 | `api/ratelimit.py` | 81 | 81 |
 | `api/safety.py` | 126 | 172 |
@@ -73,7 +73,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `pipeline/transcript_guard.py` | 95 | 95 |
 | `web/app/Deck.tsx` | 252 | 252 |
 | `web/app/Loader.tsx` | 169 | 169 |
-| `web/app/evidence/page.tsx` | 216 | 216 |
+| `web/app/evidence/page.tsx` | 226 | 226 |
 | `web/app/judge/page.tsx` | 133 | 135 |
 | `web/app/layout.tsx` | 50 | 50 |
 | `web/app/m/[id]/page.tsx` | 17 | 17 |
