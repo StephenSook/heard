@@ -569,6 +569,9 @@ def test_build_deps_passes_the_indexed_meetings_not_the_manifest(tmp_path, monke
         def route(self, q):
             return None
 
+        def chunk_by_id(self, clip_id):
+            return None
+
     monkeypatch.setattr(api.embed, "Embedder", lambda path: object())
     monkeypatch.setattr(api.search, "Searcher", FakeSearcher)
     deps = build_deps(tmp_path, {})
@@ -606,3 +609,92 @@ def test_empty_question_returns_invalid_no_reason():
     body = r.json()
     assert body["status"] == "invalid"
     assert body.get("reason") != "too_long"
+
+
+# ---------------------------------------------------------------------------
+# B59: GET /api/clip/{clip_id}
+# ---------------------------------------------------------------------------
+
+CLIP_CHUNK = {
+    "id": "C26-1-2-3",
+    "meeting_id": "C26",
+    "video_id": "vid26",
+    "page_start": 5,
+    "line_start": 10,
+    "page_end": 5,
+    "line_end": 15,
+    "start_second": 100.0,
+    "end_second": 110.0,
+    "words": ["I", "struggle", "every", "day"],
+    "word_times": [100.0, 100.5, 101.0, 101.5],
+    "interpolated": False,
+    "score": 1.0,
+}
+
+CLIP_MEETINGS = {
+    "C26": {
+        "condition": "Sickle Cell Disease",
+        "date": "September 15, 2021",
+        "transcript_pdf_url": "https://example.org/scd.pdf",
+    },
+}
+
+
+def _clip_client(known_chunk=None, removed=frozenset(), meetings=None):
+    """Create a TestClient whose deps factory has a lookup callable."""
+    _meetings = meetings if meetings is not None else CLIP_MEETINGS
+
+    def factory() -> Deps:
+        return Deps(
+            search=lambda q, k, m: [],
+            screen=lambda q: "NONE",
+            rerank=lambda q, passages: 0,
+            judge=lambda q, passage: "SILENT",
+            meetings=_meetings,
+            removed=removed,
+            lookup=lambda clip_id: known_chunk if (known_chunk is not None and clip_id == known_chunk["id"]) else None,
+        )
+
+    return TestClient(create_app(factory, lambda: MEETING_LIST))
+
+
+def test_clip_known_id_returns_play():
+    client = _clip_client(known_chunk=CLIP_CHUNK)
+    r = client.get("/api/clip/C26-1-2-3")
+    assert r.status_code == 200
+    assert r.headers["cache-control"] == "no-store"
+    body = r.json()
+    assert body["status"] == "play"
+    assert body["clip"]["video_id"] == "vid26"
+    assert "Sickle Cell Disease" in body["label"]
+    assert body["source_url"] == "https://example.org/scd.pdf"
+
+
+def test_clip_unknown_id_returns_not_found():
+    client = _clip_client(known_chunk=CLIP_CHUNK)
+    r = client.get("/api/clip/C26-9-9-9")
+    assert r.json() == {"status": "not_found"}
+
+
+def test_clip_removed_id_returns_not_found():
+    client = _clip_client(known_chunk=CLIP_CHUNK, removed=frozenset({"C26-1-2-3"}))
+    r = client.get("/api/clip/C26-1-2-3")
+    assert r.json() == {"status": "not_found"}
+
+
+@pytest.mark.parametrize("clip_id", ["C26-1-2", "C26-1-2-3-4", "C261-2-3", "C26-abc-1-2"])
+def test_clip_invalid_id_format_returns_invalid(clip_id):
+    client = _clip_client(known_chunk=CLIP_CHUNK)
+    r = client.get(f"/api/clip/{clip_id}")
+    assert r.json()["status"] == "invalid"
+
+
+def test_clip_failed_deps_returns_unavailable():
+    def failing_factory():
+        raise RuntimeError("no model")
+
+    app = create_app(failing_factory, lambda: MEETING_LIST)
+    r = TestClient(app).get("/api/clip/C26-1-2-3")
+    body = r.json()
+    assert body["status"] == "card"
+    assert body["card"] == card_for("UNAVAILABLE")

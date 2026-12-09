@@ -1,5 +1,5 @@
 """api/app.py -- the web API: GET /api/health, GET /api/meetings, GET /api/evidence,
-POST /api/ask, and the MCP endpoint at /api/mcp.
+GET /api/clip/{clip_id}, POST /api/ask, and the MCP endpoint at /api/mcp.
 
 The search index, the embedding model and the Granite client load lazily on the
 first request that needs them, so /api/health answers without loading anything.
@@ -11,6 +11,7 @@ from __future__ import annotations
 import csv
 import json
 import os
+import re
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -21,7 +22,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from api import granite
-from api.ask import MAX_QUESTION_CHARS, RESTING_MESSAGE, Deps, ask, input_ok, load_removed, resting_reply
+from api.ask import MAX_QUESTION_CHARS, RESTING_MESSAGE, Deps, ask, input_ok, load_removed, resting_reply, shared_clip
 from api.evidence import load_evidence
 from api.ratelimit import RateLimiter, client_key
 from api.safety import card_for, regex_screen
@@ -110,6 +111,7 @@ def build_deps(root: Path, env: Mapping[str, str]) -> Deps:
         route=lambda q: searcher.route(q),
         removed=load_removed(root / "data/removed_clips.txt"),
         indexed=index_ids(root),
+        lookup=searcher.chunk_by_id,
     )
 
 
@@ -295,6 +297,19 @@ def create_app(
             return _json(result)
         except Exception:
             return _json({"status": "card", "card": card_for("UNAVAILABLE")})
+
+    _CLIP_ID_RE = re.compile(r"^C\d{2}(-\d+){3}$")
+
+    @app.get("/api/clip/{clip_id}")
+    async def get_clip(clip_id: str) -> JSONResponse:
+        if not _CLIP_ID_RE.match(clip_id):
+            return _json({"status": "invalid"})
+        try:
+            loaded = await run_in_threadpool(deps.get)
+        except Exception:
+            return _json({"status": "card", "card": card_for("UNAVAILABLE")})
+        chunk = loaded.lookup(clip_id) if loaded.lookup else None
+        return _json(shared_clip(chunk, loaded.meetings, loaded.removed))
 
     app.mount("/api", mcp_server.streamable_http_app())
 

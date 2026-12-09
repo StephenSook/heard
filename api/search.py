@@ -44,6 +44,7 @@ class Searcher:
                 if line:
                     self._chunks.append(json.loads(line))
 
+        self._by_id: dict[str, dict] = {c["id"]: c for c in self._chunks}
         self._vectors: np.ndarray = np.load(str(index_dir / "vectors.npy"))
         self._meeting_ids = np.array([c.get("meeting_id") for c in self._chunks], dtype=object)
 
@@ -133,3 +134,7 @@ class Searcher:
             return None
         meeting_of = {c["id"]: c["meeting_id"] for c in self._chunks}
         return top_meeting(fused[:top], meeting_of)
+
+    def chunk_by_id(self, clip_id: str) -> "dict | None":
+        """Return the chunk dict for *clip_id*, or None if not in the index."""
+        return self._by_id.get(clip_id)
