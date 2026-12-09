@@ -1047,5 +1047,13 @@
     "receipt_slugs": [
       "71-examples-phone-picker"
     ]
+  },
+  "B72": {
+    "plan_step": "Lane D (UI audit fixes)",
+    "prompt_file": "72-answer-area-and-waiting.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "72-answer-area-and-waiting"
+    ]
   }
 }
