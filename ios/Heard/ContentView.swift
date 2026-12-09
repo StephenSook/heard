@@ -38,6 +38,7 @@ struct ContentView: View {
     @State private var meetings: [MeetingInfo] = []
     @State private var selectedMeetingID: String? = nil
     @State private var askState: AskState = .idle
+    @FocusState private var questionFocused: Bool
 
     // Last request -- used by "Try again"
     @State private var lastQuestion = ""
@@ -76,9 +77,11 @@ struct ContentView: View {
                 TextField("Your question", text: $question)
                     .textFieldStyle(.roundedBorder)
                     .submitLabel(.done)
+                    .focused($questionFocused)
 
                 // Ask button
                 Button("Ask") {
+                    questionFocused = false
                     runAsk(safety: safety)
                 }
                 .buttonStyle(.borderedProminent)
@@ -93,9 +96,15 @@ struct ContentView: View {
                 Spacer(minLength: 32)
 
                 // Persistent footer
-                Text("Not affiliated with or endorsed by FDA.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    Text("Not affiliated with or endorsed by FDA.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    if let url = URL(string: "https://heard-voices.vercel.app/privacy") {
+                        Link("Privacy and terms", destination: url)
+                            .font(.footnote)
+                    }
+                }
             }
             .padding()
         }
