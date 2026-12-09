@@ -82,3 +82,7 @@ test("excludedLabel unlabeled", () => {
 test("excludedLabel unknown key", () => {
   assert.equal(excludedLabel("other_reason", 7), "Left out (other_reason): 7");
 });
+
+test("splitTitle test-addendum", () => {
+  assert.equal(splitTitle("test-addendum"), "Four meetings added December 9 (test questions, scored once)");
+});

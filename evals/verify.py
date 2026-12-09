@@ -40,6 +40,10 @@ QUESTION_HEADER = ["id", "condition", "question"]
 ID = re.compile(r"^C\d\d-\d\d$")
 MEETING = re.compile(r"^C\d\d$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
+# The Dec 9 addendum scored only the sealed test questions of the meetings added
+# after the final run (evals/run.py ADDENDUM_MEETINGS; a test keeps the two equal).
+ADDENDUM_SPLIT = "test-addendum"
+ADDENDUM_MEETINGS = ("C03", "C07", "C15", "C22")
 CONFIG_KEYS = {
     "split", "questions_sha256", "labels_sha256", "index_chunks_sha256", "keyword_threshold",
     "keyword_never_plays", "systems", "indexed_meetings", "scorer_sha256",
@@ -71,8 +75,8 @@ def schema_errors(report: dict) -> list[str]:
     systems = cfg["systems"]
     if not (isinstance(systems, list) and systems and all(isinstance(s, str) and s.isalpha() for s in systems)):
         return ["config.systems must be a list of plain names"]
-    if cfg["split"] not in ("dev", "test"):
-        errs.append("config.split must be dev or test")
+    if cfg["split"] not in ("dev", "test", ADDENDUM_SPLIT):
+        errs.append("config.split must be dev, test or " + ADDENDUM_SPLIT)
     for k in ("questions_sha256", "labels_sha256", "index_chunks_sha256", "scorer_sha256"):
         if not (isinstance(cfg[k], str) and HEX64.match(cfg[k])):
             errs.append(f"config.{k} is not a sha256")
@@ -197,6 +201,8 @@ def cohort_errors(report: dict, gold: dict, question_ids: list[str]) -> list[str
     if len(set(row_ids)) != len(row_ids):
         errs.append("a question appears in more than one row")
     indexed = set(report["config"]["indexed_meetings"])
+    if report["config"]["split"] == ADDENDUM_SPLIT:
+        question_ids = [q for q in question_ids if q.split("-")[0] in ADDENDUM_MEETINGS]
     want = {"rows": [], "not_indexed": [], "unlabeled": [], "disputed": []}
     for qid in question_ids:
         g = gold.get(qid)

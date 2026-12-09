@@ -155,3 +155,33 @@ def test_route_says_unavailable_when_loading_fails():
     r = _client(broken).get("/api/evidence")
     assert r.status_code == 200
     assert r.json() == {"status": "unavailable"}
+
+
+def test_addendum_split_recomputes_and_matches():
+    # The Dec 9 addendum: the sealed test questions of the 4 meetings added
+    # after the final run, scored once (evals/run.py --addendum).
+    add = load_evidence(ROOT)["splits"]["test-addendum"]
+    assert add["recomputed_matches"] is True and add["problems"] == []
+    assert add["split"] == "test-addendum" and add["n"] == 20
+    assert add["systems"]["engine"]["right"] == 8
+    assert add["systems"]["keyword"]["right"] == 0
+    assert add["excluded"] == {"not_indexed": 0, "unlabeled": 0, "disputed": 0}
+    published = json.loads((ROOT / "evals/results/addendum-20261209-new4.json").read_text())
+    assert (BUNDLE / "test-addendum.json").read_bytes() == (ROOT / "evals/results/addendum-20261209-new4.json").read_bytes()
+    assert add["systems"] == published["summary"]["systems"]
+
+
+def test_verifier_addendum_meetings_match_the_run():
+    from evals import run, verify
+    assert tuple(verify.ADDENDUM_MEETINGS) == tuple(run.ADDENDUM_MEETINGS)
+
+
+def test_addendum_report_missing_a_question_is_refused():
+    from evals import verify
+    report = json.loads((BUNDLE / "test-addendum.json").read_text())
+    report["rows"] = report["rows"][1:]
+    gold = __import__("evals.score", fromlist=["load_gold"]).load_gold(BUNDLE / "test-labels.tsv")
+    import csv
+    with open(BUNDLE / "test-questions.tsv", newline="") as fh:
+        qids = [r["id"] for r in csv.DictReader(fh, delimiter="\t")]
+    assert "rows are not exactly the scorable questions" in verify.cohort_errors(report, gold, qids)

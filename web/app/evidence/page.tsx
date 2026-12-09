@@ -69,7 +69,12 @@ function SplitSection({ name, split }: { name: string; split: SplitData }) {
         {name === "test" && (
           <>
             {" "}A meeting was picked for every test question.
-            {" "}Heard played 61 clips: 30 right and 31 wrong. A wrong clip is still a real patient from that meeting in their own words, never invented text.
+            {" "}Heard played 61 clips: 30 right and 31 wrong. A wrong clip is still real audio from that meeting, never invented text.
+          </>
+        )}
+        {name === "test-addendum" && (
+          <>
+            {" "}These 4 meetings joined Heard after the December 8 run. Their sealed test questions were run once, on December 9, with the same rules.
           </>
         )}
       </p>
@@ -214,10 +219,12 @@ export default function EvidencePage() {
   const splits = data.splits;
   const hasTest = "test" in splits;
   const hasDev = "dev" in splits;
+  const hasAddendum = "test-addendum" in splits;
 
   // Collect splits in a stable order: test first, then dev
   const splitOrder: Array<[string, SplitData]> = [];
   if (hasTest) splitOrder.push(["test", splits["test"]]);
+  if (hasAddendum) splitOrder.push(["test-addendum", splits["test-addendum"]]);
   if (hasDev) splitOrder.push(["dev", splits["dev"]]);
 
   return (
@@ -234,6 +241,7 @@ export default function EvidencePage() {
           {!hasTest && <p>Test questions: not scored yet.</p>}
 
           {hasTest && <SplitSection name="test" split={splits["test"]} />}
+          {hasAddendum && <SplitSection name="test-addendum" split={splits["test-addendum"]} />}
           {hasDev && <SplitSection name="dev" split={splits["dev"]} />}
 
           {splitOrder.length > 0 && (

@@ -36,7 +36,25 @@
         "path": "test.json",
         "sha256": "c7e28b3c26c55778c393e8bc6cda69ed4b941759be996cc1aaeb18905a23b4f1"
       }
+    },
+    "test-addendum": {
+      "gates": {
+        "path": "test-addendum-gates.json",
+        "sha256": "767420a6ee2a33957736ca4a9c002fe3e6e70c856864fce9089b0acf57079393"
+      },
+      "labels": {
+        "path": "test-labels.tsv",
+        "sha256": "7f87927c8adac52d4d7a0cd3d2dfd406fb38664f51618a53f74e4062c821c1e6"
+      },
+      "questions": {
+        "path": "test-questions.tsv",
+        "sha256": "58bcd729fc5039fbef71e84850d6788e6de5892275733650c73f2de98b8bbcaf"
+      },
+      "report": {
+        "path": "test-addendum.json",
+        "sha256": "00d3092eb308eaf41b8ccdadddd4571efbfd50a0a6073ad01ed51b983bb2932b"
+      }
     }
   },
-  "verify_sha256": "dbec0ab01e8e463bf8207c5ff15536973f5b321aa83e2147045ffbeed2a361e2"
+  "verify_sha256": "e4c7a6b74e18f85319a475f6d762df1bf0d6ff99cb6417663a1c38a71314d797"
 }

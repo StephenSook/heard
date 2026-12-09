@@ -38,5 +38,6 @@ export function systemRows(split) {
 export function splitTitle(name) {
   if (name === "dev") return "Dev questions (used while building)";
   if (name === "test") return "Test questions (scored once, at the end)";
+  if (name === "test-addendum") return "Four meetings added December 9 (test questions, scored once)";
   return name;
 }
