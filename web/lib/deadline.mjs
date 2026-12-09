@@ -63,19 +63,10 @@ export function withDeadline(promise, ms, onDeadline) {
   });
 }
 
-/**
- * fetch() with a time limit. After ms the request is aborted and the promise
- * rejects with an Error named "Deadline". On success the timer is cleared.
- * A caller's own init.signal still works: aborting it aborts the request, and
- * the promise rejects with that abort, not with "Deadline".
- * fetchImpl is for tests; the page always uses the browser's fetch.
- * @param {string} url
- * @param {RequestInit} [init]
- * @param {number} ms
- * @param {typeof fetch} [fetchImpl]
- * @returns {Promise<Response>}
- */
-export function fetchWithDeadline(url, init, ms, fetchImpl) {
+// Runs fetch, then read(response) when given, all under one time limit and one
+// abort signal. The signal stays live while the body is read, so a body that
+// stalls after the headers is aborted too.
+function fetchUnderDeadline(url, init, ms, fetchImpl, read) {
   const doFetch = fetchImpl || globalThis.fetch;
   const opts = init || {};
   const controller = new AbortController();
@@ -88,6 +79,7 @@ export function fetchWithDeadline(url, init, ms, fetchImpl) {
   let request;
   try {
     request = doFetch(url, { ...opts, signal: controller.signal });
+    if (read) request = request.then(read);
   } catch (err) {
     request = Promise.reject(err);
   }
@@ -97,6 +89,40 @@ export function fetchWithDeadline(url, init, ms, fetchImpl) {
     settled.then(stopListening, stopListening);
   }
   return settled;
+}
+
+/**
+ * fetch() with a time limit on the headers. After ms the request is aborted
+ * and the promise rejects with an Error named "Deadline". On success the
+ * timer is cleared, so the body read that follows has no limit: use
+ * fetchJsonWithDeadline when the body matters.
+ * A caller's own init.signal still works: aborting it aborts the request, and
+ * the promise rejects with that abort, not with "Deadline".
+ * fetchImpl is for tests; the page always uses the browser's fetch.
+ * @param {string} url
+ * @param {RequestInit} [init]
+ * @param {number} ms
+ * @param {typeof fetch} [fetchImpl]
+ * @returns {Promise<Response>}
+ */
+export function fetchWithDeadline(url, init, ms, fetchImpl) {
+  return fetchUnderDeadline(url, init, ms, fetchImpl, null);
+}
+
+/**
+ * fetch() plus response.json() under ONE time limit: it resolves only once
+ * the body is read and parsed. A body that stalls after the headers is
+ * aborted at ms and the promise rejects with an Error named "Deadline".
+ * A body that is not JSON rejects with the parse error. The timer is cleared
+ * when the parse settles. The page reads all three API calls this way.
+ * @param {string} url
+ * @param {RequestInit} [init]
+ * @param {number} ms
+ * @param {typeof fetch} [fetchImpl]
+ * @returns {Promise<any>}
+ */
+export function fetchJsonWithDeadline(url, init, ms, fetchImpl) {
+  return fetchUnderDeadline(url, init, ms, fetchImpl, (r) => r.json());
 }
 
 /**

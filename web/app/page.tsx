@@ -24,7 +24,7 @@ import {
   ASK_DEADLINE_MS,
   CLIP_DEADLINE_MS,
   MEETINGS_DEADLINE_MS,
-  fetchWithDeadline,
+  fetchJsonWithDeadline,
   retryAction,
   meetingListFrom,
   isAnswer,
@@ -445,8 +445,7 @@ export default function Home() {
   function loadMeetings(retry: boolean) {
     const gen = ++meetingsGenRef.current;
     setMeetingsStatus(retry ? "retrying" : "loading");
-    fetchWithDeadline("/api/meetings", {}, MEETINGS_DEADLINE_MS)
-      .then((r) => r.json())
+    fetchJsonWithDeadline("/api/meetings", {}, MEETINGS_DEADLINE_MS)
       .then((data) => {
         if (meetingsGenRef.current !== gen) return;
         const list = meetingListFrom(data);
@@ -683,7 +682,9 @@ export default function Home() {
       const n = latestRef.current.next();
       const answerId = ++latestAnswerRef.current;
       try {
-        const r = await fetchWithDeadline(
+        // One limit over the headers and the body: a reply that stalls halfway
+        // still ends in the outage card.
+        const data: unknown = await fetchJsonWithDeadline(
           "/api/ask",
           {
             method: "POST",
@@ -692,7 +693,6 @@ export default function Home() {
           },
           ASK_DEADLINE_MS
         );
-        const data: unknown = await r.json();
         if (!latestRef.current.isLatest(n)) return;
         if (!isAnswer(data)) throw new Error("Unexpected reply from /api/ask");
         applyResult(data as AskResponse, answerId, cardNotice);
@@ -913,8 +913,7 @@ export default function Home() {
     retryRef.current = { kind: "clip", id };
     const n = latestRef.current.next();
     const answerId = ++latestAnswerRef.current;
-    fetchWithDeadline("/api/clip/" + encodeURIComponent(id), {}, CLIP_DEADLINE_MS)
-      .then((r) => r.json())
+    fetchJsonWithDeadline("/api/clip/" + encodeURIComponent(id), {}, CLIP_DEADLINE_MS)
       .then((raw: unknown) => {
         if (!latestRef.current.isLatest(n)) return;
         const status = raw && typeof raw === "object" ? (raw as { status?: unknown }).status : undefined;

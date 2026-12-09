@@ -11,6 +11,7 @@ import {
   isDeadline,
   withDeadline,
   fetchWithDeadline,
+  fetchJsonWithDeadline,
   retryAction,
   meetingListFrom,
   isAnswer,
@@ -200,6 +201,85 @@ test("fetchWithDeadline: an already aborted caller signal aborts at once", async
 });
 
 // ---------------------------------------------------------------------------
+// fetchJsonWithDeadline: one deadline over the headers AND the body
+// ---------------------------------------------------------------------------
+
+// A response whose body never finishes. abortRejects makes json() reject when
+// the request's signal aborts, the way a real body stream does.
+function stalledBodyFetch({ abortRejects = true } = {}) {
+  const calls = [];
+  const impl = (url, init) => {
+    calls.push({ url, init });
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      json: () =>
+        new Promise((_resolve, reject) => {
+          if (!abortRejects) return;
+          const onAbort = () => {
+            const err = new Error("The operation was aborted.");
+            err.name = "AbortError";
+            reject(err);
+          };
+          if (init.signal.aborted) onAbort();
+          else init.signal.addEventListener("abort", onAbort);
+        }),
+    });
+  };
+  return { impl, calls };
+}
+
+test("fetchJsonWithDeadline: resolves with the parsed body and clears the timer", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let seen = null;
+  const impl = (_url, init) => {
+    seen = init.signal;
+    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ status: "silent", message: "x" }) });
+  };
+  const data = await fetchJsonWithDeadline("/api/ask", {}, 25000, impl);
+  assert.deepEqual(data, { status: "silent", message: "x" });
+  t.mock.timers.tick(60000);
+  await flush();
+  assert.equal(seen.aborted, false);
+});
+
+test("fetchJsonWithDeadline: a body that stalls after the headers gives Deadline", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { impl, calls } = stalledBodyFetch();
+  const p = fetchJsonWithDeadline("/api/ask", { method: "POST" }, 25000, impl);
+  await flush();
+  t.mock.timers.tick(24999);
+  await flush();
+  assert.equal(calls[0].init.signal.aborted, false, "still waiting before the limit");
+  t.mock.timers.tick(1);
+  await assert.rejects(p, (err) => err.name === "Deadline");
+  assert.equal(calls[0].init.signal.aborted, true, "the body read is aborted too");
+});
+
+test("fetchJsonWithDeadline: Deadline even if the body ignores the abort", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { impl } = stalledBodyFetch({ abortRejects: false });
+  const p = fetchJsonWithDeadline("/api/meetings", {}, 15000, impl);
+  await flush();
+  t.mock.timers.tick(15000);
+  await assert.rejects(p, (err) => err.name === "Deadline");
+});
+
+test("fetchJsonWithDeadline: a body that is not JSON passes its error through", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let seen = null;
+  const bad = new SyntaxError("Unexpected token <");
+  const impl = (_url, init) => {
+    seen = init.signal;
+    return Promise.resolve({ ok: false, status: 504, json: () => Promise.reject(bad) });
+  };
+  await assert.rejects(fetchJsonWithDeadline("/api/clip/C01-1-2-3", {}, 25000, impl), (err) => err === bad);
+  t.mock.timers.tick(60000);
+  await flush();
+  assert.equal(seen.aborted, false);
+});
+
+// ---------------------------------------------------------------------------
 // fetchWithDeadline (real fetch, local server)
 // ---------------------------------------------------------------------------
 
@@ -227,6 +307,39 @@ test("fetchWithDeadline + real fetch: a server that never answers gives Deadline
     await assert.rejects(fetchWithDeadline(base + "/api/ask", {}, 150), (err) => err.name === "Deadline");
     const took = Date.now() - started;
     assert.ok(took >= 140 && took < 2000, "took " + took + " ms");
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test("real fetch: headers then a stalled body gives Deadline from fetchJsonWithDeadline", async () => {
+  const { server, base } = await startServer((_req, res) => {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.write('{"status": "pla'); // headers and part of the body, then nothing
+  });
+  try {
+    // Headers alone arrive in time, so the old header-only limit resolves...
+    const r = await fetchWithDeadline(base + "/api/ask", {}, 1000);
+    assert.equal(r.status, 200);
+    // ...but reading the body under one limit gives Deadline.
+    const started = Date.now();
+    await assert.rejects(fetchJsonWithDeadline(base + "/api/ask", {}, 150), (err) => err.name === "Deadline");
+    const took = Date.now() - started;
+    assert.ok(took >= 140 && took < 2000, "took " + took + " ms");
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test("real fetch: fetchJsonWithDeadline reads a quick JSON body", async () => {
+  const { server, base } = await startServer((_req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ meetings: [{ meeting_id: "C01" }] }));
+  });
+  try {
+    assert.deepEqual(await fetchJsonWithDeadline(base + "/api/meetings", {}, 2000), {
+      meetings: [{ meeting_id: "C01" }],
+    });
   } finally {
     await stopServer(server);
   }
@@ -345,32 +458,34 @@ test("isAnswer: unknown or broken replies are refused", () => {
 });
 
 // ---------------------------------------------------------------------------
-// The page uses fetchWithDeadline for all three calls
+// The page reads all three calls with fetchJsonWithDeadline, so one limit
+// covers the headers and the body
 // ---------------------------------------------------------------------------
 
 const PAGE = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
 
-test("page.tsx imports fetchWithDeadline and the time limits", () => {
-  assert.match(PAGE, /import \{[^}]*\bfetchWithDeadline\b[^}]*\} from "\.\.\/lib\/deadline\.mjs"/);
-  for (const name of ["ASK_DEADLINE_MS", "CLIP_DEADLINE_MS", "MEETINGS_DEADLINE_MS"]) {
-    assert.match(PAGE, new RegExp("import \\{[^}]*\\b" + name + "\\b[^}]*\\} from \"\\.\\./lib/deadline\\.mjs\""));
+test("page.tsx imports fetchJsonWithDeadline and the time limits", () => {
+  for (const name of ["fetchJsonWithDeadline", "ASK_DEADLINE_MS", "CLIP_DEADLINE_MS", "MEETINGS_DEADLINE_MS"]) {
+    assert.match(PAGE, new RegExp("import \\{[^}]*\\b" + name + "\\b[^}]*\\} from \"\\.\\./lib/deadline\\.mjs\""), name);
   }
 });
 
-test("page.tsx asks /api/ask with the 25 s limit", () => {
-  assert.match(PAGE, /fetchWithDeadline\(\s*"\/api\/ask",\s*\{[\s\S]*?\},\s*ASK_DEADLINE_MS\s*\)/);
+test("page.tsx asks /api/ask with the 25 s limit over the whole reply", () => {
+  assert.match(PAGE, /fetchJsonWithDeadline\(\s*"\/api\/ask",\s*\{[\s\S]*?\},\s*ASK_DEADLINE_MS\s*\)/);
 });
 
-test("page.tsx loads a shared clip with the 25 s limit", () => {
-  assert.match(PAGE, /fetchWithDeadline\(\s*"\/api\/clip\/" \+ encodeURIComponent\(\w+\),\s*\{\},\s*CLIP_DEADLINE_MS\s*\)/);
+test("page.tsx loads a shared clip with the 25 s limit over the whole reply", () => {
+  assert.match(PAGE, /fetchJsonWithDeadline\(\s*"\/api\/clip\/" \+ encodeURIComponent\(\w+\),\s*\{\},\s*CLIP_DEADLINE_MS\s*\)/);
 });
 
-test("page.tsx loads the meeting list with the 15 s limit", () => {
-  assert.match(PAGE, /fetchWithDeadline\(\s*"\/api\/meetings",\s*\{\},\s*MEETINGS_DEADLINE_MS\s*\)/);
+test("page.tsx loads the meeting list with the 15 s limit over the whole reply", () => {
+  assert.match(PAGE, /fetchJsonWithDeadline\(\s*"\/api\/meetings",\s*\{\},\s*MEETINGS_DEADLINE_MS\s*\)/);
 });
 
-test("page.tsx has no fetch call without a time limit", () => {
+test("page.tsx has no fetch, and no body read, outside the time limit", () => {
   assert.doesNotMatch(PAGE, /(?<![\w.$])fetch\(/);
+  assert.doesNotMatch(PAGE, /\bfetchWithDeadline\(/, "a header-only limit leaves the body unbounded");
+  assert.doesNotMatch(PAGE, /\.json\(\)/);
 });
 
 test("the outage card's Try again uses retryAction", () => {
