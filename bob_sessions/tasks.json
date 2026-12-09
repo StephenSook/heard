@@ -895,5 +895,13 @@
     "receipt_slugs": [
       "58b-alpha-1-after-hyphen-change"
     ]
+  },
+  "B59": {
+    "plan_step": "Lane C item 3 (share links)",
+    "prompt_file": "59-clip-by-id-api.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "59-clip-by-id-api"
+    ]
   }
 }
