@@ -41,7 +41,7 @@ stay with Bob.
 | C87 | none (film take: Chrome offered a typed question back from its form history; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 33292c2 |
 | C88 | none (chip check: the long COVID example went silent 3 of 3; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | ac16ef1 |
 | C89 | none (film take: YouTube end screen could suggest other channels; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 50b59ab |
-| C90 | none (audit item: the Dec 9 addendum was not on the evidence page; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | b086f79 |
+| C90 | none (audit item: the Dec 9 addendum was not on the evidence page; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | b086f79, d6c8e15 |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a
