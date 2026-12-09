@@ -11,7 +11,17 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from api.app import ROOT, archive_summary, create_app, granite_fns, index_meetings, load_extras, load_meetings
+from api.app import (
+    ROOT,
+    archive_summary,
+    build_deps,
+    create_app,
+    granite_fns,
+    index_ids,
+    index_meetings,
+    load_extras,
+    load_meetings,
+)
 from api.ask import Deps
 from api.ratelimit import RateLimiter
 from api.safety import card_for
@@ -523,3 +533,45 @@ def test_meetings_route_archive_null_when_factory_fails():
     body = r.json()
     assert body["meetings"] == MEETING_LIST
     assert body["archive"] is None
+
+
+def test_index_ids_reads_every_meeting_in_the_index(tmp_path):
+    (tmp_path / "data" / "index").mkdir(parents=True)
+    (tmp_path / "data" / "index" / "chunks.jsonl").write_text(
+        json.dumps({"id": "a", "meeting_id": "C02"}) + "\n"
+        + json.dumps({"id": "b", "meeting_id": "C02"}) + "\n\n"
+        + json.dumps({"id": "c", "meeting_id": "C26"}) + "\n"
+    )
+    assert index_ids(tmp_path) == frozenset({"C02", "C26"})
+
+
+def test_build_deps_passes_the_indexed_meetings_not_the_manifest(tmp_path, monkeypatch):
+    """B53d: the production builder must hand ask() the meetings in the
+    index. B53c's check received all 29 manifest meetings and never fired."""
+    import api.embed
+    import api.search
+
+    (tmp_path / "data" / "index").mkdir(parents=True)
+    (tmp_path / "data" / "index" / "chunks.jsonl").write_text(
+        json.dumps({"id": "a", "meeting_id": "C17"}) + "\n"
+        + json.dumps({"id": "b", "meeting_id": "C26"}) + "\n"
+    )
+    shutil.copy(ROOT / "data" / "meetings.csv", tmp_path / "data" / "meetings.csv")
+    shutil.copy(ROOT / "data" / "removed_clips.txt", tmp_path / "data" / "removed_clips.txt")
+
+    class FakeSearcher:
+        def __init__(self, index_dir, embedder):
+            self.index_dir = index_dir
+
+        def search(self, q, k, meeting_id=None):
+            return []
+
+        def route(self, q):
+            return None
+
+    monkeypatch.setattr(api.embed, "Embedder", lambda path: object())
+    monkeypatch.setattr(api.search, "Searcher", FakeSearcher)
+    deps = build_deps(tmp_path, {})
+    assert deps.indexed == frozenset({"C17", "C26"})
+    assert len(deps.meetings) == 29
+    assert "C15" in deps.meetings and "C15" not in deps.indexed

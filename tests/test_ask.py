@@ -865,3 +865,57 @@ def test_huntingtons_question_returns_silent_with_condition_name_no_search():
     assert fake.search_calls == []
     assert fake.rerank_calls == []
     assert fake.judge_calls == []
+
+
+# ---------------------------------------------------------------------------
+# B53d: the check uses deps.indexed (meetings in the index), not the manifest
+# ---------------------------------------------------------------------------
+
+MEETINGS_C15_C17 = {
+    "C15": {
+        "condition": "Huntington's Disease (HD)",
+        "date": "September 22, 2015",
+        "transcript_pdf_url": "https://example.org/c15-transcript.pdf",
+    },
+    "C17": {
+        "condition": "Inborn Errors of Metabolism (IEM)",
+        "date": "June 10, 2014",
+        "transcript_pdf_url": "https://example.org/c17-transcript.pdf",
+    },
+}
+
+
+def test_manifest_meeting_that_is_not_indexed_is_silent_by_name():
+    """Production deps.meetings holds all 29 manifest meetings; only
+    deps.indexed says which ones can play. C15 in the manifest but not in
+    the index must still get the named can't-play silence."""
+    fake = Fake()
+    deps = Deps(
+        search=fake.search,
+        screen=fake.screen,
+        rerank=fake.rerank,
+        judge=fake.judge,
+        meetings=MEETINGS_C15_C17,
+        indexed=frozenset({"C17"}),
+    )
+    out = _keep(ask("How do caregivers cope when a parent has Huntington's?", deps))
+    assert out["status"] == "silent"
+    assert "Huntington's disease" in out["message"]
+    assert "can't play" in out["message"]
+    assert fake.search_calls == []
+
+
+def test_without_indexed_the_manifest_is_the_fallback():
+    """indexed=None falls back to deps.meetings, so a manifest that holds C15
+    does not trigger the can't-play silence for C15."""
+    fake = Fake()
+    deps = Deps(
+        search=fake.search,
+        screen=fake.screen,
+        rerank=fake.rerank,
+        judge=fake.judge,
+        meetings={**MEETINGS, **MEETINGS_C15_C17},
+    )
+    out = _keep(ask("How do caregivers cope when a parent has Huntington's?", deps))
+    assert "can't play" not in out.get("message", "")
+    assert fake.search_calls != []
