@@ -5,7 +5,7 @@ the product folders (pipeline, api, web, heard_mcp) and of the iPhone and
 Android apps' Swift and Kotlin source counts for the commit that last changed
 it. A commit with a `Bob-Task:` trailer counts as Bob.
 
-**Bob-authored product lines: 11173 of 12011 (93.0%)**
+**Bob-authored product lines: 11191 of 12029 (93.0%)**
 
 | File | Bob lines | Lines |
 |---|---|---|
@@ -73,15 +73,15 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `pipeline/transcript_guard.py` | 95 | 95 |
 | `web/app/Deck.tsx` | 252 | 252 |
 | `web/app/Loader.tsx` | 169 | 169 |
-| `web/app/evidence/page.tsx` | 240 | 240 |
-| `web/app/judge/page.tsx` | 133 | 135 |
+| `web/app/evidence/page.tsx` | 249 | 249 |
+| `web/app/judge/page.tsx` | 136 | 138 |
 | `web/app/layout.tsx` | 50 | 50 |
 | `web/app/m/[id]/page.tsx` | 17 | 17 |
 | `web/app/opengraph-image.alt.txt` | 1 | 1 |
 | `web/app/page.tsx` | 1185 | 1245 |
-| `web/app/privacy/page.tsx` | 127 | 127 |
-| `web/app/support/page.tsx` | 74 | 74 |
-| `web/app/tokens.css` | 988 | 1015 |
+| `web/app/privacy/page.tsx` | 130 | 130 |
+| `web/app/support/page.tsx` | 76 | 76 |
+| `web/app/tokens.css` | 989 | 1016 |
 | `web/app/twitter-image.alt.txt` | 1 | 1 |
 | `web/lib/asr.mjs` | 39 | 39 |
 | `web/lib/asr.test.mjs` | 90 | 90 |
