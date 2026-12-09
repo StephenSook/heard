@@ -143,6 +143,8 @@ B57 to B58b and B66 (added after the same final run, not re-scored) fix the safe
 
 B59, B60, B63 and B64 add share links, Ask out loud (speech to text in the browser; the person checks the words before asking) and a printable appointment card. None of them changes how an answer is chosen.
 
+B67 (added after the same final run, the test split not re-scored) does change answers: `data/role_overrides.json` turns 11 speakers into participants after a review of every "moderator" speaker in the 20 indexed meetings. Ten patients or caregivers had 12 or more turns, so the moderator rule hid them; one mother's surname matched an FDA staff name. Six meetings were rebuilt (C01, C06, C08, C23, C26, C28): every gate still passes, no existing clip changed, and the index grew from 7,042 to 7,326 clips. Because the gate counts changed, `/api/evidence` (B67b) now names those six meetings under "changed since this run"; a change in which meetings pass would still be a MISMATCH. A name screen of the rebuilt index then removed 9 clips in which a speaker says their own name or names a child or family member (`data/removed_clips.txt`); none of the 9 was played in the published dev or test runs (262 played clips checked by page and line). Dev only, after these changes: Heard 25 of 63 right (published 24), 17 wrong clips (published 17), keyword search 13, McNemar p = 0.017 (`evals/results/dev-current-20261209.json`). The test number on the evidence page is still the single final run on the older index.
+
 ## "Hear more patients" (dev only, not shipped)
 
 B61 added `more()`: for one question it runs the same ask() chain in up to three other
