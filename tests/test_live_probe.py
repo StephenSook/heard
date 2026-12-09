@@ -30,6 +30,8 @@ def make_fetch(responses):
         entry = responses.get(url)
         if entry is None:
             raise ValueError("unexpected URL: " + url)
+        if callable(entry):
+            entry = entry(method, data)
         status, body = entry
         if isinstance(body, (dict, list)):
             body = json.dumps(body).encode()
@@ -72,18 +74,29 @@ def good_responses(base):
                 "clip": {"video_id": "abc123"},
             },
         ),
-        base + "/api/mcp": (
-            200,
-            {
-                "result": {
-                    "tools": [
-                        {"name": "ask_heard"},
-                        {"name": "list_meetings"},
-                    ]
-                }
-            },
+        base + "/api/mcp": mcp_responder(
+            {"status": "play", "clip": {"id": "C26-239-10-0", "video_id": "abc123"}}
         ),
+        base + "/api/clip/" + live_probe.SHARE_CLIP: (
+            200,
+            {"status": "play", "clip": {"id": live_probe.SHARE_CLIP, "video_id": "abc123"}},
+        ),
+        base + "/api/clip/" + live_probe.REMOVED_CLIP: (200, {"status": "not_found"}),
+        base + "/m/" + live_probe.SHARE_CLIP: (200, "<html><title>Heard</title></html>"),
+        live_probe.SPEECH_ENGINE_URL: (200, "export class GraniteEngine {}"),
     }
+
+
+def mcp_responder(ask_result, list_tools=("ask_heard", "list_meetings"), is_error=False):
+    """Answer tools/list with *list_tools* and tools/call with *ask_result* as JSON text."""
+
+    def respond(method, data):
+        if data and data.get("method") == "tools/call":
+            text = json.dumps(ask_result)
+            return 200, {"result": {"content": [{"type": "text", "text": text}], "isError": is_error}}
+        return 200, {"result": {"tools": [{"name": n} for n in list_tools]}}
+
+    return respond
 
 
 # ---------------------------------------------------------------------------
@@ -217,3 +230,58 @@ def test_check_ask_asks_inside_a_picked_meeting():
 
     live_probe.check_ask(fetch, "")
     assert sent["meeting_id"] == "C26"
+
+
+# ---------------------------------------------------------------------------
+# Added checks: shared clip, removed clip, share page, MCP answer, speech engine
+# ---------------------------------------------------------------------------
+
+
+def _fail_one(key, value):
+    responses = good_responses(BASE)
+    responses[key] = value
+    return live_probe.run(BASE, fetch=make_fetch(responses))
+
+
+def test_min_checks_covers_the_added_checks():
+    assert live_probe.MIN_CHECKS == len(live_probe.CHECKS) == 11
+
+
+def test_shared_clip_that_does_not_play_fails():
+    assert _fail_one(BASE + "/api/clip/" + live_probe.SHARE_CLIP, (200, {"status": "not_found"})) is False
+
+
+def test_shared_clip_with_wrong_id_fails():
+    body = {"status": "play", "clip": {"id": "C01-1-1-0", "video_id": "x"}}
+    assert _fail_one(BASE + "/api/clip/" + live_probe.SHARE_CLIP, (200, body)) is False
+
+
+def test_removed_clip_that_plays_fails():
+    body = {"status": "play", "clip": {"id": live_probe.REMOVED_CLIP, "video_id": "x"}}
+    assert _fail_one(BASE + "/api/clip/" + live_probe.REMOVED_CLIP, (200, body)) is False
+
+
+def test_share_page_error_fails():
+    assert _fail_one(BASE + "/m/" + live_probe.SHARE_CLIP, (500, "error")) is False
+
+
+def test_mcp_answer_resting_fails():
+    assert _fail_one(BASE + "/api/mcp", mcp_responder({"status": "resting"})) is False
+
+
+def test_mcp_answer_tool_error_fails():
+    assert _fail_one(BASE + "/api/mcp", mcp_responder({"status": "play"}, is_error=True)) is False
+
+
+def test_mcp_answer_silent_passes():
+    assert _fail_one(BASE + "/api/mcp", mcp_responder({"status": "silent", "message": "x"})) is True
+
+
+def test_speech_engine_missing_fails():
+    assert _fail_one(live_probe.SPEECH_ENGINE_URL, (404, "Entry not found")) is False
+
+
+def test_speech_engine_url_matches_the_web_pin():
+    text = open("web/lib/asr.mjs").read()
+    source = text.split("ASR_SOURCE =", 1)[1].split('"')[1]
+    assert live_probe.SPEECH_ENGINE_URL == source + "/granite-engine.js"

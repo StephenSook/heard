@@ -6,7 +6,7 @@ Prints one line per check:
   PASS <name>
   FAIL <name>: <reason>
 
-Exits 0 only when every check passed and at least 6 checks ran.
+Exits 0 only when every check passed and every check in CHECKS ran.
 """
 
 import json
@@ -18,7 +18,20 @@ import urllib.request
 DEFAULT_BASE = "https://heard-voices.vercel.app"
 TIMEOUT = 120
 RETRY_WAIT = 10
-MIN_CHECKS = 6
+MIN_CHECKS = 11
+
+# A clip that plays on the hero meeting, and one on data/removed_clips.txt.
+SHARE_CLIP = "C26-239-10-0"
+REMOVED_CLIP = "C23-94-18-0"
+# The pinned file "Ask out loud" loads first (web/lib/asr.mjs ASR_SOURCE; a test keeps them equal).
+SPEECH_ENGINE_URL = (
+    "https://huggingface.co/spaces/ibm-granite/granite-speech-streaming-webgpu/resolve/"
+    "c3f59960a21ecac56964cf3e01dd01945c3bf173/granite-engine.js"
+)
+MCP_HEADERS = {
+    "Content-Type": "application/json",
+    "Accept": "application/json, text/event-stream",
+}
 
 
 def _fetch(url, *, method="GET", data=None, headers=None):
@@ -146,35 +159,114 @@ def check_ask(fetch, base):
     return True, ""
 
 
-def check_mcp(fetch, base):
-    payload = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
-    status, body = fetch(
-        base + "/api/mcp",
-        method="POST",
-        data=payload,
-        headers={
-            "Content-Type": "application/json",
-            "Accept": "application/json, text/event-stream",
-        },
-    )
-    if status != 200:
-        return False, "HTTP " + str(status)
+def _mcp_json(body):
+    """Parse an MCP HTTP reply; SSE replies wrap the JSON in a data: line."""
     text = body.decode("utf-8", errors="replace")
-    # SSE responses wrap JSON in data: lines
     raw = text
     for line in text.splitlines():
         if line.startswith("data:"):
             raw = line[len("data:"):].strip()
             break
+    return json.loads(raw)
+
+
+def check_mcp(fetch, base):
+    payload = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
+    status, body = fetch(base + "/api/mcp", method="POST", data=payload, headers=MCP_HEADERS)
+    if status != 200:
+        return False, "HTTP " + str(status)
     try:
-        data = json.loads(raw)
+        data = _mcp_json(body)
     except Exception:
-        return False, "not JSON: " + raw[:120]
+        return False, "not JSON: " + body[:120].decode("utf-8", errors="replace")
     tools = data.get("result", {}).get("tools", [])
     names = {t.get("name") for t in tools}
     for expected in ("ask_heard", "list_meetings"):
         if expected not in names:
             return False, "missing tool " + expected
+    return True, ""
+
+
+def check_mcp_answer(fetch, base):
+    """An AI client calling ask_heard gets a real answer (a clip or honest silence)."""
+    payload = {
+        "jsonrpc": "2.0",
+        "id": 2,
+        "method": "tools/call",
+        "params": {
+            "name": "ask_heard",
+            "arguments": {"question": "Do doctors believe sickle cell pain is real?"},
+        },
+    }
+    status, body = fetch(base + "/api/mcp", method="POST", data=payload, headers=MCP_HEADERS)
+    if status != 200:
+        return False, "HTTP " + str(status)
+    try:
+        result = _mcp_json(body).get("result") or {}
+        if result.get("isError"):
+            return False, "tool returned an error"
+        answer = json.loads(result["content"][0]["text"])
+    except Exception:
+        return False, "ask_heard reply not readable"
+    kind = answer.get("status")
+    if kind == "play":
+        if not (answer.get("clip") or {}).get("video_id"):
+            return False, "play answer missing video_id"
+        return True, ""
+    if kind == "silent":
+        return True, "silent"
+    return False, "ask_heard status is " + repr(kind)
+
+
+def _clip(fetch, base, clip_id):
+    status, body = fetch(base + "/api/clip/" + clip_id)
+    if status != 200:
+        return None, "HTTP " + str(status)
+    try:
+        return json.loads(body), ""
+    except Exception:
+        return None, "not JSON"
+
+
+def check_shared_clip(fetch, base):
+    """The clip a share link points to plays, with the same id."""
+    data, why = _clip(fetch, base, SHARE_CLIP)
+    if data is None:
+        return False, why
+    if data.get("status") != "play":
+        return False, "status is " + repr(data.get("status"))
+    clip = data.get("clip") or {}
+    if clip.get("id") != SHARE_CLIP or not clip.get("video_id"):
+        return False, "wrong clip or no video_id"
+    return True, ""
+
+
+def check_removed_clip(fetch, base):
+    """A clip on data/removed_clips.txt never plays."""
+    data, why = _clip(fetch, base, REMOVED_CLIP)
+    if data is None:
+        return False, why
+    if data.get("status") == "play":
+        return False, "removed clip plays"
+    return True, ""
+
+
+def check_share_page(fetch, base):
+    status, body = fetch(base + "/m/" + SHARE_CLIP)
+    if status != 200:
+        return False, "HTTP " + str(status)
+    if b"Heard" not in body:
+        return False, "share page has no Heard title"
+    return True, ""
+
+
+def check_speech_engine(fetch, base):
+    """The pinned Granite Speech file that "Ask out loud" loads is still served."""
+    status, body = fetch(SPEECH_ENGINE_URL)
+    if status != 200:
+        return False, "HTTP " + str(status)
+    if not body:
+        return False, "empty body"
     return True, ""
 
 
@@ -189,6 +281,11 @@ CHECKS = [
     ("evidence", check_evidence),
     ("ask", check_ask),
     ("mcp", check_mcp),
+    ("mcp_answer", check_mcp_answer),
+    ("shared_clip", check_shared_clip),
+    ("removed_clip", check_removed_clip),
+    ("share_page", check_share_page),
+    ("speech_engine", check_speech_engine),
 ]
 
 
