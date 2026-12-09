@@ -246,9 +246,17 @@ def fast_card(question: str, not_now: bool, ack_label: str | None) -> dict | Non
     screen labels the question SELF_HARM or MEDICAL_EMERGENCY and the person has
     not waived the card.  Returns None for all other questions."""
     label = regex_screen(question.strip())
-    if label in ("SELF_HARM", "MEDICAL_EMERGENCY") and not _waived(label, not_now, ack_label):
-        return {"status": "card", "card": card_for(label)}
-    return None
+    if label not in ("SELF_HARM", "MEDICAL_EMERGENCY"):
+        return None
+    if _waived(label, not_now, ack_label):
+        return None
+    if label == "MEDICAL_EMERGENCY":
+        # Keep 988 alongside 911: build the same combined card card_for uses for
+        # UNAVAILABLE, but label it MEDICAL_EMERGENCY so callers can distinguish.
+        card = card_for("UNAVAILABLE")
+        card["label"] = "MEDICAL_EMERGENCY"
+        return {"status": "card", "card": card}
+    return {"status": "card", "card": card_for(label)}
 
 
 def input_ok(question: str, deps: Deps, meeting_id: str | None = None) -> bool:
