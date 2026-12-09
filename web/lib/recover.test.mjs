@@ -2,7 +2,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { ASR_LOAD_LIMIT_MS, ASR_SLOW_NOTE, askDisabled, makeScriptLoader } from "./recover.mjs";
+import {
+  ASR_LOAD_LIMIT_MS,
+  ASR_SLOW_NOTE,
+  YT_SCRIPT_LIMIT_MS,
+  askDisabled,
+  makeScriptLoader,
+} from "./recover.mjs";
+
+const flush = () => new Promise((r) => setImmediate(r));
 
 // ---------------------------------------------------------------------------
 // Ask out loud
@@ -124,6 +132,102 @@ test("loader: a failure without an Error still rejects with an Error", async () 
 });
 
 // ---------------------------------------------------------------------------
+// makeScriptLoader: a script that never fires load or error
+// ---------------------------------------------------------------------------
+
+// An inject() that records each attempt and returns a cleanup that counts
+// removed script tags.
+function tagRecorder() {
+  const rec = { fails: [], removed: 0 };
+  rec.inject = (fail) => {
+    rec.fails.push(fail);
+    return () => {
+      rec.removed++;
+    };
+  };
+  return rec;
+}
+
+test("the YouTube script gets 10 s per attempt", () => {
+  assert.equal(YT_SCRIPT_LIMIT_MS, 10000);
+});
+
+test("loader: an attempt that never loads or fails times out and resets", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const rec = tagRecorder();
+  const loader = makeScriptLoader(rec.inject, { timeoutMs: 10000 });
+  const a = loader.load();
+  const b = loader.load();
+  t.mock.timers.tick(9999);
+  await flush();
+  assert.equal(loader.state(), "loading");
+  t.mock.timers.tick(1);
+  await assert.rejects(a, /did not load/);
+  await assert.rejects(b, /did not load/);
+  assert.equal(loader.state(), "idle");
+  assert.equal(rec.removed, 1, "the stuck script tag is removed");
+  const c = loader.load();
+  assert.equal(rec.fails.length, 2, "the next answer adds a fresh script tag");
+  loader.ready();
+  await c;
+  assert.equal(loader.state(), "ready");
+});
+
+test("loader: ready before the limit clears the attempt timer", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const rec = tagRecorder();
+  const loader = makeScriptLoader(rec.inject, { timeoutMs: 10000 });
+  const a = loader.load();
+  t.mock.timers.tick(5000);
+  loader.ready();
+  await a;
+  t.mock.timers.tick(60000);
+  await flush();
+  assert.equal(loader.state(), "ready");
+  assert.equal(rec.removed, 0);
+});
+
+test("loader: an error event clears the attempt timer and removes the tag once", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const rec = tagRecorder();
+  const loader = makeScriptLoader(rec.inject, { timeoutMs: 10000 });
+  const a = loader.load();
+  rec.fails[0](new Error("script error"));
+  await assert.rejects(a, /script error/);
+  assert.equal(rec.removed, 1);
+  t.mock.timers.tick(60000);
+  await flush();
+  assert.equal(rec.removed, 1, "the timer does not fire after the error");
+  assert.equal(loader.state(), "idle");
+});
+
+test("loader: a timed-out script that runs late still makes the loader ready", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const rec = tagRecorder();
+  const loader = makeScriptLoader(rec.inject, { timeoutMs: 10000 });
+  const a = loader.load();
+  t.mock.timers.tick(10000);
+  await assert.rejects(a);
+  const b = loader.load();
+  loader.ready(); // the first script finally ran
+  await b;
+  t.mock.timers.tick(60000);
+  await flush();
+  assert.equal(loader.state(), "ready", "the second attempt's timer was cleared");
+  assert.equal(rec.removed, 1);
+});
+
+test("loader: without timeoutMs an attempt waits for load or error", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const rec = tagRecorder();
+  const loader = makeScriptLoader(rec.inject);
+  loader.load().catch(() => {});
+  t.mock.timers.tick(600000);
+  await flush();
+  assert.equal(loader.state(), "loading");
+});
+
+// ---------------------------------------------------------------------------
 // The page uses these
 // ---------------------------------------------------------------------------
 
@@ -143,6 +247,11 @@ test("page.tsx: the YouTube script uses the resettable loader", () => {
   assert.match(PAGE, /const ytLoader = makeScriptLoader\(/);
   assert.match(PAGE, /script\.onerror = \(\) => \{/);
   assert.doesNotMatch(PAGE, /ytApiLoaded/);
+});
+
+test("page.tsx: each YouTube script attempt has a time limit and removes its tag", () => {
+  assert.match(PAGE, /\{ timeoutMs: YT_SCRIPT_LIMIT_MS \}/);
+  assert.match(PAGE, /return \(\) => \{\s*script\.remove\(\);\s*\};/);
 });
 
 test("page.tsx: a failed YouTube script shows the player fallback", () => {

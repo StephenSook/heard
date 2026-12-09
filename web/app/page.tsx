@@ -19,7 +19,13 @@ import { formatLength, reportLink } from "../lib/backlabel.mjs";
 import { shareUrl, isClipId } from "../lib/share.mjs";
 import { micSupported, dictationText } from "../lib/asr.mjs";
 import { EXAMPLES } from "../lib/examples.mjs";
-import { ASR_LOAD_LIMIT_MS, ASR_SLOW_NOTE, askDisabled, makeScriptLoader } from "../lib/recover.mjs";
+import {
+  ASR_LOAD_LIMIT_MS,
+  ASR_SLOW_NOTE,
+  YT_SCRIPT_LIMIT_MS,
+  askDisabled,
+  makeScriptLoader,
+} from "../lib/recover.mjs";
 import {
   ASK_DEADLINE_MS,
   CLIP_DEADLINE_MS,
@@ -150,27 +156,33 @@ interface YTPlayer {
 // Helpers
 // ---------------------------------------------------------------------------
 
-// The YouTube IFrame API script. If the script tag fails to load, the loader
+// The YouTube IFrame API script. If the script tag fails to load, or neither
+// loads nor fails within YT_SCRIPT_LIMIT_MS, the loader removes the tag and
 // resets, the waiting player shows the quote-and-link fallback, and the next
-// answer adds the script again.
+// answer adds a fresh script.
 let ytReadyHookSet = false;
-const ytLoader = makeScriptLoader((fail) => {
-  if (!ytReadyHookSet) {
-    ytReadyHookSet = true;
-    const prev = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      if (prev) prev();
-      ytLoader.ready();
+const ytLoader = makeScriptLoader(
+  (fail) => {
+    if (!ytReadyHookSet) {
+      ytReadyHookSet = true;
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        if (prev) prev();
+        ytLoader.ready();
+      };
+    }
+    const script = document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    script.onerror = () => {
+      fail(new Error("The YouTube player script did not load."));
     };
-  }
-  const script = document.createElement("script");
-  script.src = "https://www.youtube.com/iframe_api";
-  script.onerror = () => {
-    script.remove();
-    fail(new Error("The YouTube player script did not load."));
-  };
-  document.head.appendChild(script);
-});
+    document.head.appendChild(script);
+    return () => {
+      script.remove();
+    };
+  },
+  { timeoutMs: YT_SCRIPT_LIMIT_MS }
+);
 
 function loadYTApi(): Promise<void> {
   return ytLoader.load();

@@ -19,26 +19,45 @@ export function askDisabled({ waiting, listening }) {
   return Boolean(waiting) || Boolean(listening);
 }
 
+// How long one attempt at the YouTube IFrame API may take before the loader
+// gives up on it (the same as the player's own 10 s fallback timer).
+export const YT_SCRIPT_LIMIT_MS = 10000;
+
 /**
  * A loader for a script that announces itself through a global callback
  * (the YouTube IFrame API calls window.onYouTubeIframeAPIReady).
  *
  * inject(fail) adds the script tag and must call fail(err) if the tag fails
- * to load. Call ready() from the global callback.
+ * to load. It may return a cleanup function (remove the tag); the loader
+ * calls it when the attempt fails. Call ready() from the global callback.
  *
- * load() resolves once the script is ready. If the script fails, every
- * waiting load() rejects and the loader goes back to idle, so the next
- * load() (the next answer) adds the script again instead of waiting forever.
- * @param {(fail: (err?: unknown) => void) => void} inject
+ * load() resolves once the script is ready. If the attempt fails, or with
+ * options.timeoutMs has neither loaded nor failed after that long, every
+ * waiting load() rejects, the tag is cleaned up and the loader goes back to
+ * idle, so the next load() (the next answer) adds a fresh script instead of
+ * waiting forever. A late ready() still counts.
+ * @param {(fail: (err?: unknown) => void) => (void | (() => void))} inject
+ * @param {{ timeoutMs?: number }} [options]
  */
-export function makeScriptLoader(inject) {
+export function makeScriptLoader(inject, options) {
+  const timeoutMs = options && options.timeoutMs;
   /** @type {"idle" | "loading" | "ready"} */
   let state = "idle";
   let attempt = 0;
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  let timer = null;
   /** @type {{ resolve: () => void, reject: (err: Error) => void }[]} */
   let waiters = [];
 
+  function clearAttemptTimer() {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  }
+
   function ready() {
+    clearAttemptTimer();
     state = "ready";
     for (const w of waiters.splice(0)) w.resolve();
   }
@@ -52,15 +71,33 @@ export function makeScriptLoader(inject) {
     if (state === "idle") {
       state = "loading";
       const mine = ++attempt;
+      let cleanup = null;
+      let failed = false;
       const fail = (err) => {
         // Only the attempt still in progress may fail the waiters.
         if (mine !== attempt || state !== "loading") return;
+        failed = true;
+        clearAttemptTimer();
         state = "idle";
+        if (cleanup) {
+          try {
+            cleanup();
+          } catch (_) {
+            // the waiters still get the failure below
+          }
+        }
         const e = err instanceof Error ? err : new Error("The script did not load.");
         for (const w of waiters.splice(0)) w.reject(e);
       };
+      if (timeoutMs) {
+        timer = setTimeout(() => fail(new Error("The script did not load in time.")), timeoutMs);
+      }
       try {
-        inject(fail);
+        const c = inject(fail);
+        if (typeof c === "function") {
+          if (failed) c();
+          else cleanup = c;
+        }
       } catch (err) {
         fail(err);
       }
