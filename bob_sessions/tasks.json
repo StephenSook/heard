@@ -767,5 +767,13 @@
     "receipt_slugs": [
       "45-android-release-signing"
     ]
+  },
+  "B49": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "49-ios-app-icon-and-launch.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "49-ios-app-icon-and-launch"
+    ]
   }
 }
