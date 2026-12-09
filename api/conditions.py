@@ -11,7 +11,7 @@ ARCHIVE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("C01", "chronic wounds",                    (r"\bwound", r"\bulcers?\b", r"\bsores?\b")),
     ("C02", "Long COVID",                         (r"\bcovid",)),
     ("C03", "alopecia areata",                    (r"\balopecia",)),
-    ("C04", "alpha-1 antitrypsin deficiency",     (r"\balpha-?1\b", r"\baatd\b")),
+    ("C04", "alpha-1 antitrypsin deficiency",     (r"\balpha ?1\b", r"\bantitrypsin\b", r"\baatd\b")),
     ("C05", "autism",                             (r"\bautis", r"\basd\b")),
     ("C06", "breast cancer",                      (r"\bbreast cancer",)),
     ("C07", "Chagas disease",                     (r"\bchagas",)),

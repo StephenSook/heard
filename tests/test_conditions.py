@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 
-from api.conditions import OUTSIDE_MESSAGE, UNINDEXED_MESSAGE, outside_condition
+from api.conditions import ARCHIVE, OUTSIDE, OUTSIDE_MESSAGE, UNINDEXED_MESSAGE, outside_condition
 
 # The 20 meetings that are currently indexed.
 INDEXED = frozenset({
@@ -75,7 +77,44 @@ INDEXED = frozenset({
         ("How do people with pulmonary-fibrosis stay active if they also have COPD?", None),
         # B58: hyphenated "sickle-cell" normalises to "sickle cell" (C26, indexed) -> None.
         ("sickle-cell and HIV", None),
+        # B58b: "alpha-1" after hyphen normalisation -> "alpha 1" matches C04 (not indexed).
+        (
+            "What is it like to live with alpha-1?",
+            UNINDEXED_MESSAGE.format(name="alpha-1 antitrypsin deficiency"),
+        ),
+        # B58b: "alpha 1 antitrypsin deficiency" matches C04 via antitrypsin pattern.
+        (
+            "alpha 1 antitrypsin deficiency and fatigue",
+            UNINDEXED_MESSAGE.format(name="alpha-1 antitrypsin deficiency"),
+        ),
+        # B58b: AATD abbreviation matches C04.
+        (
+            "AATD fatigue",
+            UNINDEXED_MESSAGE.format(name="alpha-1 antitrypsin deficiency"),
+        ),
     ],
 )
 def test_outside_condition(question: str, expected: str | None) -> None:
     assert outside_condition(question, INDEXED) == expected
+
+
+def test_no_bare_hyphen_in_patterns() -> None:
+    """No ARCHIVE or OUTSIDE pattern may contain a literal '-' outside a character class."""
+    _CHAR_CLASS = re.compile(r"\[[^\]]*-[^\]]*\]")
+
+    def _has_bare_hyphen(pattern: str) -> bool:
+        # Strip all character classes, then check for remaining '-'
+        stripped = _CHAR_CLASS.sub("", pattern)
+        return "-" in stripped
+
+    bad = []
+    for cid, _name, patterns in ARCHIVE:
+        for p in patterns:
+            if _has_bare_hyphen(p):
+                bad.append((cid, p))
+    for name, patterns in OUTSIDE:
+        for p in patterns:
+            if _has_bare_hyphen(p):
+                bad.append((name, p))
+
+    assert bad == [], f"Patterns with bare hyphens: {bad}"
