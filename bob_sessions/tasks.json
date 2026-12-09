@@ -1079,5 +1079,13 @@
     "receipt_slugs": [
       "75-evidence-added-meetings"
     ]
+  },
+  "B76": {
+    "plan_step": "Lane D (corpus 24 meetings)",
+    "prompt_file": "76-archive-unique-hours.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "76-archive-unique-hours"
+    ]
   }
 }
