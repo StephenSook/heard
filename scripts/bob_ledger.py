@@ -31,9 +31,18 @@ def git(*args: str) -> str:
     return subprocess.run(["git", *args], cwd=REPO, check=True, capture_output=True, text=True).stdout
 
 
+def is_binary(path: str) -> bool:
+    """True for a file git would treat as binary: a zero byte in its first 8000 bytes.
+
+    Icons and images (web/app/icon.png, favicon.ico) have no lines to count.
+    """
+    with open(REPO / path, "rb") as f:
+        return b"\0" in f.read(8000)
+
+
 def product_files() -> list[str]:
     files = git("ls-files", "--", *PRODUCT_DIRS, *NATIVE_GLOBS).splitlines()
-    return sorted(f for f in files if not f.endswith(SKIP))
+    return sorted(f for f in files if not f.endswith(SKIP) and not is_binary(f))
 
 
 def bob_commits() -> set[str]:

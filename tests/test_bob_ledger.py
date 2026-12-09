@@ -28,3 +28,12 @@ def test_ledger_counts_lines_by_trailer():
     assert "| `android/app/src/main/java/com/stephensookra/heard/MainActivity.kt` |" in text
     assert "project.pbxproj" not in text
     assert "safety_rules.json" not in text
+
+
+def test_ledger_skips_binary_files():
+    # icons and images have no lines; git blame on them is not text
+    mod = _ledger()
+    files = mod.product_files()
+    assert "web/app/icon.png" not in files
+    assert "web/app/favicon.ico" not in files
+    assert "web/app/layout.tsx" in files
