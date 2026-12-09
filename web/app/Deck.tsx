@@ -132,7 +132,8 @@ export default function Deck({ meetings, selectedId, onSelect, spinTo, playingId
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target, reducedMotion]);
 
-  // spinTo: when spinTo changes to a meeting id, move target to that tape without calling onSelect
+  // spinTo: when spinTo changes to a meeting id, move target to that tape without calling onSelect.
+  // n is included so the effect reruns when meetings arrive after the clip load.
   useEffect(() => {
     if (!spinTo) return;
     const idx = tapes.findIndex((t) => t.id === spinTo);
@@ -140,7 +141,7 @@ export default function Deck({ meetings, selectedId, onSelect, spinTo, playingId
       setTarget((prev) => nearestTarget(prev, idx, n));
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spinTo]);
+  }, [spinTo, n]);
 
   // Live region announcement on target change
   useEffect(() => {
