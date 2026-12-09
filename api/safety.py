@@ -152,7 +152,7 @@ def dose_stated(text: str) -> bool:
         lowered,
     ):
         return True
-    units = r"(mg|milligrams?|mcg|micrograms?|ml|milliliters?|millilitres?|cc|units?|grams?)"
+    units = r"(mg|milligrams?|mcg|micrograms?|ml|milliliters?|millilitres?|cc|units?|pills?|tablets?|capsules?|grams?)"
     if re.search(r"\b(((a|one|two|three)[ -])?(half|halves|quarters?|thirds?))( of)?( a| an)? " + units + r"\b", lowered):
         return True
     number = _NUMBER_WORD[1:-1]

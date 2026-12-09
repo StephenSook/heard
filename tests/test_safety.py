@@ -303,3 +303,17 @@ def test_indirect_hopelessness_is_self_harm(text):
 ])
 def test_hopeless_words_that_are_not_about_the_person_stay_none(text):
     assert regex_screen(text) == "NONE"
+
+
+# ---------------------------------------------------------------------------
+# B57: spelled-out pill counts
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text,want", [
+    ("I took two tablets of my pain medication every morning", True),
+    ("three capsules a day", True),
+    ("two puffs", False),
+    ("two of us went", False),
+])
+def test_dose_stated_spelled_pill_counts(text, want):
+    assert dose_stated(text) is want
