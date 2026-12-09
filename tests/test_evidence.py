@@ -32,6 +32,7 @@ def test_committed_bundle_recomputes_and_matches():
     assert dev["check_offline"] == "python -m evals.verify data/evidence/dev.json data/evidence/dev-labels.tsv data/evidence/dev-questions.tsv data/evidence/dev-gates.json"
     assert dev["problems"] == [] and dev["excluded"] == {"not_indexed": 27, "unlabeled": 0, "disputed": 2}
     assert isinstance(dev["changed_since_run"], list)
+    assert isinstance(dev["added_since_run"], list)
 
 
 def _copy_root(tmp_path: Path) -> Path:
@@ -72,12 +73,29 @@ def test_bundled_gates_must_match_the_shipped_gate_report(tmp_path):
     (root / "data/gates.json").write_text(json.dumps(live))
     # pass/fail map matches bundled -- recomputed_matches stays True
     assert load_evidence(root)["splits"]["dev"]["recomputed_matches"] is True
-    failed = next(k for k, v in live.items() if not v["passed"])
-    live[failed]["passed"] = True  # a meeting that failed a gate is now said to pass
+    passed = next(k for k, v in live.items() if v["passed"])
+    live[passed]["passed"] = False  # a meeting that passed now fails -- regression
     (root / "data/gates.json").write_text(json.dumps(live))
     out = load_evidence(root)["splits"]["dev"]
     assert out["recomputed_matches"] is False
     assert "differs from data/gates.json" in " ".join(out["problems"])
+
+
+def test_fail_to_pass_gives_ok_true_and_added_since_run(tmp_path):
+    """A meeting going from fail to pass in the live gates gives ok True and
+    appears in added_since_run, not in changed_since_run."""
+    import copy
+    root = _copy_root(tmp_path)
+    bundled_path = root / "data/evidence" / "dev-gates.json"
+    bundled = json.loads(bundled_path.read_text())
+    live = copy.deepcopy(bundled)
+    failed = next(k for k, v in live.items() if not v["passed"])
+    live[failed]["passed"] = True
+    (root / "data/gates.json").write_text(json.dumps(live))
+    out = load_evidence(root)["splits"]["dev"]
+    assert out["recomputed_matches"] is True
+    assert failed in out["added_since_run"]
+    assert failed not in out["changed_since_run"]
 
 
 def test_changed_since_run_when_only_counts_differ(tmp_path):

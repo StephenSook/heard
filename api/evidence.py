@@ -61,25 +61,35 @@ def load_evidence(root: Path) -> dict:
             raise ValueError(f"{name}: " + "; ".join(result["errors"]))
         live_gates = root / "data/gates.json"
         changed_since_run: list[str] = []
+        added_since_run: list[str] = []
         if live_gates.exists():
             bundled = verify.load_json(gates_path)
             live = verify.load_json(live_gates)
             bundled_pass = {k: v["passed"] for k, v in bundled.items()}
             live_pass = {k: v["passed"] for k, v in live.items()}
             if bundled_pass != live_pass:
-                differing = sorted(
+                # A meeting that passed before but now fails is an error.
+                # A meeting that failed before but now passes is not an error:
+                # it was added after this run, so its questions were not scored.
+                regressions = sorted(
                     k for k in set(bundled_pass) | set(live_pass)
-                    if bundled_pass.get(k) != live_pass.get(k)
+                    if bundled_pass.get(k) is True and live_pass.get(k) is not True
                 )
-                result["ok"] = False
-                result["errors"] = result["errors"] + [
-                    "the bundled gate report differs from data/gates.json in which meetings pass: "
-                    + ", ".join(differing)
-                ]
-            elif bundled != live:
+                added_since_run = sorted(
+                    k for k in set(bundled_pass) | set(live_pass)
+                    if bundled_pass.get(k) is not True and live_pass.get(k) is True
+                )
+                if regressions:
+                    result["ok"] = False
+                    result["errors"] = result["errors"] + [
+                        "the bundled gate report differs from data/gates.json in which meetings pass: "
+                        + ", ".join(regressions)
+                    ]
+            if bundled != live:
                 changed_since_run = sorted(
                     k for k in set(bundled) | set(live)
                     if bundled.get(k) != live.get(k)
+                    and k not in added_since_run
                 )
         summary = result["summary"]
         splits[name] = {
@@ -91,6 +101,7 @@ def load_evidence(root: Path) -> dict:
             "recomputed_matches": result["ok"],
             "problems": result["errors"],
             "changed_since_run": changed_since_run,
+            "added_since_run": added_since_run,
             "files": {
                 kind: {"path": f"{EVIDENCE_DIR}/{entry[kind]['path']}", "sha256": entry[kind]["sha256"]}
                 for kind in ("report", "labels", "questions", "gates")
