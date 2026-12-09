@@ -7,20 +7,20 @@
     "duplicates_pdftotext": 0,
     "coverage": 0.9662,
     "long_turn_starts": {
-      "found": 78,
-      "total": 78,
+      "found": 88,
+      "total": 88,
       "share": 1.0
     },
     "backward_jumps": 0,
-    "records": 109,
-    "dropped_low_match": 10,
+    "records": 120,
+    "dropped_low_match": 11,
     "dropped_no_start": 0,
     "dropped_bad_bounds": 0,
     "speakers": {
-      "moderator": 2,
+      "moderator": 1,
       "staff": 8,
       "presenter": 1,
-      "participant": 35,
+      "participant": 36,
       "other": 1
     },
     "passed": true
@@ -131,20 +131,19 @@
     "duplicates_pdftotext": 0,
     "coverage": 0.9556,
     "long_turn_starts": {
-      "found": 60,
-      "total": 61,
-      "share": 0.9836
+      "found": 65,
+      "total": 66,
+      "share": 0.9848
     },
     "backward_jumps": 0,
-    "records": 86,
-    "dropped_low_match": 2,
+    "records": 100,
+    "dropped_low_match": 4,
     "dropped_no_start": 0,
     "dropped_bad_bounds": 0,
     "speakers": {
       "staff": 11,
       "other": 1,
-      "participant": 19,
-      "moderator": 1
+      "participant": 20
     },
     "passed": true
   },
@@ -181,19 +180,19 @@
     "duplicates_pdftotext": 0,
     "coverage": 0.9166,
     "long_turn_starts": {
-      "found": 40,
-      "total": 42,
-      "share": 0.9524
+      "found": 59,
+      "total": 62,
+      "share": 0.9516
     },
     "backward_jumps": 0,
-    "records": 61,
-    "dropped_low_match": 6,
+    "records": 100,
+    "dropped_low_match": 12,
     "dropped_no_start": 0,
     "dropped_bad_bounds": 0,
     "speakers": {
       "staff": 8,
-      "participant": 32,
-      "moderator": 6,
+      "participant": 35,
+      "moderator": 3,
       "presenter": 1,
       "other": 1
     },
@@ -559,19 +558,19 @@
     "duplicates_pdftotext": 0,
     "coverage": 0.9535,
     "long_turn_starts": {
-      "found": 83,
-      "total": 84,
-      "share": 0.9881
+      "found": 97,
+      "total": 98,
+      "share": 0.9898
     },
     "backward_jumps": 0,
-    "records": 111,
-    "dropped_low_match": 9,
+    "records": 141,
+    "dropped_low_match": 13,
     "dropped_no_start": 0,
     "dropped_bad_bounds": 0,
     "speakers": {
       "staff": 9,
-      "participant": 38,
-      "moderator": 4,
+      "participant": 40,
+      "moderator": 2,
       "presenter": 3
     },
     "passed": true
@@ -634,19 +633,18 @@
     "duplicates_pdftotext": 0,
     "coverage": 0.9559,
     "long_turn_starts": {
-      "found": 100,
-      "total": 100,
+      "found": 115,
+      "total": 115,
       "share": 1.0
     },
     "backward_jumps": 0,
-    "records": 145,
-    "dropped_low_match": 8,
+    "records": 176,
+    "dropped_low_match": 15,
     "dropped_no_start": 0,
     "dropped_bad_bounds": 0,
     "speakers": {
-      "staff": 12,
-      "participant": 44,
-      "moderator": 2,
+      "staff": 11,
+      "participant": 47,
       "other": 2
     },
     "passed": true
@@ -684,21 +682,20 @@
     "duplicates_pdftotext": 0,
     "coverage": 0.9275,
     "long_turn_starts": {
-      "found": 46,
-      "total": 46,
+      "found": 51,
+      "total": 51,
       "share": 1.0
     },
     "backward_jumps": 0,
-    "records": 65,
-    "dropped_low_match": 3,
+    "records": 76,
+    "dropped_low_match": 5,
     "dropped_no_start": 0,
     "dropped_bad_bounds": 0,
     "speakers": {
       "staff": 14,
       "presenter": 1,
-      "participant": 18,
-      "other": 1,
-      "moderator": 1
+      "participant": 19,
+      "other": 1
     },
     "passed": true
   },
