@@ -51,7 +51,7 @@ test("shareTitle keeps the meeting and date and drops the page and line", () => 
 test("shareTitle refuses anything that is not a clip label", () => {
   assert.equal(shareTitle(null), null);
   assert.equal(shareTitle(""), null);
-  assert.equal(shareTitle("No one in these meetings spoke to that question."), null);
+  assert.equal(shareTitle("Heard found no clear match in these meetings."), null);
 });
 
 test("preview strings are ASCII", () => {

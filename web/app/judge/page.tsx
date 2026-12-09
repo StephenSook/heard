@@ -29,7 +29,7 @@ const steps: Array<{
       ),
   },
   {
-    heading: "Ask something no one there answered.",
+    heading: "Ask something the meeting probably did not cover.",
     href:
       "/?" +
       "m=C05" +

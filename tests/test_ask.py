@@ -250,7 +250,7 @@ def test_not_now_dose_question_trouble_carries_notice():
 def test_silent_responses_are_copies():
     out = _ask(Fake(results=[]))
     out["message"] = "changed"
-    assert SILENT["message"] == "No one in these meetings spoke to that question."
+    assert SILENT["message"] == "Heard found no clear match in these meetings."
 
 
 # ---------------------------------------------------------------------------

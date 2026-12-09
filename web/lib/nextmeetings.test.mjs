@@ -80,7 +80,7 @@ test("Search all is offered only when it is the one way left to another meeting"
 });
 
 test("a silent reply stays a valid answer with next meetings, good or malformed", () => {
-  const silent = { status: "silent", message: "No one in this meeting spoke to that question." };
+  const silent = { status: "silent", message: "Heard found no clear match in this meeting." };
   assert.equal(isAnswer({ ...silent, next_meetings: [LONG_COVID, SICKLE] }), true);
   for (const bad of ["C02", 7, null, [null, "C02"], [{ meeting_id: 2 }], {}]) {
     assert.equal(isAnswer({ ...silent, next_meetings: bad }), true, JSON.stringify(bad));

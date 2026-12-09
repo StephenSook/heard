@@ -17,8 +17,8 @@ from api.conditions import outside_condition
 from api.granite import GraniteResting
 from api.safety import CATEGORIES, card_for, combine, dose_asked, dose_stated, regex_screen
 
-SILENT = {"status": "silent", "message": "No one in these meetings spoke to that question."}
-SILENT_ONE_MESSAGE = "No one in this meeting spoke to that question."
+SILENT = {"status": "silent", "message": "Heard found no clear match in these meetings."}
+SILENT_ONE_MESSAGE = "Heard found no clear match in this meeting."
 RESTING_MESSAGE = "Heard is resting right now. Please try again in a minute."
 TROUBLE_MESSAGE = "Heard could not check that answer just now. Please try again in a minute."
 
@@ -246,9 +246,9 @@ def _silent(
 ) -> dict:
     if routed_condition is not None:
         msg = (
-            "No one in the closest meeting, "
+            "Heard found no clear match in the closest meeting, "
             + routed_condition
-            + ", spoke to that question. Pick a meeting to search another one."
+            + ". Pick a meeting to search another one."
         )
     elif meeting_id is not None:
         msg = SILENT_ONE_MESSAGE
