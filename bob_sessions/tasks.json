@@ -839,5 +839,13 @@
     "receipt_slugs": [
       "54-privacy-contact-and-support-page"
     ]
+  },
+  "B55": {
+    "plan_step": "Step 11 (App Store)",
+    "prompt_file": "55-ios-home-examples-and-remove-link.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "55-ios-home-examples-and-remove-link"
+    ]
   }
 }
