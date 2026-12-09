@@ -35,10 +35,10 @@ uncommitted, I checked the files and committed them unchanged under Bob's traile
 - Plans and review: Claude (Anthropic) wrote the prompts and checked Bob's work before it landed: tests,
   type checks, builds, and the real app in a browser and on a phone.
 - When Bob was unavailable (IBM restricted Bob on December 7, and our key was rejected on December 8) or out of
-  Bobcoins (December 9), Claude built 28 tasks: the Granite client (api/granite.py), safety follow-ups from
+  Bobcoins (December 9), Claude built 29 tasks: the Granite client (api/granite.py), safety follow-ups from
   red-team and Codex reviews, request time limits and retries, share previews, the next-meeting buttons, two
   phone layout fixes, and three fixes found while filming (form history, the long COVID example, YouTube
-  suggestions), and the addendum on the evidence page. Each says "Built-by: Claude (Bob unavailable)" and counts as not Bob (docs/CLAUDE-TASKS.md).
+  suggestions), the addendum on the evidence page, and the QR links for the apps. Each says "Built-by: Claude (Bob unavailable)" and counts as not Bob (docs/CLAUDE-TASKS.md).
 - Bob built the evidence page. The eval scripts, the labels and the single final test run were done
   outside Bob.
 - .bob/custom_modes.yaml defines a verbatim-only mode. No run used it.
