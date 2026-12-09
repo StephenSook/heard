@@ -88,6 +88,7 @@ class Deps:
     route: Callable[[str], str | None] | None = None
     removed: frozenset[str] = field(default_factory=frozenset)
     indexed: frozenset[str] | None = None
+    lookup: Callable[[str], "dict | None"] | None = None
 
 
 def ascii_punct(text: str) -> str:
@@ -271,6 +272,33 @@ def resting_reply(
     return _resting(notice_from(card_for(regex) if regex != "NONE" else None, card_for("UNAVAILABLE")))
 
 
+def play_result(
+    pick: dict,
+    meetings: dict,
+    notice: "dict | None",
+    wish: bool,
+) -> dict:
+    """Build the play response dict for a chosen chunk.
+
+    Returns the same dict that step h of ask() returns today.
+    """
+    m = meetings[pick["meeting_id"]]
+    clip = {f: pick[f] for f in _CLIP_FIELDS}
+    clip["words"] = mask_names([ascii_punct(w) for w in pick["words"]])
+    return {
+        "status": "play",
+        "clip": clip,
+        "label": (
+            "One person's experience. FDA patient meeting on "
+            + m["condition"] + ", " + m["date"]
+            + ", transcript page " + str(pick["page_start"])
+            + ", line " + str(pick["line_start"])
+        ),
+        "source_url": m["transcript_pdf_url"],
+        "notice": notice_from(notice, card_for("SELF_HARM")) if wish else notice,
+    }
+
+
 def ask(
     question: str,
     deps: Deps,
@@ -399,18 +427,31 @@ def ask(
 
     # h. Play.
     pick = results[best - 1]
-    m = deps.meetings[pick["meeting_id"]]
-    clip = {field: pick[field] for field in _CLIP_FIELDS}
-    clip["words"] = mask_names([ascii_punct(w) for w in pick["words"]])
-    return {
-        "status": "play",
-        "clip": clip,
-        "label": (
-            "One person's experience. FDA patient meeting on "
-            + m["condition"] + ", " + m["date"]
-            + ", transcript page " + str(pick["page_start"])
-            + ", line " + str(pick["line_start"])
-        ),
-        "source_url": m["transcript_pdf_url"],
-        "notice": notice_from(notice, card_for("SELF_HARM")) if wish else notice,
-    }
+    return play_result(pick, deps.meetings, notice, wish)
+
+
+def shared_clip(
+    chunk: "dict | None",
+    meetings: dict,
+    removed: "frozenset[str]",
+) -> dict:
+    """Return a play response for a clip fetched by id, or {"status": "not_found"}.
+
+    Returns not_found when:
+    - chunk is None (id not in index)
+    - the chunk id is in removed
+    - the chunk's meeting_id is not in meetings
+    - self_harm_method is true for the passage
+
+    When the passage contains a death wish, the 988 notice is attached (same as ask()).
+    """
+    if chunk is None:
+        return {"status": "not_found"}
+    if chunk.get("id") in removed:
+        return {"status": "not_found"}
+    if chunk.get("meeting_id") not in meetings:
+        return {"status": "not_found"}
+    passage = " ".join(chunk.get("words", []))
+    if self_harm_method(passage):
+        return {"status": "not_found"}
+    return play_result(chunk, meetings, None, death_wish(passage))

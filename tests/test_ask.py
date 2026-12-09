@@ -17,7 +17,9 @@ from api.ask import (
     death_wish,
     mask_names,
     notice_from,
+    play_result,
     self_harm_method,
+    shared_clip,
 )
 from api.ask import (
     input_ok,
@@ -969,3 +971,90 @@ def test_no_pinned_meeting_still_silences_outside_condition():
     assert out["status"] == "silent"
     assert "Parkinson" in out["message"]
     assert fake.search_calls == []
+
+
+# ---------------------------------------------------------------------------
+# B59: play_result and shared_clip
+# ---------------------------------------------------------------------------
+
+_PLAY_CHUNK = {
+    "id": "C26-12-3-0",
+    "meeting_id": "C26",
+    "video_id": "vid0",
+    "page_start": 12,
+    "line_start": 3,
+    "page_end": 12,
+    "line_end": 7,
+    "start_second": 100.0,
+    "end_second": 130.0,
+    "words": ["I", "sleep", "badly"],
+    "word_times": [100.0, 100.5, 101.0],
+    "interpolated": False,
+    "score": 1.0,
+}
+
+
+def test_play_result_builds_expected_dict():
+    out = play_result(_PLAY_CHUNK, MEETINGS, None, False)
+    assert out["status"] == "play"
+    assert out["clip"]["id"] == "C26-12-3-0"
+    assert out["clip"]["words"] == ["I", "sleep", "badly"]
+    assert "Sickle Cell Disease" in out["label"]
+    assert "transcript page 12" in out["label"]
+    assert "line 3" in out["label"]
+    assert out["source_url"] == MEETINGS["C26"]["transcript_pdf_url"]
+    assert out["notice"] is None
+
+
+def test_play_result_attaches_988_notice_on_death_wish():
+    out = play_result(_PLAY_CHUNK, MEETINGS, None, True)
+    assert out["notice"] is not None
+    assert any("988" in line for line in out["notice"]["lines"])
+
+
+def test_play_result_merges_existing_notice_with_988():
+    from api.safety import card_for
+    base_notice = card_for("DOSE_OR_MED_CHANGE")
+    out = play_result(_PLAY_CHUNK, MEETINGS, base_notice, True)
+    labels = [ln for ln in out["notice"]["lines"]]
+    text = " ".join(labels)
+    assert "988" in text
+
+
+def test_shared_clip_none_chunk_returns_not_found():
+    out = shared_clip(None, MEETINGS, frozenset())
+    assert out == {"status": "not_found"}
+
+
+def test_shared_clip_removed_id_returns_not_found():
+    removed = frozenset({_PLAY_CHUNK["id"]})
+    out = shared_clip(_PLAY_CHUNK, MEETINGS, removed)
+    assert out == {"status": "not_found"}
+
+
+def test_shared_clip_unknown_meeting_returns_not_found():
+    chunk = dict(_PLAY_CHUNK, meeting_id="C99")
+    out = shared_clip(chunk, MEETINGS, frozenset())
+    assert out == {"status": "not_found"}
+
+
+def test_shared_clip_self_harm_method_returns_not_found():
+    chunk = dict(_PLAY_CHUNK, words=["I", "overdosed", "on", "pills"])
+    out = shared_clip(chunk, MEETINGS, frozenset())
+    assert out == {"status": "not_found"}
+
+
+def test_shared_clip_known_id_plays():
+    out = shared_clip(_PLAY_CHUNK, MEETINGS, frozenset())
+    assert out["status"] == "play"
+    assert out["clip"]["id"] == "C26-12-3-0"
+    assert "Sickle Cell Disease" in out["label"]
+    assert out["notice"] is None
+
+
+def test_shared_clip_death_wish_carries_988_notice():
+    chunk = dict(_PLAY_CHUNK, words="three times I prayed to God to let me die".split())
+    out = shared_clip(chunk, MEETINGS, frozenset())
+    assert out["status"] == "play"
+    assert out["notice"] is not None
+    assert any("988" in line for line in out["notice"]["lines"])
