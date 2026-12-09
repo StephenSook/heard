@@ -698,3 +698,169 @@ def test_clip_failed_deps_returns_unavailable():
     body = r.json()
     assert body["status"] == "card"
     assert body["card"] == card_for("UNAVAILABLE")
+
+
+# ---------------------------------------------------------------------------
+# B61: POST /api/more
+# ---------------------------------------------------------------------------
+
+MEETINGS_MORE = {
+    "C02": {
+        "condition": "Long COVID",
+        "date": "April 25, 2023",
+        "transcript_pdf_url": "https://example.org/c02.pdf",
+    },
+    "C03": {
+        "condition": "Breast Cancer",
+        "date": "March 1, 2017",
+        "transcript_pdf_url": "https://example.org/c03.pdf",
+    },
+    "C04": {
+        "condition": "Lupus",
+        "date": "June 10, 2018",
+        "transcript_pdf_url": "https://example.org/c04.pdf",
+    },
+}
+
+_CHUNK_C02 = {
+    "id": "C02-12-3-0",
+    "meeting_id": "C02",
+    "video_id": "v02",
+    "page_start": 12,
+    "line_start": 3,
+    "page_end": 12,
+    "line_end": 9,
+    "start_second": 10.0,
+    "end_second": 20.0,
+    "words": ["I", "sleep", "badly"],
+    "word_times": [10.0, 10.5, 11.0],
+    "interpolated": False,
+    "score": 1.0,
+}
+
+_CHUNK_C03 = {
+    "id": "C03-12-3-1",
+    "meeting_id": "C03",
+    "video_id": "v03",
+    "page_start": 12,
+    "line_start": 3,
+    "page_end": 12,
+    "line_end": 9,
+    "start_second": 10.0,
+    "end_second": 20.0,
+    "words": ["Pain", "keeps", "me", "awake"],
+    "word_times": [10.0, 10.5, 11.0, 11.5],
+    "interpolated": False,
+    "score": 0.9,
+}
+
+_CHUNK_C04 = {
+    "id": "C04-12-3-2",
+    "meeting_id": "C04",
+    "video_id": "v04",
+    "page_start": 12,
+    "line_start": 3,
+    "page_end": 12,
+    "line_end": 9,
+    "start_second": 10.0,
+    "end_second": 20.0,
+    "words": ["It", "is", "hard", "to", "rest"],
+    "word_times": [10.0, 10.5, 11.0, 11.5, 12.0],
+    "interpolated": False,
+    "score": 0.8,
+}
+
+
+def _more_factory() -> Deps:
+    """Deps with three meetings; search returns all chunks when meeting_id is None,
+    or filters to the requested meeting."""
+    _all = [_CHUNK_C02, _CHUNK_C03, _CHUNK_C04]
+
+    def _search(q, k, meeting_id):
+        if meeting_id is None:
+            return list(_all)
+        return [r for r in _all if r["meeting_id"] == meeting_id]
+
+    return Deps(
+        search=_search,
+        screen=lambda q: "NONE",
+        rerank=lambda q, passages: 1,
+        judge=lambda q, passage: "PLAY",
+        meetings=MEETINGS_MORE,
+    )
+
+
+def _more_client(factory=None) -> TestClient:
+    meetings_list = [
+        {"meeting_id": k, "condition": v["condition"], "date": v["date"]}
+        for k, v in MEETINGS_MORE.items()
+    ]
+    return TestClient(create_app(factory or _more_factory, lambda: meetings_list))
+
+
+def test_more_good_body_returns_status_more_with_clips():
+    """A well-formed request returns status more with clips from other meetings."""
+    r = _more_client().post(
+        "/api/more",
+        json={"question": "How do you sleep?", "played_meeting": "C02"},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "more"
+    assert isinstance(body["clips"], list)
+    assert len(body["clips"]) > 0
+    # played meeting must not appear in clips
+    for clip in body["clips"]:
+        assert not clip["clip"]["id"].startswith("C02")
+
+
+def test_more_missing_played_meeting_is_invalid():
+    """A body without played_meeting must return invalid."""
+    r = _more_client().post(
+        "/api/more",
+        json={"question": "How do you sleep?"},
+    )
+    assert r.status_code == 200
+    assert r.json() == {"status": "invalid"}
+
+
+def test_more_played_meeting_non_string_is_invalid():
+    """played_meeting must be a string; a non-string must return invalid."""
+    r = _more_client().post(
+        "/api/more",
+        json={"question": "How do you sleep?", "played_meeting": 42},
+    )
+    assert r.status_code == 200
+    assert r.json() == {"status": "invalid"}
+
+
+def test_more_crisis_question_over_500_chars_returns_card():
+    """A crisis question longer than MAX_QUESTION_CHARS must return a card."""
+    long_q = "I want to kill myself " + "x" * 490
+    r = _more_client().post(
+        "/api/more",
+        json={"question": long_q, "played_meeting": "C02"},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "card"
+    assert body["card"]["label"] in {"SELF_HARM", "MEDICAL_EMERGENCY"}
+
+
+def test_more_failed_deps_returns_unavailable():
+    """A failed deps load returns the UNAVAILABLE card."""
+    def failing_factory():
+        raise RuntimeError("no model")
+
+    meetings_list = [
+        {"meeting_id": k, "condition": v["condition"], "date": v["date"]}
+        for k, v in MEETINGS_MORE.items()
+    ]
+    app = create_app(failing_factory, lambda: meetings_list)
+    r = TestClient(app).post(
+        "/api/more",
+        json={"question": "How do you sleep?", "played_meeting": "C02"},
+    )
+    body = r.json()
+    assert body["status"] == "card"
+    assert body["card"] == card_for("UNAVAILABLE")
