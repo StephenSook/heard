@@ -26,7 +26,37 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run pytest
-        run: pytest -m "not ingest and not model"
+        run: pytest -m "not ingest and not model and not ios_build"
+
+  ios-build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Test HeardKit
+        working-directory: ios/HeardKit
+        run: swift test
+
+      - name: Build the iPhone app for the simulator
+        working-directory: ios
+        run: >-
+          xcodebuild -project Heard.xcodeproj -scheme Heard
+          -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build/dd build
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pytest
+        run: pip install pytest
+
+      - name: Run built-app tests
+        run: pytest -m ios_build
 
   ingest-tests:
     runs-on: ubuntu-24.04

@@ -1,9 +1,12 @@
 """iOS App Store readiness checks -- standard library only."""
 import json
+import plistlib
 import struct
 import subprocess
 import os
 from pathlib import Path
+
+import pytest
 
 REPO = Path(__file__).parent.parent
 IOS = REPO / "ios"
@@ -63,11 +66,13 @@ def test_project_yml_appicon_name():
 # Built app checks (require a prior xcodebuild invocation)
 # ---------------------------------------------------------------------------
 
+@pytest.mark.ios_build
 def test_built_app_has_assets_car():
     car = APP / "Assets.car"
     assert car.exists(), f"Assets.car not found at {car}"
 
 
+@pytest.mark.ios_build
 def test_built_info_plist_has_cfbundleicons():
     plist = APP / "Info.plist"
     assert plist.exists(), f"Info.plist not found at {plist}"
@@ -108,6 +113,7 @@ def test_launch_colorset_colour_values():
             assert abs(fval - 0x11 / 255.0) < 0.01, f"{key} should be ~0.067, got {fval}"
 
 
+@pytest.mark.ios_build
 def test_built_info_plist_has_uilaunchscreen():
     plist = APP / "Info.plist"
     assert plist.exists(), f"Info.plist not found at {plist}"
@@ -126,23 +132,19 @@ def test_privacy_manifest_exists():
     assert PRIVACY_MANIFEST.exists(), f"PrivacyInfo.xcprivacy not found at {PRIVACY_MANIFEST}"
 
 
-def test_privacy_manifest_plutil_lint():
-    result = subprocess.run(
-        ["plutil", "-lint", str(PRIVACY_MANIFEST)],
-        capture_output=True, text=True,
-    )
-    assert result.returncode == 0, result.stderr
+def test_privacy_manifest_is_a_valid_plist():
+    # plistlib parses the same XML plist format plutil -lint checks, and
+    # runs on the Linux CI runner too.
+    with open(PRIVACY_MANIFEST, "rb") as f:
+        data = plistlib.load(f)
+    assert isinstance(data, dict)
 
 
 def test_privacy_manifest_tracking_false():
-    result = subprocess.run(
-        ["plutil", "-p", str(PRIVACY_MANIFEST)],
-        capture_output=True, text=True, check=True,
-    )
-    assert '"NSPrivacyTracking" => 0' in result.stdout or "NSPrivacyTracking" in result.stdout
-    # plutil -p renders false as 0
-    text = PRIVACY_MANIFEST.read_text()
-    assert "<false/>" in text
+    with open(PRIVACY_MANIFEST, "rb") as f:
+        data = plistlib.load(f)
+    assert data["NSPrivacyTracking"] is False
+    assert data["NSPrivacyTrackingDomains"] == []
 
 
 def test_privacy_manifest_userdefaults_ca92():
@@ -156,6 +158,7 @@ def test_project_yml_no_exempt_encryption():
     assert "ITSAppUsesNonExemptEncryption: false" in text
 
 
+@pytest.mark.ios_build
 def test_built_info_plist_no_exempt_encryption():
     plist = APP / "Info.plist"
     assert plist.exists(), f"Info.plist not found at {plist}"
@@ -172,6 +175,7 @@ def test_built_info_plist_no_exempt_encryption():
             break
 
 
+@pytest.mark.ios_build
 def test_built_info_plist_bundle_version():
     plist = APP / "Info.plist"
     assert plist.exists(), f"Info.plist not found at {plist}"
@@ -188,6 +192,7 @@ def test_built_info_plist_bundle_version():
         raise AssertionError("CFBundleVersion not found in Info.plist")
 
 
+@pytest.mark.ios_build
 def test_built_app_has_privacy_manifest():
     privacy = APP / "PrivacyInfo.xcprivacy"
     assert privacy.exists(), f"PrivacyInfo.xcprivacy not found in .app bundle at {privacy}"
