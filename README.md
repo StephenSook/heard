@@ -44,7 +44,7 @@ Live: https://heard-voices.vercel.app
    A regex screen runs first with no network. If any check fails, Heard fails
    closed: no clip.
 
-The safety screen is tested against 170 synthetic cases in `tests/vectors.json`.
+The safety screen is tested against 180 synthetic cases in `tests/vectors.json`.
 
 ## Check the numbers yourself
 
@@ -52,23 +52,39 @@ Every published number is re-scored from files in this repo, with no key and no
 model:
 
 ```
+pip install -r requirements.txt
+python -m evals.verify data/evidence/test.json data/evidence/test-labels.tsv data/evidence/test-questions.tsv data/evidence/test-gates.json
 python -m evals.verify data/evidence/dev.json data/evidence/dev-labels.tsv data/evidence/dev-questions.tsv data/evidence/dev-gates.json
 ```
 
-It prints MATCH or MISMATCH. The running app does the same check at
-`GET /api/evidence`. The test questions stay sealed until one final run; their hash,
-the scoring rule, and what the check can and cannot prove are in `evals/README.md`.
+Each prints MATCH or MISMATCH. The running app does the same check at
+`GET /api/evidence`. The test questions were sealed by hash and run once, on
+December 8; the hash, the scoring rule, and what the check can and cannot prove are
+in `evals/README.md`.
 
 ## Run it
 
+The fastest way to try Heard is the live site above; no account or key is needed.
+
+To run the tests and the checks above on your own machine:
+
 ```
 pip install -r requirements.txt
-python -m pipeline.get_model        # downloads the embedding model and checks every file's sha256
-uvicorn main:app --port 8000        # needs OPENROUTER_API_KEY for /api/ask (see .env.example)
-pytest
+pytest -m "not ingest and not model and not ios_build"
 ```
 
-Building the index needs the FDA transcripts and word timing on your machine.
+To run the API yourself you also need the search index, which this repo does not
+ship: it holds transcript text, and court-reporter transcript text is kept out of
+git. Build it from FDA's public transcript PDFs and word timing, then start the API:
+
+```
+python -m pipeline.fetch                                  # FDA transcript PDFs into data/raw/
+python -m pipeline.build_offsets --timing-dir PATH        # needs whisper.cpp word-timing files
+python -m pipeline.get_model                              # embedding model, sha256 checked
+python -m pipeline.index                                  # data/index/
+uvicorn main:app --port 8000                              # needs OPENROUTER_API_KEY (see .env.example)
+```
+
 `AGENTS.md` lists every command.
 
 ## Built with IBM Bob

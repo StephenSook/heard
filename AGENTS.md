@@ -97,7 +97,7 @@ No em dashes, no en dashes, no curly quotes, no ellipsis character.
   rerank -> PLAY/SILENT judge. If the question signals emergency or self-harm, show
   911/988 card and play nothing.
   Safety categories: DOSE_OR_MED_CHANGE, IDENTITY, MEDICAL_EMERGENCY, NONE,
-  SELF_HARM. See tests/vectors.json (170 synthetic cases).
+  SELF_HARM. See tests/vectors.json (180 synthetic cases).
 - **Custom mode**: verbatim-only mode may edit only api/answer.py and tests/.
 - **Hook**: the pre-commit hook blocks any double-quoted passage longer than 25 words
   that appears in the source transcript, because transcript text must not enter git;
