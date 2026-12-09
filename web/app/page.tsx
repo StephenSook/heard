@@ -503,7 +503,11 @@ export default function Home() {
           const { question: q, meetingId: mid } = prefillFrom(window.location.search, ids);
           // After a retry the person may have typed already; keep what they typed.
           if (q) setQuestion((cur) => cur || q);
-          if (mid) setMeetingId((cur) => cur ?? mid);
+          if (mid) {
+            // Nothing can be picked before the list loads, so the deck turns to it too.
+            setMeetingId((cur) => cur ?? mid);
+            setSpinTo(mid);
+          }
         }
         bumpLoader("meetings");
       })

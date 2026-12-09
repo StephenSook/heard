@@ -34,3 +34,12 @@ test("q with encoded spaces and a question mark", () => {
   const { question } = prefillFrom("?q=" + raw, IDS);
   assert.equal(question, "What does it mean?");
 });
+
+test("a meeting from the address also turns the deck to its tape", async () => {
+  const { readFileSync } = await import("node:fs");
+  const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+  const i = page.indexOf("prefillFrom(window.location.search, ids)");
+  assert.ok(i > 0);
+  const block = page.slice(i, i + 400);
+  assert.match(block, /setSpinTo\(mid\)/);
+});
