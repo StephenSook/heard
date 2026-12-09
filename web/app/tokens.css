@@ -994,3 +994,63 @@ html.safety .deck-wrapper::before {
   white-space: pre;
   max-width: 100%;
 }
+
+/* ---------------------------------------------------------------------------
+   Print card (appointment)
+   ---------------------------------------------------------------------------
+   On screen the card is hidden. On print it is the only thing visible.
+*/
+
+.print-card {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .print-card,
+  .print-card * {
+    visibility: visible;
+  }
+
+  .print-card {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    color: #000000;
+    background: #ffffff;
+    font-family: Georgia, "Times New Roman", Times, serif;
+    font-size: 12pt;
+    line-height: 1.5;
+  }
+
+  .print-card h2 {
+    font-size: 14pt;
+    margin: 0 0 0.5em;
+    text-transform: none;
+    letter-spacing: normal;
+    font-weight: bold;
+  }
+
+  .print-card blockquote {
+    margin: 0.5em 0 0.5em 1.5em;
+    font-style: italic;
+  }
+
+  .print-card p {
+    margin: 0.3em 0;
+    color: #000000;
+    background: none;
+  }
+
+  * {
+    background-color: transparent !important;
+    background-image: none !important;
+    color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

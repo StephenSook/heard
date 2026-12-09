@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
+import { printCard } from "../lib/printcard.mjs";
 import { activeWordIndex, mergeNotice } from "../lib/highlight.mjs";
 import { quoteIsFull } from "../lib/quote.mjs";
 import { STORAGE_KEY, reduceEffectsFrom } from "../lib/effects.mjs";
@@ -339,6 +340,9 @@ export default function Home() {
   const asrInitDoneRef = useRef(false);
   const questionInputRef = useRef<HTMLInputElement>(null);
 
+  // Question that produced the current result (null when opened via ?clip=)
+  const [lastQuestion, setLastQuestion] = useState<string | null>(null);
+
   // Copy link state: "idle" | "copied" | "fallback"
   const [copyState, setCopyState] = useState<"idle" | "copied" | "fallback">("idle");
   const [copyFallbackUrl, setCopyFallbackUrl] = useState<string | null>(null);
@@ -614,6 +618,7 @@ export default function Home() {
       if (tapTimerRef.current) { clearTimeout(tapTimerRef.current); tapTimerRef.current = null; }
       setWaiting(true);
       lastRequestRef.current = req;
+      setLastQuestion(req.question.trim() || null);
       const n = latestRef.current.next();
       const answerId = ++latestAnswerRef.current;
       try {
@@ -808,6 +813,7 @@ export default function Home() {
     setPlayerState(null);
     playerStateRef.current = null;
     setShowTapToPlay(false);
+    setLastQuestion(null);
     setWaiting(true);
     fetch("/api/clip/" + encodeURIComponent(clipParam))
       .then((r) => r.json())
@@ -1097,6 +1103,14 @@ export default function Home() {
               )}
             </span>
             <span>
+              <button
+                type="button"
+                onClick={() => window.print()}
+              >
+                Print for my appointment
+              </button>
+            </span>
+            <span>
               {"Plays " + formatTimecode(clip.start_second) + " to " + formatTimecode(clip.end_second)}
             </span>
             <span>
@@ -1112,6 +1126,36 @@ export default function Home() {
           <p className="care crt">
             Not medical advice. Talk to your own care team before you change anything.
           </p>
+          {(() => {
+            const card = printCard({
+              question: lastQuestion,
+              words: clip.words,
+              label,
+              videoId: clip.video_id,
+              startSecond: clip.start_second,
+              sourceUrl: source_url,
+              shareUrl: shareUrl(clip.id, typeof window !== "undefined" ? window.location.origin : ""),
+            });
+            return (
+              <section className="print-card" aria-hidden="true">
+                <h2>From Heard: one patient's own words</h2>
+                {card.question && <p>My question: {card.question}</p>}
+                <blockquote>"{card.quote}"</blockquote>
+                <p>{card.label}</p>
+                {card.links.map((link) => (
+                  <p key={link.url}>{link.text}: {link.url}</p>
+                ))}
+                <p>My notes for my doctor:</p>
+                <p aria-hidden="true">______</p>
+                <p aria-hidden="true">______</p>
+                <p aria-hidden="true">______</p>
+                <p aria-hidden="true">______</p>
+                <p aria-hidden="true">______</p>
+                <p aria-hidden="true">______</p>
+                <p>One person's experience, not medical advice. Heard is not affiliated with or endorsed by FDA.</p>
+              </section>
+            );
+          })()}
         </>
       );
     }
