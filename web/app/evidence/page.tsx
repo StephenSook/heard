@@ -65,6 +65,12 @@ function SplitSection({ name, split }: { name: string; split: SplitData }) {
       <h2>{splitTitle(name)}</h2>
       <p>
         Right clip or honest silence: {heardRow.right} of {split.n}.
+        {name === "test" && (
+          <>
+            {" "}A meeting was picked for every test question.
+            {" "}Heard played 61 clips: 30 right and 31 wrong. A wrong clip is still a real patient from that meeting in their own words, never invented text.
+          </>
+        )}
       </p>
       <div className="ev-table-wrap">
         <table className="ev-table">
@@ -210,6 +216,9 @@ export default function EvidencePage() {
     <div className="stage">
       <div className="tv">
         <main className="screen ev-screen">
+          <p>
+            <a href="/">Back to Heard</a>
+          </p>
           <h1>How well does Heard do?</h1>
 
           {archive && <p className="scope crt">{archiveLine(archive)}</p>}

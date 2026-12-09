@@ -893,6 +893,7 @@ html.safety .deck-wrapper::before {
 .ev-screen {
   font-size: max(14px, calc(16 * var(--u, 1px)));
   overflow-y: auto;
+  max-width: 75ch;
 }
 
 .ev-screen h1,

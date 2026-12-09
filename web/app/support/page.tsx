@@ -10,10 +10,13 @@ export default function SupportPage() {
     <div className="stage">
       <div className="tv">
         <main className="screen ev-screen">
+          <p>
+            <a href="/">Back to Heard</a>
+          </p>
           <h1>Help</h1>
 
           <p>
-            Heard plays the exact moment a real patient or caregiver answered a
+            Heard plays the matching moment a real patient or caregiver answered a
             health question at a public FDA patient meeting, or tells you
             honestly when it can't find one.
           </p>
@@ -25,8 +28,7 @@ export default function SupportPage() {
               Pick a meeting first if you want one condition only.
             </li>
             <li>
-              Heard plays the clip at the second it starts and shows the FDA
-              transcript page and line.
+              Heard plays the matching moment, with the FDA transcript page and line.
             </li>
             <li>
               If Heard can't find a clear answer at the meetings, it says so

@@ -10,6 +10,9 @@ export default function PrivacyPage() {
     <div className="stage">
       <div className="tv">
         <main className="screen ev-screen">
+          <p>
+            <a href="/">Back to Heard</a>
+          </p>
           <h1>Privacy and terms</h1>
 
           <h2>What happens to your question</h2>
@@ -90,23 +93,23 @@ export default function PrivacyPage() {
             <li>
               If you spoke at one of these meetings, or you are family or a
               caregiver of someone who did, use "Ask to remove this clip" under
-              the clip, on this website or in the iPhone app. It opens a short
-              form on GitHub; a free GitHub account is needed. Heard removes
-              the clip within 7 days, and a removed clip never plays again.
+              the clip, on this website or in the iPhone app. It opens a public
+              GitHub issue; you do not need to say who you are on it. Heard
+              removes the clip within 7 days, and a removed clip never plays again.
             </li>
           </ul>
 
           <h2>Your choices</h2>
           <ul>
             <li>
-              Heard saves nothing about you, so there is nothing to delete or
-              download.
+              The only thing Heard saves on your device is your Reduce effects
+              choice. There is nothing else to delete or download.
             </li>
             <li>
               In the iPhone app, tap Withdraw consent at the bottom of the
               screen. The first screen comes back, and the app sends nothing
               until you agree again. On the website, stop asking questions;
-              nothing is stored.
+              nothing else is stored.
             </li>
             <li>
               Questions, problems or privacy requests: open an issue on GitHub
@@ -117,8 +120,8 @@ export default function PrivacyPage() {
                 rel="noopener noreferrer"
               >
                 github.com/StephenSook/heard/issues
-              </a>{" "}
-              (a free GitHub account is needed).
+              </a>
+              .
             </li>
           </ul>
 

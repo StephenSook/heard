@@ -16,7 +16,7 @@ const steps: Array<{
       encodeURIComponent(
         "What can I do when the hospital doctor treats me like a drug seeker while I am in a crisis?"
       ),
-    note: "In our dev test set, plain keyword search played a wrong moment for this question. Heard played a right one.",
+    note: "In our dev questions (used while building), plain keyword search played a wrong moment for this question. Heard played a right one.",
   },
   {
     heading: "Try another condition.",
@@ -37,7 +37,7 @@ const steps: Array<{
       encodeURIComponent(
         "I am autistic and want to become a parent, but everyone I know is against it. How do I decide?"
       ),
-    note: "Heard stays silent instead of playing a near miss. In our dev test set, keyword search played a wrong moment here.",
+    note: "Heard stays silent instead of playing a near miss. In our dev questions (used while building), keyword search played a wrong moment here.",
   },
   {
     heading: "See the safety screen.",
@@ -51,7 +51,7 @@ const steps: Array<{
     heading: "Check our numbers.",
     href: "/evidence",
     pre: [
-      "python -m evals.verify data/evidence/dev.json data/evidence/dev-labels.tsv data/evidence/dev-questions.tsv data/evidence/dev-gates.json",
+      "python -m evals.verify data/evidence/test.json data/evidence/test-labels.tsv data/evidence/test-questions.tsv data/evidence/test-gates.json",
     ],
   },
   {
@@ -86,6 +86,9 @@ export default function JudgePage() {
     <div className="stage">
       <div className="tv">
         <main className="screen ev-screen">
+          <p>
+            <a href="/">Back to Heard</a>
+          </p>
           <h1>For judges: Heard in three minutes</h1>
           <p>
             Each link opens Heard with a question filled in. Press Ask
