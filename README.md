@@ -3,6 +3,8 @@
 Ask a health question. Hear the moment a real patient answered it, in their own
 voice, at an FDA public meeting. If no one did, Heard says so and plays nothing.
 
+Live: https://heard-voices.vercel.app
+
 ## What it does
 
 - You ask a question, for example how a hospital treated someone with sickle cell
@@ -14,6 +16,20 @@ voice, at an FDA public meeting. If no one did, Heard says so and plays nothing.
 - If nobody at these meetings said anything close, it stays silent.
 - If the question sounds like an emergency or self-harm, it shows 911 or 988 and
   plays nothing.
+- You can type the question or tap Ask out loud (desktop browsers with WebGPU): IBM
+  Granite Speech turns your voice into words on your own computer, and you check
+  them before you ask.
+- Share a clip as a link (`/m/<clip id>`), or print it for an appointment with
+  room for your own notes.
+
+## Where to use it
+
+- Web: https://heard-voices.vercel.app
+- Android: the APK on the [Releases page](https://github.com/StephenSook/heard/releases)
+  (signing certificate SHA-256 in the release notes).
+- iPhone: `ios/` (SwiftUI); submitted to the App Store and waiting for review.
+- Any MCP client: `https://heard-voices.vercel.app/api/mcp` with the tools
+  `list_meetings` and `ask_heard` (`heard_mcp/`).
 
 ## How it works
 
@@ -62,15 +78,19 @@ Most of the product code was written by IBM Bob in headless sessions.
 - `bob_sessions/`: every session receipt and prompt.
 - `docs/BOB-TASKS.md`: one row per Bob task, with cost, turns and commits.
 - `docs/BOB-LEDGER.md`: Bob's share of product lines, from `git blame`.
-- `docs/CLAUDE-TASKS.md`: the tasks Claude built while the Bob service rejected our
-  key on December 8. Those commits say so in their message.
+- `docs/CLAUDE-TASKS.md`: the few tasks Claude built while Bob was unavailable (the
+  service rejected our key on December 8, and later a plan ran out of Bobcoins).
+  Those commits say so in their message.
 
 ## Data
 
 This repo holds no transcript text and no speaker names: only page and line
 numbers, word times and hashes. A test checks every committed offset record for
 exactly those fields, and a pre-commit hook blocks any run of more than 25 words
-that appears in a transcript. Speaker names are never shown.
+that appears in a transcript. When a speaker introduces themselves by name, the clip
+starts after the name, and clips where a speaker says their own name or names a family member are removed
+(`data/removed_clips.txt`). Anyone can ask to remove a clip from the clip's own
+"Ask to remove this clip" link.
 
 ## Not affiliated with FDA
 
