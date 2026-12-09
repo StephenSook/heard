@@ -139,6 +139,10 @@ B52 (indirect hopelessness to the 988 card) and B53 (named silence for 32 illnes
 
 B53c and B53d (added after the same final run, not re-scored) tie that check to the meetings really in the index. As first shipped, B53c received all 29 manifest meetings and changed nothing live; B53d passes the 20 indexed meetings, and the numbers below are measured against those 20. It changes none of the 172 scored questions (65 dev, 107 test, all on indexed meetings). Of the 72 questions on meetings outside the index, which were already left out of scoring, 62 now get "Heard can't play the FDA meeting about <condition> yet." instead of a clip from another meeting; the other 10 do not name their condition.
 
+B57 to B58b and B66 (added after the same final run, not re-scored) fix the safety screen and the condition gate: spelled-out pill counts count as a stated dose, a long crisis question gets its card instead of "invalid", the self-harm card adds 911 for danger or trouble breathing, the "haemophilia" and "hemophilia" spellings both match (B58 broke the US spelling; B66 fixed it), hyphens are normalised (B58b repaired the alpha-1 pattern that broke), and a pinned meeting skips the outside-condition check. Each fix was checked against the question text of all 92 dev and 152 test questions, comparing the final-run `api/safety.py` (1c09f43) and the B53d `api/conditions.py` (6012fa6) with the fixed versions: `regex_screen` changes 1 question (C15-08, the B52 change above), and `dose_stated`, `dose_asked` and `outside_condition` change 0. No label was opened and no answer was run.
+
+B59, B60, B63 and B64 add share links, Ask out loud (speech to text in the browser; the person checks the words before asking) and a printable appointment card. None of them changes how an answer is chosen.
+
 ## "Hear more patients" (dev only, not shipped)
 
 B61 added `more()`: for one question it runs the same ask() chain in up to three other
