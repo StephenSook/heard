@@ -775,5 +775,13 @@
     "receipt_slugs": [
       "49-ios-app-icon-and-launch"
     ]
+  },
+  "B49b": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "49b-ios-store-declarations-and-consent.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "49b-ios-store-declarations-and-consent"
+    ]
   }
 }
