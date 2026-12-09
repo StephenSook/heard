@@ -13,6 +13,7 @@ import { CHANNEL_FRAMES } from "../lib/channel.mjs";
 import { scrollTopFor } from "../lib/wordwindow.mjs";
 import { hrefForLine } from "../lib/cardlinks.mjs";
 import { UNAVAILABLE_CARD } from "../lib/offline_card.mjs";
+import { formatLength, reportLink, archiveLine } from "../lib/backlabel.mjs";
 import Loader from "./Loader";
 import Deck from "./Deck";
 
@@ -24,6 +25,15 @@ interface Meeting {
   meeting_id: string;
   condition: string;
   date: string;
+  video_seconds?: number | null;
+  report_url?: string | null;
+  report_source?: string | null;
+}
+
+interface Archive {
+  meetings: number;
+  hours: number;
+  passages: number;
 }
 
 interface Notice {
@@ -268,6 +278,7 @@ function ChannelChange() {
 export default function Home() {
   const [reduceEffects, setReduceEffects] = useState(false);
   const [meetings, setMeetings] = useState<Meeting[]>([]);
+  const [archive, setArchive] = useState<Archive | null>(null);
   const [meetingId, setMeetingId] = useState<string | null>(null);
   const [question, setQuestion] = useState("");
   const [waiting, setWaiting] = useState(false);
@@ -358,6 +369,7 @@ export default function Home() {
       .then((data) => {
         const loaded: Meeting[] = data.meetings ?? [];
         setMeetings(loaded);
+        setArchive(data.archive ?? null);
         if (!prefillDoneRef.current) {
           prefillDoneRef.current = true;
           const ids = loaded.map((m) => m.meeting_id);
@@ -847,6 +859,26 @@ export default function Home() {
             spinTo={spinTo}
             playingId={playingMeetingId}
           />
+
+          {meetings.length > 0 && (() => {
+            if (meetingId !== null) {
+              const sel = meetings.find((m) => m.meeting_id === meetingId);
+              if (!sel) return null;
+              const len = formatLength(sel.video_seconds ?? null);
+              const link = reportLink(sel);
+              if (!len && !link) return null;
+              return (
+                <p className="scope crt">
+                  {len}{len && link ? " -- " : ""}{link ? (
+                    <a href={link.href} target="_blank" rel="noopener noreferrer">{link.text}</a>
+                  ) : null}
+                </p>
+              );
+            }
+            const line = archiveLine(archive);
+            if (!line) return null;
+            return <p className="scope crt">{line}</p>;
+          })()}
 
           {meetings.length > 0 && (
             <p className="scope crt">
