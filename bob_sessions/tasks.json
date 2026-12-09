@@ -927,5 +927,13 @@
     "receipt_slugs": [
       "62-more-patients-web"
     ]
+  },
+  "B63": {
+    "plan_step": "Lane C item 4 (ask out loud)",
+    "prompt_file": "63-ask-out-loud-web.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "63-ask-out-loud-web"
+    ]
   }
 }
