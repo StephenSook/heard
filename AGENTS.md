@@ -37,6 +37,9 @@ python -m pipeline.get_model
 # build the search index (data/index/, gitignored, ships in the deploy bundle)
 python -m pipeline.index
 
+# drop clips on data/removed_clips.txt from the built index (keeps their words out of the bundle)
+python scripts/prune_index.py data/index data/removed_clips.txt
+
 # run the API locally (port 8000; the web dev server proxies /api to it)
 uvicorn main:app --port 8000
 
