@@ -759,5 +759,13 @@
     "receipt_slugs": [
       "47d-android-safe-links"
     ]
+  },
+  "B45": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "45-android-release-signing.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "45-android-release-signing"
+    ]
   }
 }
