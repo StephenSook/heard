@@ -385,6 +385,12 @@ struct ContentView: View {
                     .font(.caption)
             }
 
+            // Share this clip
+            if !unsafeClip, let shareURL = Examples.shareClipURL(clipID: clip.id) {
+                ShareLink("Share this clip", item: shareURL, message: Text(label))
+                    .font(.caption)
+            }
+
             // Medical advice disclaimer
             Text("Not medical advice. Talk to your own care team before you change anything.")
                 .font(.caption)

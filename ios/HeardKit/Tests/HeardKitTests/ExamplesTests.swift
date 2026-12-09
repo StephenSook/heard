@@ -30,6 +30,37 @@ final class ExamplesTests: XCTestCase {
         }
     }
 
+    // MARK: - shareClipURL
+
+    func testShareClipURLValidID() {
+        // A well-formed id returns the share URL.
+        let url = Examples.shareClipURL(clipID: "C26-1-2-3")
+        XCTAssertNotNil(url)
+        XCTAssertEqual(url?.absoluteString, "https://heard-voices.vercel.app/m/C26-1-2-3")
+    }
+
+    func testShareClipURLPathTraversal() {
+        // "../x" must not produce a URL.
+        XCTAssertNil(Examples.shareClipURL(clipID: "../x"))
+    }
+
+    func testShareClipURLTwoGroupsOnly() {
+        // "C26-1" has only one dash group -- not three.
+        XCTAssertNil(Examples.shareClipURL(clipID: "C26-1"))
+    }
+
+    func testShareClipURLTrailingNewline() {
+        // A trailing newline must not be accepted.
+        XCTAssertNil(Examples.shareClipURL(clipID: "C26-1-1-0\n"))
+    }
+
+    func testShareClipURLNonASCIIDigit() {
+        // A non-ASCII digit in the id must be rejected.
+        // U+FF10 is the fullwidth digit zero.
+        let id = "C26-\u{FF10}-1-0"
+        XCTAssertNil(Examples.shareClipURL(clipID: id))
+    }
+
     // MARK: - removeClipURL
 
     func testRemoveClipURLStructure() {
