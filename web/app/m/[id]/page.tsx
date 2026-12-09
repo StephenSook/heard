@@ -2,22 +2,27 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { isClipId } from "../../../lib/share.mjs";
-import { isPreviewBot, shareTitle, SHARE_DESCRIPTION } from "../../../lib/sharemeta.mjs";
+import { apiOrigin, isPreviewBot, shareTitle, SHARE_DESCRIPTION } from "../../../lib/sharemeta.mjs";
 
 interface Props {
   params: Promise<{ id: string }>;
 }
 
 // The clip's label from Heard's own API, or null. Only link preview bots reach this.
+// The origin comes from the deployment, never from a request header, and a
+// redirect counts as a failure, so this fetch cannot be sent to another server.
 // 8 s covers a cold API start (measured 4.2 s); a timeout falls back to the generic card.
 async function clipLabel(id: string): Promise<string | null> {
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host");
-  if (!host) return null;
-  const proto = h.get("x-forwarded-proto") ?? "https";
+  const origin = apiOrigin({
+    NODE_ENV: process.env.NODE_ENV,
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    VERCEL_URL: process.env.VERCEL_URL,
+  });
+  if (!origin) return null;
   try {
-    const res = await fetch(`${proto}://${host}/api/clip/${encodeURIComponent(id)}`, {
+    const res = await fetch(`${origin}/api/clip/${encodeURIComponent(id)}`, {
       cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return null;
