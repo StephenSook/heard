@@ -437,13 +437,35 @@ const CLIP = {
   interpolated: false,
 };
 
+const PLAY_REPLY = {
+  status: "play",
+  clip: CLIP,
+  label: "One person's experience. Meeting, 2020-01-01, transcript page 1, line 2",
+  source_url: "https://www.fda.gov/media/1/download",
+  notice: null,
+};
+
 test("isAnswer: every reply the page draws is accepted", () => {
   assert.ok(isAnswer({ status: "invalid" }));
   assert.ok(isAnswer({ status: "invalid", reason: "too_long" }));
   assert.ok(isAnswer({ status: "silent", message: "No one spoke to that." }));
+  assert.ok(isAnswer({ status: "silent", message: "No one spoke to that.", notice: { lines: ["Call: 988"], links: [] } }));
   assert.ok(isAnswer({ status: "resting", message: "Busy.", notice: null }));
   assert.ok(isAnswer({ status: "card", card: { label: "SELF_HARM", play: false, lines: ["Call: 988"], links: [] } }));
-  assert.ok(isAnswer({ status: "play", clip: CLIP, label: "One person's experience.", source_url: "x", notice: null }));
+  assert.ok(isAnswer(PLAY_REPLY));
+  assert.ok(isAnswer({ ...PLAY_REPLY, clip: { ...CLIP, word_times: [1, null] , words: ["a", "b"] } }));
+});
+
+test("isAnswer: every real safety card passes, and the offline card", async () => {
+  const rules = JSON.parse(readFileSync(new URL("../../data/safety_rules.json", import.meta.url), "utf8"));
+  const labels = Object.keys(rules.cards);
+  assert.ok(labels.length >= 5, "walked the real cards");
+  for (const label of labels) {
+    const card = { label, play: false, lines: rules.cards[label].lines, links: rules.cards[label].links };
+    assert.ok(isAnswer({ status: "card", card }), label);
+  }
+  const { UNAVAILABLE_CARD } = await import("./offline_card.mjs");
+  assert.ok(isAnswer({ status: "card", card: UNAVAILABLE_CARD }));
 });
 
 test("isAnswer: unknown or broken replies are refused", () => {
@@ -455,6 +477,43 @@ test("isAnswer: unknown or broken replies are refused", () => {
   assert.ok(!isAnswer({ status: "card", card: { label: "SELF_HARM" } }));
   assert.ok(!isAnswer({ status: "play" }));
   assert.ok(!isAnswer({ status: "play", clip: { ...CLIP, words: undefined } }));
+});
+
+test("isAnswer: a card with no lines is refused (it would show only the button)", () => {
+  assert.ok(!isAnswer({ status: "card", card: { label: "SELF_HARM", play: false, lines: [], links: [] } }));
+});
+
+test("isAnswer: a card with a line that is not text is refused (it would crash the page)", () => {
+  assert.ok(!isAnswer({ status: "card", card: { label: "SELF_HARM", play: false, lines: ["Call: 988", 988], links: [] } }));
+  assert.ok(!isAnswer({ status: "card", card: { label: "SELF_HARM", play: false, lines: ["Call: 988", ""], links: [] } }));
+  assert.ok(!isAnswer({ status: "card", card: { label: "SELF_HARM", play: false, lines: ["Chat"], links: [5] } }));
+});
+
+test("isAnswer: a card with an unknown label is refused", () => {
+  assert.ok(!isAnswer({ status: "card", card: { label: "SOMETHING_ELSE", play: false, lines: ["Call: 988"], links: [] } }));
+  assert.ok(!isAnswer({ status: "card", card: { play: false, lines: ["Call: 988"], links: [] } }));
+});
+
+test("isAnswer: a clip missing what the page draws is refused", () => {
+  const broken = [
+    { ...CLIP, id: 7 },
+    { ...CLIP, video_id: null },
+    { ...CLIP, start_second: "1" },
+    { ...CLIP, end_second: undefined },
+    { ...CLIP, words: ["ok", 3] },
+    { ...CLIP, word_times: [1, "2"] },
+    { ...CLIP, word_times: undefined },
+  ];
+  for (const clip of broken) assert.ok(!isAnswer({ ...PLAY_REPLY, clip }), JSON.stringify(clip));
+  assert.ok(!isAnswer({ ...PLAY_REPLY, label: 5 }));
+  assert.ok(!isAnswer({ ...PLAY_REPLY, source_url: undefined }));
+});
+
+test("isAnswer: a notice or message the page cannot draw is refused", () => {
+  assert.ok(!isAnswer({ ...PLAY_REPLY, notice: { lines: [988], links: [] } }));
+  assert.ok(!isAnswer({ ...PLAY_REPLY, notice: { lines: ["Call: 988"] } }));
+  assert.ok(!isAnswer({ status: "silent", message: { text: "x" } }));
+  assert.ok(!isAnswer({ status: "resting", message: "Busy.", notice: "x" }));
 });
 
 // ---------------------------------------------------------------------------

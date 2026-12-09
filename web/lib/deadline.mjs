@@ -171,27 +171,76 @@ export function meetingListFrom(data) {
 
 const ANSWER_STATUSES = new Set(["invalid", "silent", "resting", "card", "play"]);
 
+// The cards the page knows: the four safety cards in data/safety_rules.json
+// and the outage card.
+export const CARD_LABELS = Object.freeze([
+  "SELF_HARM",
+  "MEDICAL_EMERGENCY",
+  "DOSE_OR_MED_CHANGE",
+  "IDENTITY",
+  "UNAVAILABLE",
+]);
+
+function isTextList(list) {
+  return Array.isArray(list) && list.every((x) => typeof x === "string");
+}
+
+// A notice (help lines above an answer) is optional; when present the page
+// draws every line and link.
+function noticeOk(notice) {
+  if (notice === undefined || notice === null) return true;
+  return typeof notice === "object" && isTextList(notice.lines) && isTextList(notice.links);
+}
+
+function cardOk(card) {
+  return (
+    Boolean(card) &&
+    typeof card === "object" &&
+    CARD_LABELS.includes(card.label) &&
+    isTextList(card.lines) &&
+    card.lines.length > 0 &&
+    card.lines.every((line) => line.trim().length > 0) &&
+    isTextList(card.links)
+  );
+}
+
+function clipOk(clip) {
+  return (
+    Boolean(clip) &&
+    typeof clip === "object" &&
+    typeof clip.id === "string" &&
+    typeof clip.video_id === "string" &&
+    typeof clip.start_second === "number" &&
+    typeof clip.end_second === "number" &&
+    isTextList(clip.words) &&
+    Array.isArray(clip.word_times) &&
+    clip.word_times.every((t) => t === null || typeof t === "number")
+  );
+}
+
 /**
  * True when an /api/ask or /api/clip reply is one the page knows how to draw.
- * Anything else (an unknown status, a card without lines, a clip without
- * words) is treated like a failed call, so the page never shows a blank
- * answer or crashes on a missing field.
+ * Anything else is treated like a failed call and gets the outage card
+ * (911 and 988), so the page never shows a blank answer, a safety card with
+ * no lines, or crashes on a field it cannot draw:
+ * - card: a known label, at least one non-empty text line, text links;
+ * - play: the clip fields the page draws, a text label and source link;
+ * - silent and resting: a text message;
+ * - any notice: text lines and links.
  */
 export function isAnswer(data) {
   if (!data || typeof data !== "object" || !ANSWER_STATUSES.has(data.status)) return false;
-  if (data.status === "card") {
-    const card = data.card;
-    return Boolean(card) && Array.isArray(card.lines) && Array.isArray(card.links);
-  }
+  if (data.status === "card") return cardOk(data.card);
   if (data.status === "play") {
-    const clip = data.clip;
     return (
-      Boolean(clip) &&
-      typeof clip.id === "string" &&
-      typeof clip.video_id === "string" &&
-      Array.isArray(clip.words) &&
-      Array.isArray(clip.word_times)
+      clipOk(data.clip) &&
+      typeof data.label === "string" &&
+      typeof data.source_url === "string" &&
+      noticeOk(data.notice)
     );
+  }
+  if (data.status === "silent" || data.status === "resting") {
+    return typeof data.message === "string" && noticeOk(data.notice);
   }
   return true;
 }
