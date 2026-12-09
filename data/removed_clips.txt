@@ -1454,3 +1454,37 @@ C28-97-4-0
 C29-102-11-0
 C29-115-17-67
 C29-199-21-0
+
+# Removed by the maintainers on 2026-12-09, same name review on the four meetings added that day
+# (first-name lists, every hit read in full): a speaker's own name, a family member or friend named, or a
+# speaker called by name.
+C03-60-1-0
+C03-87-19-128
+C15-147-10-0
+C15-147-10-61
+C15-160-15-159
+C15-166-10-218
+C15-166-10-81
+C15-36-6-548
+C22-115-18-0
+C22-121-8-485
+C22-140-17-0
+C22-140-17-58
+C22-41-7-326
+C22-75-2-158
+C22-78-6-0
+C22-79-13-222
+C22-79-13-371
+C22-83-8-69
+C22-88-12-129
+C22-92-13-0
+C22-92-8-0
+C22-98-21-264
+
+# Removed by the maintainers on 2026-12-09: no name is said, but the speaker names their own organization
+# or role together with drug use or sexual health, which could identify them.
+C09-151-17-67
+C09-193-5-0
+C09-219-6-0
+C27-52-19-62
+C27-69-7-0
