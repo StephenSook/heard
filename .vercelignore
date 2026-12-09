@@ -37,6 +37,7 @@ web/.next/
 .vercel/
 .playwright-mcp/
 
-# Native apps: built with Xcode and Gradle, never part of the web or API deploy
-ios/
-android/
+# Native apps: built with Xcode and Gradle, never part of the web or API deploy.
+# Anchored with a leading slash: a bare "ios/" also matched web/app/get/ios.
+/ios/
+/android/
