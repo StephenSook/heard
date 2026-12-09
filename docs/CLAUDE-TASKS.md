@@ -37,6 +37,7 @@ stay with Bob.
 | C83 | none (phone check: the Meeting select overflowed the card at 390 px; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 3c0e952 |
 | C84 | none (audit addendum: offline screen missed plain present-tense emergencies; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | c6419b4 |
 | C85 | none (phone check: meeting length and report link ran together; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 6d1ff20 |
+| C86 | none (film take check: ?m= prefill left the deck on All meetings; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 3662ba1 |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a
