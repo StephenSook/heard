@@ -776,8 +776,10 @@ export default function Home() {
             <span>
               <a
                 href={
-                  "https://github.com/StephenSook/heard/issues/new?title=" +
-                  encodeURIComponent("Remove clip " + clip.id)
+                  "https://github.com/StephenSook/heard/issues/new?template=remove-clip.yml&title=" +
+                  encodeURIComponent("Remove clip " + clip.id) +
+                  "&clip=" +
+                  encodeURIComponent(clip.id)
                 }
               >
                 Ask to remove this clip

@@ -1,0 +1,30 @@
+name: Remove a clip
+description: >-
+  Ask Heard to stop playing a clip. Heard removes it within 7 days.
+title: "Remove clip "
+labels:
+  - remove-clip
+body:
+  - type: input
+    id: clip
+    attributes:
+      label: Clip id
+      description: Filled in from the link under the clip.
+    validations:
+      required: true
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who is asking?
+      options:
+        - I am the person speaking in the clip
+        - I am family or a caregiver of the person speaking
+        - Someone else
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: "Anything else we should know? (optional)"
+    validations:
+      required: false
