@@ -32,6 +32,7 @@ stay with Bob.
 | C77 | none (B69, 41d371d, added OUTAGE_HEADING but did not render it; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 78584f9 |
 | C79 | none (audit gap 14: shared links previewed with the generic title; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | eecbd76, e7e63af |
 | C80 | none (audit gap 11: silence could only repeat the same meeting; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | eb2a475 |
+| C81 | none (Codex review of C78: model-path emergency card lacked 988; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 02536b5 |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a
