@@ -29,6 +29,7 @@ stay with Bob.
 | B47d | 47d-android-safe-links.md (item 2; Bob wrote item 1, 7821232) | Bob account 3 out of Bobcoins (49.99 of 50), 2026-12-08 | 516e418 |
 | C62r | none (revert of B62 item 2, 3ab3643, after the dev chorus check; no Bob prompt) | Bob account 2 Pro month out of Bobcoins (50 of 50) and key revoked, 2026-12-09 | a2bab25 |
 | C76 | none (fixes B76, 6bbaba7, which multiplied multi-video meetings; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 8111abe |
+| C77 | 77-outage-heading (no Bob run; B68 left OUTAGE_HEADING unrendered) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 78584f9 |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a
