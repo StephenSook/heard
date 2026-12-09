@@ -14,6 +14,7 @@ import { scrollTopFor } from "../lib/wordwindow.mjs";
 import { hrefForLine } from "../lib/cardlinks.mjs";
 import { UNAVAILABLE_CARD } from "../lib/offline_card.mjs";
 import { formatLength, reportLink, archiveLine } from "../lib/backlabel.mjs";
+import { shareUrl, isClipId } from "../lib/share.mjs";
 import Loader from "./Loader";
 import Deck from "./Deck";
 
@@ -63,6 +64,11 @@ type AskResponse =
       source_url: string;
       notice: Notice | null;
     };
+
+type ClipApiResponse =
+  | AskResponse
+  | { status: "not_found" }
+  | { status: "invalid" };
 
 // ---------------------------------------------------------------------------
 // YT IFrame API global types
@@ -313,6 +319,11 @@ export default function Home() {
   const tuningTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const latestAnswerRef = useRef(0);
 
+  // Copy link state: "idle" | "copied" | "fallback"
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "fallback">("idle");
+  const [copyFallbackUrl, setCopyFallbackUrl] = useState<string | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // Reduced motion / reduce-effects state
   const reducedMotionRef = useRef(false);
   useEffect(() => {
@@ -501,6 +512,41 @@ export default function Home() {
     setCurrentTime(null);
   }, [playerRef]);
 
+  // Shared tail: apply a received AskResponse (sets result, SR, tuning animation).
+  // answerId guards the tuning timers; pass 0 to skip that guard.
+  // cardNotice is merged into pendingNotice for play results when present.
+  const applyResult = useCallback(
+    (data: AskResponse, answerId: number, cardNotice?: Notice | null) => {
+      setResult(data);
+      setSrMessage(srMessageFor(data));
+      if (cardNotice && data.status === "play") {
+        const merged = mergeNotice(cardNotice, data.notice);
+        setPendingNotice(merged);
+      }
+      if (data.status === "play") {
+        const mid = meetingIdOf(data.clip.id);
+        setSpinTo(mid);
+        if (isReducedEffects()) {
+          setAnswerPhase("play");
+        } else {
+          setAnswerPhase("tuning");
+          const t1 = setTimeout(() => {
+            if (answerId !== 0 && latestAnswerRef.current !== answerId) return;
+            setAnswerPhase("channel");
+            const t2 = setTimeout(() => {
+              if (answerId !== 0 && latestAnswerRef.current !== answerId) return;
+              setAnswerPhase("play");
+            }, 450);
+            tuningTimersRef.current.push(t2);
+          }, 600);
+          tuningTimersRef.current.push(t1);
+        }
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+
   const sendRequest = useCallback(
     async (req: { question: string; meeting_id: string | null; not_now: boolean; ack_label?: string }, cardNotice?: Notice | null) => {
       loadYTApi();
@@ -511,6 +557,8 @@ export default function Home() {
       destroyPlayer();
       setFailedClipId(null);
       setResult(null);
+      setCopyState("idle");
+      setCopyFallbackUrl(null);
       setPendingNotice(null);
       setPlayerState(null);
       playerStateRef.current = null;
@@ -528,50 +576,64 @@ export default function Home() {
         });
         const data: AskResponse = await r.json();
         if (!latestRef.current.isLatest(n)) return;
-        setResult(data);
-        setSrMessage(srMessageFor(data));
-        if (cardNotice && data.status === "play") {
-          const merged = mergeNotice(cardNotice, data.notice);
-          setPendingNotice(merged);
-        }
-        // Answer moment: trigger tuning phase for "play" results
-        if (data.status === "play") {
-          const mid = meetingIdOf(data.clip.id);
-          setSpinTo(mid);
-          if (isReducedEffects()) {
-            setAnswerPhase("play");
-          } else {
-            setAnswerPhase("tuning");
-            const t1 = setTimeout(() => {
-              if (latestAnswerRef.current !== answerId) return;
-              setAnswerPhase("channel");
-              const t2 = setTimeout(() => {
-                if (latestAnswerRef.current !== answerId) return;
-                setAnswerPhase("play");
-              }, 450);
-              tuningTimersRef.current.push(t2);
-            }, 600);
-            tuningTimersRef.current.push(t1);
-          }
-        }
+        applyResult(data, answerId, cardNotice);
       } catch (_) {
         if (!latestRef.current.isLatest(n)) return;
         const offlineResult: AskResponse = { status: "card", card: UNAVAILABLE_CARD as { label: string; play: false; lines: string[]; links: string[] } };
-        setResult(offlineResult);
-        setSrMessage(srMessageFor(offlineResult));
+        applyResult(offlineResult, answerId);
       } finally {
         if (!latestRef.current.isLatest(n)) return;
         setWaiting(false);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [destroyPlayer]
+    [destroyPlayer, applyResult]
   );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     sendRequest({ question, meeting_id: meetingId, not_now: false });
   };
+
+  // On first mount, check for a ?clip= parameter and load that clip directly.
+  const clipLoadedRef = useRef(false);
+  useEffect(() => {
+    if (clipLoadedRef.current) return;
+    clipLoadedRef.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const clipParam = params.get("clip");
+    if (!clipParam || !isClipId(clipParam)) return;
+    clearTuningTimers();
+    setAnswerPhase(null);
+    setSpinTo(null);
+    setFailedClipId(null);
+    setResult(null);
+    setPendingNotice(null);
+    setPlayerState(null);
+    playerStateRef.current = null;
+    setShowTapToPlay(false);
+    setWaiting(true);
+    fetch("/api/clip/" + encodeURIComponent(clipParam))
+      .then((r) => r.json())
+      .then((raw: ClipApiResponse) => {
+        setWaiting(false);
+        if (raw.status === "not_found") {
+          const r: AskResponse = { status: "invalid", reason: "not_found" };
+          applyResult(r, 0);
+        } else if (raw.status === "invalid") {
+          const r: AskResponse = { status: "invalid", reason: "clip_invalid" };
+          applyResult(r, 0);
+        } else {
+          applyResult(raw as AskResponse, 0);
+        }
+      })
+      .catch(() => {
+        setWaiting(false);
+        const offlineResult: AskResponse = { status: "card", card: UNAVAILABLE_CARD as { label: string; play: false; lines: string[]; links: string[] } };
+        applyResult(offlineResult, 0);
+      });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Update sr announcement when playback actually starts
   useEffect(() => {
@@ -623,6 +685,8 @@ export default function Home() {
 
     if (result.status === "invalid") {
       if (result.reason === "too_long") return <p>Please keep your question under 500 characters.</p>;
+      if (result.reason === "not_found") return <p>This clip is not available. It may have been removed.</p>;
+      if (result.reason === "clip_invalid") return <p>That link is not a Heard clip.</p>;
       return <p>Please type a question.</p>;
     }
 
@@ -800,6 +864,41 @@ export default function Home() {
               >
                 Ask to remove this clip
               </a>
+            </span>
+            <span>
+              {copyState === "fallback" && copyFallbackUrl ? (
+                <>
+                  Share link:{" "}
+                  <input
+                    type="text"
+                    readOnly
+                    value={copyFallbackUrl}
+                    onFocus={(e) => e.currentTarget.select()}
+                    style={{ width: "100%" }}
+                  />
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const url = shareUrl(clip.id, window.location.origin);
+                    navigator.clipboard.writeText(url).then(
+                      () => {
+                        setCopyState("copied");
+                        setCopyFallbackUrl(null);
+                        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                        copyTimerRef.current = setTimeout(() => setCopyState("idle"), 2000);
+                      },
+                      () => {
+                        setCopyState("fallback");
+                        setCopyFallbackUrl(url);
+                      }
+                    );
+                  }}
+                >
+                  {copyState === "copied" ? "Link copied" : "Copy link to this clip"}
+                </button>
+              )}
             </span>
             <span>
               {"Plays " + formatTimecode(clip.start_second) + " to " + formatTimecode(clip.end_second)}
