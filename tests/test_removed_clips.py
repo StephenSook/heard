@@ -160,3 +160,18 @@ def test_all_removed_returns_silent():
     deps = fake.deps(removed=frozenset({ID_A, ID_B}))
     result = ask("how do people handle pain", deps)
     assert result["status"] == "silent"
+
+
+def test_corpus_change_2026_12_09_meetings_and_removals():
+    """The 2026-12-09 corpus change: four more meetings pass every gate, and the
+    reviewed non-patient and name removals are on the list (counts pinned)."""
+    import json
+    gates = json.load(open("data/gates.json"))
+    passed = {k for k, v in gates.items() if v.get("passed")}
+    assert {"C03", "C07", "C15", "C22"} <= passed
+    assert len(passed) == 24
+    ids = load_removed(Path("data/removed_clips.txt"))
+    assert len(ids) == 890
+    # interpreted Chagas turns and an FDA office director's welcome never play
+    assert "C07-63-17-0" in ids
+    assert "C12-15-12-0" in ids
