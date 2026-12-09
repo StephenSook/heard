@@ -1,4 +1,5 @@
 """Tests for web/app/privacy/page.tsx and web/app/support/page.tsx."""
+import re
 import pathlib
 
 REPO = pathlib.Path(__file__).parent.parent
@@ -43,7 +44,9 @@ def test_privacy_contains_withdraw_consent():
 
 
 def test_privacy_contains_nothing_to_delete():
-    assert "nothing to delete" in _read(PRIVACY)
+    # B73: the page now says the Reduce effects choice is saved on the device,
+    # so the wording became "nothing else to delete".
+    assert re.search(r"nothing (else )?to delete", _read(PRIVACY))
 
 
 def test_privacy_contains_issues_new_choose():
