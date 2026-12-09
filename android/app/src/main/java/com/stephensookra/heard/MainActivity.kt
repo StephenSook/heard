@@ -30,9 +30,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -119,6 +121,21 @@ private fun HeardScreen(safetyScreen: SafetyScreen) {
     val context = LocalContext.current
     val activity = context as? MainActivity
     val scope = rememberCoroutineScope()
+
+    val prefs = remember {
+        context.getSharedPreferences("heard", android.content.Context.MODE_PRIVATE)
+    }
+    var agreed by rememberSaveable {
+        mutableStateOf(prefs.getBoolean(Consent.PREF_KEY, false))
+    }
+
+    if (!agreed) {
+        ConsentScreen(onAgree = {
+            prefs.edit().putBoolean(Consent.PREF_KEY, true).apply()
+            agreed = true
+        })
+        return
+    }
 
     var question by rememberSaveable { mutableStateOf("") }
     var selectedMeetingId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -215,6 +232,23 @@ private fun HeardScreen(safetyScreen: SafetyScreen) {
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
+        // Heading
+        Text(
+            text = "Heard",
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = "Ask a health question. Hear a patient who answered it at an FDA meeting.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         // Meeting dropdown
         MeetingDropdown(
             meetings = meetings,
@@ -244,7 +278,25 @@ private fun HeardScreen(safetyScreen: SafetyScreen) {
         Spacer(modifier = Modifier.height(16.dp))
 
         when (val state = screenState) {
-            is ScreenState.Idle -> {}
+            is ScreenState.Idle -> {
+                Text(
+                    text = "Try one:",
+                    style = MaterialTheme.typography.labelSmall
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                for (q in Examples.questions) {
+                    OutlinedButton(
+                        onClick = {
+                            question = q
+                            onAsk()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(q)
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+            }
             is ScreenState.Loading -> Text("Loading...", style = MaterialTheme.typography.bodyLarge)
             is ScreenState.InvalidState -> Text(
                 "Please type a question.",
@@ -283,6 +335,23 @@ private fun HeardScreen(safetyScreen: SafetyScreen) {
             text = "Not affiliated with or endorsed by FDA.",
             style = MaterialTheme.typography.bodySmall
         )
+
+        TextButton(onClick = {
+            val intent = android.content.Intent(
+                android.content.Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://heard-voices.vercel.app/privacy")
+            )
+            openOrFail({ i: android.content.Intent -> context.startActivity(i) }, intent)
+        }) {
+            Text("Privacy and terms")
+        }
+
+        TextButton(onClick = {
+            prefs.edit().putBoolean(Consent.PREF_KEY, false).apply()
+            agreed = false
+        }) {
+            Text("Withdraw consent")
+        }
     }
 }
 
@@ -451,6 +520,15 @@ private fun PlayView(state: ScreenState.PlayState, onRetry: () -> Unit) {
         Text("Read the FDA transcript")
     }
 
+    TextButton(
+        onClick = {
+            open(Intent(Intent.ACTION_VIEW, Uri.parse(Examples.removeClipUrl(clip.id))))
+        },
+        colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF78A9FF))
+    ) {
+        Text("Ask to remove this clip")
+    }
+
     Text(
         "Not medical advice. Talk to your own care team before you change anything.",
         style = MaterialTheme.typography.bodySmall
@@ -561,5 +639,71 @@ private fun NoticeView(notice: NoticeWire?) {
     }
     if (noApp) {
         Text(NO_APP_MESSAGE, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Consent screen
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun ConsentScreen(onAgree: () -> Unit) {
+    val context = LocalContext.current
+    var noApp by remember { mutableStateOf(false) }
+    val open: (Intent) -> Unit = { intent ->
+        if (!openOrFail({ i: Intent -> context.startActivity(i) }, intent)) noApp = true
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+    ) {
+        Text(
+            text = Consent.title,
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        for (para in Consent.paragraphs) {
+            Text(para, style = MaterialTheme.typography.bodyMedium)
+            Spacer(modifier = Modifier.height(12.dp))
+        }
+
+        for ((label, url) in Consent.links) {
+            TextButton(onClick = {
+                open(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            }) {
+                Text(label)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = Consent.notAffiliated,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if (noApp) {
+            Text(NO_APP_MESSAGE, style = MaterialTheme.typography.bodyMedium)
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        Button(
+            onClick = onAgree,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(Consent.agree)
+        }
+
+        Spacer(modifier = Modifier.height(32.dp))
     }
 }
