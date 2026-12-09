@@ -815,5 +815,13 @@
     "receipt_slugs": [
       "53-outside-archive-condition"
     ]
+  },
+  "B53b": {
+    "plan_step": "Step 10 (review fixes)",
+    "prompt_file": "53b-ulcer-alias.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "53b-ulcer-alias"
+    ]
   }
 }
