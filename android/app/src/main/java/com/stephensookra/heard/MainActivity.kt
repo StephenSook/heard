@@ -353,6 +353,10 @@ private fun PlayView(state: ScreenState.PlayState, onRetry: () -> Unit) {
     val activity = context as? ComponentActivity
     val clip = state.result.clip
     var failed by remember(clip.id) { mutableStateOf(false) }
+    var noApp by remember(clip.id) { mutableStateOf(false) }
+    val open: (Intent) -> Unit = { intent ->
+        if (!openOrFail({ i: Intent -> context.startActivity(i) }, intent)) noApp = true
+    }
 
     NoticeView(state.result.notice)
 
@@ -440,9 +444,7 @@ private fun PlayView(state: ScreenState.PlayState, onRetry: () -> Unit) {
 
     TextButton(
         onClick = {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(state.result.source_url))
-            )
+            open(Intent(Intent.ACTION_VIEW, Uri.parse(state.result.source_url)))
         },
         colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF78A9FF))
     ) {
@@ -460,12 +462,16 @@ private fun PlayView(state: ScreenState.PlayState, onRetry: () -> Unit) {
         val ytUrl = "https://www.youtube.com/watch?v=${clip.video_id}&t=${clip.start_second.toInt()}s"
         TextButton(
             onClick = {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(ytUrl)))
+                open(Intent(Intent.ACTION_VIEW, Uri.parse(ytUrl)))
             },
             colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF78A9FF))
         ) {
             Text("Open on YouTube at this second")
         }
+    }
+
+    if (noApp) {
+        Text(NO_APP_MESSAGE, style = MaterialTheme.typography.bodyLarge)
     }
 }
 
@@ -479,27 +485,34 @@ private fun CardView(
     onAction: (notNow: Boolean) -> Unit
 ) {
     val context = LocalContext.current
+    var noApp by remember(state.card) { mutableStateOf(false) }
+    val open: (Intent) -> Unit = { intent ->
+        if (!openOrFail({ i: Intent -> context.startActivity(i) }, intent)) noApp = true
+    }
 
     NoticeView(state.mergedNotice)
 
     for (line in state.card.lines) {
         when {
             line.contains("Call: 988") -> TextButton(onClick = {
-                context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:988")))
+                open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:988")))
             }) { Text(line, style = MaterialTheme.typography.headlineSmall) }
             line.contains("Text: 988") -> TextButton(onClick = {
-                context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:988")))
+                open(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:988")))
             }) { Text(line, style = MaterialTheme.typography.headlineSmall) }
             line == "Chat" -> TextButton(onClick = {
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse("https://988lifeline.org/chat/"))
-                )
+                open(Intent(Intent.ACTION_VIEW, Uri.parse("https://988lifeline.org/chat/")))
             }) { Text(line, style = MaterialTheme.typography.headlineSmall) }
             line.contains("911") -> TextButton(onClick = {
-                context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:911")))
+                open(Intent(Intent.ACTION_DIAL, Uri.parse("tel:911")))
             }) { Text(line, style = MaterialTheme.typography.headlineSmall) }
             else -> Text(line, style = MaterialTheme.typography.headlineSmall)
         }
+        Spacer(modifier = Modifier.height(4.dp))
+    }
+
+    if (noApp) {
+        Text(NO_APP_MESSAGE, style = MaterialTheme.typography.headlineSmall)
         Spacer(modifier = Modifier.height(4.dp))
     }
 
@@ -530,6 +543,7 @@ private fun NoticeView(notice: NoticeWire?) {
     if (notice == null) return
     val context = LocalContext.current
     val usedLinks = mutableSetOf<String>()
+    var noApp by remember(notice) { mutableStateOf(false) }
 
     for (line in notice.lines) {
         Text(line, style = MaterialTheme.typography.bodyMedium)
@@ -539,9 +553,13 @@ private fun NoticeView(notice: NoticeWire?) {
         if (usedLinks.contains(link)) continue
         usedLinks.add(link)
         TextButton(onClick = {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link))
+            if (!openOrFail({ i: Intent -> context.startActivity(i) }, intent)) noApp = true
         }) {
             Text(link, style = MaterialTheme.typography.bodySmall)
         }
+    }
+    if (noApp) {
+        Text(NO_APP_MESSAGE, style = MaterialTheme.typography.bodyMedium)
     }
 }
