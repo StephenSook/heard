@@ -951,5 +951,13 @@
     "receipt_slugs": [
       "66-review-round2-fixes"
     ]
+  },
+  "B66b": {
+    "plan_step": "Lane D (review round 2 fixes)",
+    "prompt_file": "66b-remove-more-route.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "66b-remove-more-route"
+    ]
   }
 }
