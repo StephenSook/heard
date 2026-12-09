@@ -1007,5 +1007,13 @@
     "receipt_slugs": [
       "65-native-share-clip"
     ]
+  },
+  "B68": {
+    "plan_step": "Step 5 (Android release)",
+    "prompt_file": "68-android-0-2-0.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "68-android-0-2-0"
+    ]
   }
 }
