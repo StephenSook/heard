@@ -19,6 +19,7 @@ import { formatLength, reportLink } from "../lib/backlabel.mjs";
 import { shareUrl, isClipId } from "../lib/share.mjs";
 import { micSupported, dictationText } from "../lib/asr.mjs";
 import { EXAMPLES } from "../lib/examples.mjs";
+import { nextMeetingButtons, nextMeetingRequest, searchAllShown } from "../lib/nextmeetings.mjs";
 import {
   ASR_LOAD_LIMIT_MS,
   ASR_SLOW_NOTE,
@@ -82,7 +83,8 @@ interface ClipData {
 
 type AskResponse =
   | { status: "invalid"; reason?: string }
-  | { status: "silent"; message: string; notice?: Notice }
+  // next_meetings is read only through nextMeetingButtons, which skips bad entries.
+  | { status: "silent"; message: string; notice?: Notice; next_meetings?: unknown }
   | { status: "resting"; message: string; notice: Notice | null }
   | { status: "card"; card: { label: string; play: false; lines: string[]; links: string[] } }
   | {
@@ -1100,15 +1102,32 @@ export default function Home() {
     }
 
     if (result.status === "silent") {
-      const canBroaden =
-        lastRequestRef.current != null &&
-        lastRequestRef.current.meeting_id != null;
+      const lastMeetingId = lastRequestRef.current?.meeting_id ?? null;
+      // Other meetings to try, closest first; never the one just searched.
+      const nexts = nextMeetingButtons(result.next_meetings, lastMeetingId);
+      const canBroaden = searchAllShown(lastMeetingId, nexts);
       return (
         <>
           {result.notice && <NoticeView notice={result.notice} />}
           <div className="static">
             <div className="static-message">
               <span>{result.message}</span>
+              {nexts.map((nm) => (
+                <button
+                  key={nm.meeting_id}
+                  type="button"
+                  onClick={() => {
+                    if (!lastRequestRef.current) return;
+                    // Pick it the way the deck does (select it and turn to it),
+                    // then ask again there. sendRequest clears spinTo, so set it after.
+                    setMeetingId(nm.meeting_id);
+                    sendRequest(nextMeetingRequest(lastRequestRef.current.question, nm.meeting_id));
+                    setSpinTo(nm.meeting_id);
+                  }}
+                >
+                  {nm.label}
+                </button>
+              ))}
               {canBroaden && (
                 <button
                   type="button"
