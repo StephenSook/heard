@@ -48,3 +48,4 @@ evals/results/dev-2*.json
 .vercel/
 .env*
 !.env.example
+data/roles/
