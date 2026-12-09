@@ -831,5 +831,13 @@
     "receipt_slugs": [
       "53c-unindexed-meetings"
     ]
+  },
+  "B54": {
+    "plan_step": "Step 11 (App Store)",
+    "prompt_file": "54-privacy-contact-and-support-page.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "54-privacy-contact-and-support-page"
+    ]
   }
 }
