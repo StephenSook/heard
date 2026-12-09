@@ -59,33 +59,48 @@ test("micSupported: true for desktop Chrome", () => {
 });
 
 // dictationText
-test("dictationText: committed only", () => {
-  assert.equal(dictationText({ committed: ["Hello world"] }), "Hello world");
+test("dictationText: committed string only", () => {
+  assert.equal(dictationText({ committed: "Hello world" }), "Hello world");
 });
 
 test("dictationText: tentative only", () => {
-  assert.equal(dictationText({ committed: [], tentative: "some words" }), "some words");
+  assert.equal(dictationText({ committed: "", tentative: "some words" }), "some words");
 });
 
-test("dictationText: both committed and tentative", () => {
+test("dictationText: committed string with tentative", () => {
   assert.equal(
-    dictationText({ committed: ["First sentence."], tentative: "second part" }),
+    dictationText({ committed: "First sentence.", tentative: "second part" }),
     "First sentence. second part"
   );
 });
 
-test("dictationText: multiple committed segments joined with double newlines then collapsed", () => {
-  const result = dictationText({ committed: ["Segment one.", "Segment two."] });
-  // committed segments joined with \n\n, then collapse whitespace, trim
-  assert.equal(result, "Segment one. Segment two.");
+test("dictationText: multi-segment string joined with double newlines then collapsed", () => {
+  assert.equal(
+    dictationText({ committed: "I get pain.\n\nIt is bad.", tentative: "every day" }),
+    "I get pain. It is bad. every day"
+  );
+});
+
+test("dictationText: multi-segment string committed only", () => {
+  assert.equal(
+    dictationText({ committed: "I get pain.\n\nIt is bad." }),
+    "I get pain. It is bad."
+  );
 });
 
 test("dictationText: extra whitespace collapsed", () => {
-  assert.equal(dictationText({ committed: ["  hello  "], tentative: "  world  " }), "hello world");
+  assert.equal(dictationText({ committed: "  hello  ", tentative: "  world  " }), "hello world");
 });
 
-test("dictationText: undefined parts give empty string", () => {
+test("dictationText: empty string and undefined give empty string", () => {
   assert.equal(dictationText({}), "");
-  assert.equal(dictationText({ committed: undefined, tentative: undefined }), "");
+  assert.equal(dictationText({ committed: "", tentative: undefined }), "");
   assert.equal(dictationText(), "");
+});
+
+test("dictationText: array committed still works (backward compat)", () => {
+  assert.equal(
+    dictationText({ committed: ["I get pain.", "It is bad."], tentative: "every day" }),
+    "I get pain. It is bad. every day"
+  );
 });

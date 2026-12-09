@@ -31,7 +31,9 @@ export function micSupported({ hasGpu, userAgent }) {
 
 export function dictationText({ committed, tentative } = {}) {
   const parts = [];
-  if (Array.isArray(committed) && committed.length > 0) {
+  if (typeof committed === "string" && committed.length > 0) {
+    parts.push(committed);
+  } else if (Array.isArray(committed) && committed.length > 0) {
     parts.push(committed.join("\n\n"));
   }
   if (tentative && typeof tentative === "string" && tentative.trim()) {
