@@ -1,5 +1,5 @@
 """api/app.py -- the web API: GET /api/health, GET /api/meetings, GET /api/evidence,
-GET /api/clip/{clip_id}, POST /api/ask, POST /api/more, and the MCP endpoint at /api/mcp.
+GET /api/clip/{clip_id}, POST /api/ask, and the MCP endpoint at /api/mcp.
 
 The search index, the embedding model and the Granite client load lazily on the
 first request that needs them, so /api/health answers without loading anything.
@@ -22,7 +22,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from api import granite
-from api.ask import MAX_QUESTION_CHARS, RESTING_MESSAGE, Deps, ask, input_ok, load_removed, more, resting_reply, shared_clip
+from api.ask import MAX_QUESTION_CHARS, RESTING_MESSAGE, Deps, ask, input_ok, load_removed, resting_reply, shared_clip
 from api.evidence import load_evidence
 from api.ratelimit import RateLimiter, client_key
 from api.safety import card_for, regex_screen
@@ -308,49 +308,6 @@ def create_app(
             return _json({"status": "card", "card": card_for("UNAVAILABLE")})
         chunk = loaded.lookup(clip_id) if loaded.lookup else None
         return _json(shared_clip(chunk, loaded.meetings, loaded.removed))
-
-    @app.post("/api/more")
-    async def post_more(request: Request) -> JSONResponse:
-        try:
-            body = json.loads(await request.body())
-        except (ValueError, UnicodeDecodeError, RecursionError):
-            return _json({"status": "invalid"})
-        if not isinstance(body, dict) or not isinstance(body.get("question"), str):
-            return _json({"status": "invalid"})
-        if not isinstance(body.get("played_meeting"), str):
-            return _json({"status": "invalid"})
-        not_now = body.get("not_now", False)
-        if not isinstance(not_now, bool):
-            return _json({"status": "invalid"})
-        ack_label = body.get("ack_label", None)
-        if ack_label is not None and ack_label not in _VALID_ACK_LABELS:
-            return _json({"status": "invalid"})
-
-        question: str = body["question"]
-        played_meeting: str = body["played_meeting"]
-        q = question.strip()
-        if not q:
-            return _json({"status": "invalid"})
-        if len(q) > MAX_QUESTION_CHARS:
-            label = regex_screen(q)
-            if label != "NONE":
-                return _json({"status": "card", "card": card_for(label)})
-            return _json({"status": "invalid", "reason": "too_long"})
-
-        key = "web:" + client_key(request.headers, request.client.host if request.client else "unknown")
-        if not _limiter.allow(key):
-            return _json(resting_reply(question, deps.peek(), None, not_now, ack_label))
-
-        try:
-            loaded = await run_in_threadpool(deps.get)
-        except Exception:
-            return _json({"status": "card", "card": card_for("UNAVAILABLE")})
-
-        try:
-            result = await run_in_threadpool(more, question, loaded, played_meeting, not_now, ack_label)
-            return _json(result)
-        except Exception:
-            return _json({"status": "card", "card": card_for("UNAVAILABLE")})
 
     app.mount("/api", mcp_server.streamable_http_app())
 
