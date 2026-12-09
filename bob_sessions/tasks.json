@@ -943,5 +943,13 @@
     "receipt_slugs": [
       "63b-ask-out-loud-fixes"
     ]
+  },
+  "B66": {
+    "plan_step": "Lane D (review round 2 fixes)",
+    "prompt_file": "66-review-round2-fixes.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "66-review-round2-fixes"
+    ]
   }
 }
