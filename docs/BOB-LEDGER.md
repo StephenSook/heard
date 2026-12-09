@@ -5,7 +5,7 @@ the product folders (pipeline, api, web, heard_mcp) and of the iPhone and
 Android apps' Swift and Kotlin source counts for the commit that last changed
 it. A commit with a `Bob-Task:` trailer counts as Bob.
 
-**Bob-authored product lines: 9577 of 10434 (91.8%)**
+**Bob-authored product lines: 9892 of 10749 (92.0%)**
 
 | File | Bob lines | Lines |
 |---|---|---|
@@ -13,13 +13,17 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `android/app/src/androidTest/java/com/stephensookra/heard/SafetyVectorsTest.kt` | 40 | 57 |
 | `android/app/src/main/java/com/stephensookra/heard/Api.kt` | 209 | 209 |
 | `android/app/src/main/java/com/stephensookra/heard/ClipWindow.kt` | 11 | 11 |
+| `android/app/src/main/java/com/stephensookra/heard/Consent.kt` | 24 | 24 |
+| `android/app/src/main/java/com/stephensookra/heard/Examples.kt` | 20 | 20 |
 | `android/app/src/main/java/com/stephensookra/heard/LatestOnly.kt` | 11 | 11 |
-| `android/app/src/main/java/com/stephensookra/heard/MainActivity.kt` | 485 | 512 |
+| `android/app/src/main/java/com/stephensookra/heard/MainActivity.kt` | 608 | 635 |
 | `android/app/src/main/java/com/stephensookra/heard/OpenLink.kt` | 16 | 16 |
 | `android/app/src/main/java/com/stephensookra/heard/Safety.kt` | 57 | 57 |
 | `android/app/src/test/java/com/stephensookra/heard/ApiTest.kt` | 160 | 160 |
 | `android/app/src/test/java/com/stephensookra/heard/ClipWindowTest.kt` | 65 | 65 |
+| `android/app/src/test/java/com/stephensookra/heard/ConsentTest.kt` | 81 | 81 |
 | `android/app/src/test/java/com/stephensookra/heard/CrisisNoticeTest.kt` | 39 | 39 |
+| `android/app/src/test/java/com/stephensookra/heard/ExamplesTest.kt` | 67 | 67 |
 | `android/app/src/test/java/com/stephensookra/heard/LatestOnlyTest.kt` | 20 | 20 |
 | `android/app/src/test/java/com/stephensookra/heard/OpenLinkTest.kt` | 18 | 18 |
 | `android/app/src/test/java/com/stephensookra/heard/SafetyTest.kt` | 65 | 65 |
