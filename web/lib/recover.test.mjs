@@ -11,7 +11,9 @@ import {
   copyShareLink,
   isCancelled,
   makeScriptLoader,
+  resetYtBootstrap,
   startupOverlayShown,
+  ytApiReady,
   ytScriptUrl,
 } from "./recover.mjs";
 import { withDeadline } from "./deadline.mjs";
@@ -157,6 +159,65 @@ test("ytScriptUrl: the first attempt uses the plain URL, a retry a fresh one", (
   assert.equal(ytScriptUrl(1), "https://www.youtube.com/iframe_api");
   assert.equal(ytScriptUrl(2), "https://www.youtube.com/iframe_api?attempt=2");
   assert.notEqual(ytScriptUrl(2), ytScriptUrl(3));
+});
+
+// ---------------------------------------------------------------------------
+// YouTube's bootstrap: iframe_api sets YT.loading = 1, inserts
+// #www-widgetapi-script, and never clears YT.loading. The widget script
+// defines YT.Player and calls onYouTubeIframeAPIReady.
+// ---------------------------------------------------------------------------
+
+function fakeDoc(present) {
+  const doc = { removed: 0 };
+  doc.getElementById = (id) =>
+    present && id === "www-widgetapi-script"
+      ? {
+          remove: () => {
+            doc.removed++;
+          },
+        }
+      : null;
+  return doc;
+}
+
+test("ytApiReady: only when YT.Player is a function", () => {
+  assert.equal(ytApiReady({ YT: { Player: function () {} } }), true);
+  assert.equal(ytApiReady({}), false);
+  assert.equal(ytApiReady({ YT: { loading: 1, loaded: 0 } }), false, "a late callback with no Player does not count");
+  assert.equal(ytApiReady({ YT: { Player: {} } }), false);
+  assert.equal(ytApiReady(undefined), false);
+});
+
+test("resetYtBootstrap: a hung widget script is removed and YT.loading cleared", () => {
+  const win = { YT: { loading: 1, loaded: 0 } };
+  const doc = fakeDoc(true);
+  resetYtBootstrap(win, doc);
+  assert.equal(doc.removed, 1);
+  assert.equal(win.YT.loading, 0, "the next iframe_api run inserts a fresh widget script");
+});
+
+test("resetYtBootstrap: works on a YT that cannot be deleted (a global var)", () => {
+  const win = {};
+  const yt = { loading: 1, loaded: 0 };
+  Object.defineProperty(win, "YT", { value: yt, writable: true, enumerable: true, configurable: false });
+  const doc = fakeDoc(true);
+  resetYtBootstrap(win, doc);
+  assert.equal(win.YT, yt, "YT is kept, not deleted");
+  assert.equal(win.YT.loading, 0);
+  assert.equal(doc.removed, 1);
+});
+
+test("resetYtBootstrap: leaves a loaded API alone, and is safe with no YT", () => {
+  const loaded = { YT: { loading: 1, loaded: 1, Player: function () {} } };
+  const doc = fakeDoc(true);
+  resetYtBootstrap(loaded, doc);
+  assert.equal(loaded.YT.loading, 1);
+  assert.equal(doc.removed, 0);
+  const none = {};
+  const doc2 = fakeDoc(false);
+  resetYtBootstrap(none, doc2);
+  assert.equal(none.YT, undefined);
+  assert.equal(doc2.removed, 0);
 });
 
 test("loader: a late failure from an old attempt does not touch the new one", async () => {
@@ -399,9 +460,15 @@ test("page.tsx: a YouTube script retry uses a fresh URL", () => {
   assert.match(PAGE, /script\.src = ytScriptUrl\(attempt\);/);
 });
 
+test("page.tsx: the loader counts YouTube as ready only with YT.Player, and resets the bootstrap on failure", () => {
+  assert.match(PAGE, /if \(ytApiReady\(window\)\) ytLoader\.ready\(\);/);
+  assert.doesNotMatch(PAGE, /if \(prev\) prev\(\);\s*ytLoader\.ready\(\);/);
+  assert.match(PAGE, /script\.remove\(\);\s*resetYtBootstrap\(window, document\);/);
+});
+
 test("page.tsx: each YouTube script attempt has a time limit and removes its tag", () => {
   assert.match(PAGE, /\{ timeoutMs: YT_SCRIPT_LIMIT_MS \}/);
-  assert.match(PAGE, /return \(\) => \{\s*script\.remove\(\);\s*\};/);
+  assert.match(PAGE, /return \(\) => \{\s*script\.remove\(\);/);
 });
 
 test("page.tsx: a failed YouTube script shows the player fallback", () => {

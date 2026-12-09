@@ -99,6 +99,36 @@ export function ytScriptUrl(attempt) {
 }
 
 /**
+ * True only when the YouTube IFrame API can make a player. A late
+ * onYouTubeIframeAPIReady with no YT.Player does not count.
+ * @param {any} win  the window
+ * @returns {boolean}
+ */
+export function ytApiReady(win) {
+  return Boolean(win && win.YT) && typeof win.YT.Player === "function";
+}
+
+/**
+ * Undo a half-finished YouTube bootstrap after a failed or timed-out attempt.
+ * iframe_api sets YT.loading = 1, inserts #www-widgetapi-script and never
+ * clears YT.loading; the widget script defines YT.Player and calls
+ * onYouTubeIframeAPIReady. If that widget script hung or failed, a retried
+ * iframe_api would see YT.loading and insert nothing. So when YT exists but
+ * is not loaded: remove the widget tag and set YT.loading = 0, and the next
+ * iframe_api run inserts a fresh widget script. YT itself is kept: a global
+ * `var YT` cannot be deleted. A loaded API is left alone.
+ * @param {any} win  the window
+ * @param {{ getElementById(id: string): { remove(): void } | null }} doc
+ */
+export function resetYtBootstrap(win, doc) {
+  const yt = win && win.YT;
+  if (!yt || typeof yt !== "object" || yt.loaded === 1) return;
+  const tag = doc.getElementById("www-widgetapi-script");
+  if (tag) tag.remove();
+  yt.loading = 0;
+}
+
+/**
  * A loader for a script that announces itself through a global callback
  * (the YouTube IFrame API calls window.onYouTubeIframeAPIReady).
  *

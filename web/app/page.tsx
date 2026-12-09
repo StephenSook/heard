@@ -27,7 +27,9 @@ import {
   cancellable,
   copyShareLink,
   makeScriptLoader,
+  resetYtBootstrap,
   startupOverlayShown,
+  ytApiReady,
   ytScriptUrl,
 } from "../lib/recover.mjs";
 import {
@@ -160,10 +162,11 @@ interface YTPlayer {
 // Helpers
 // ---------------------------------------------------------------------------
 
-// The YouTube IFrame API script. If the script tag fails to load, or neither
-// loads nor fails within YT_SCRIPT_LIMIT_MS, the loader removes the tag and
-// resets, the waiting player shows the quote-and-link fallback, and the next
-// answer adds a fresh script.
+// The YouTube IFrame API script. If the script tag fails to load, or the API
+// is not ready within YT_SCRIPT_LIMIT_MS (iframe_api itself, or the
+// www-widgetapi.js it inserts, hangs or fails), the loader removes the tag,
+// undoes the half-finished bootstrap and resets; the waiting player shows the
+// quote-and-link fallback, and the next answer starts a fresh load.
 let ytReadyHookSet = false;
 const ytLoader = makeScriptLoader(
   (fail, attempt) => {
@@ -172,8 +175,14 @@ const ytLoader = makeScriptLoader(
       const prev = window.onYouTubeIframeAPIReady;
       window.onYouTubeIframeAPIReady = () => {
         if (prev) prev();
-        ytLoader.ready();
+        // Count it only when a player can actually be made.
+        if (ytApiReady(window)) ytLoader.ready();
       };
+    }
+    // A widget script that finished late may have made the API usable already.
+    if (ytApiReady(window)) {
+      ytLoader.ready();
+      return;
     }
     const script = document.createElement("script");
     // A retry gets a fresh URL, so it cannot join a request that is still hanging.
@@ -184,6 +193,7 @@ const ytLoader = makeScriptLoader(
     document.head.appendChild(script);
     return () => {
       script.remove();
+      resetYtBootstrap(window, document);
     };
   },
   { timeoutMs: YT_SCRIPT_LIMIT_MS }
