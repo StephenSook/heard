@@ -1,6 +1,8 @@
 package com.stephensookra.heard
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,6 +32,37 @@ class ExamplesTest {
         assertEquals("How do you explain sickle cell pain to an ER doctor?", Examples.questions[0])
         assertEquals("What helps with fatigue on bad days?", Examples.questions[1])
         assertEquals("What is it like to live with Long COVID brain fog?", Examples.questions[2])
+    }
+
+    // MARK: shareClipUrl
+
+    @Test
+    fun shareClipUrlValidId() {
+        val url = Examples.shareClipUrl("C26-1-2-3")
+        assertNotNull(url)
+        assertEquals("https://heard-voices.vercel.app/m/C26-1-2-3", url)
+    }
+
+    @Test
+    fun shareClipUrlPathTraversal() {
+        assertNull(Examples.shareClipUrl("../x"))
+    }
+
+    @Test
+    fun shareClipUrlTwoGroupsOnly() {
+        // "C26-1" has only one dash group -- not three.
+        assertNull(Examples.shareClipUrl("C26-1"))
+    }
+
+    @Test
+    fun shareClipUrlTrailingNewline() {
+        assertNull(Examples.shareClipUrl("C26-1-1-0\n"))
+    }
+
+    @Test
+    fun shareClipUrlNonAsciiDigit() {
+        // U+FF10 is the fullwidth digit zero -- must be rejected.
+        assertNull(Examples.shareClipUrl("C26-\uFF10-1-0"))
     }
 
     @Test

@@ -11,6 +11,11 @@ object Examples {
         "What is it like to live with Long COVID brain fog?"
     )
 
+    fun shareClipUrl(clipId: String): String? {
+        if (!Regex("C[0-9]{2}(-[0-9]+){3}").matches(clipId)) return null
+        return "https://heard-voices.vercel.app/m/$clipId"
+    }
+
     fun removeClipUrl(clipId: String): String {
         fun enc(value: String): String =
             URLEncoder.encode(value, "UTF-8").replace("+", "%20")

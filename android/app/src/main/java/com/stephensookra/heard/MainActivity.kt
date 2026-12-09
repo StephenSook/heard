@@ -529,6 +529,26 @@ private fun PlayView(state: ScreenState.PlayState, onRetry: () -> Unit) {
         Text("Ask to remove this clip")
     }
 
+    if (clipOk(clip)) {
+        val shareUrl = Examples.shareClipUrl(clip.id)
+        if (shareUrl != null) {
+            TextButton(
+                onClick = {
+                    open(Intent.createChooser(
+                        Intent(Intent.ACTION_SEND).apply {
+                            type = "text/plain"
+                            putExtra(Intent.EXTRA_TEXT, state.result.label + "\n" + shareUrl)
+                        },
+                        "Share this clip"
+                    ))
+                },
+                colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFF78A9FF))
+            ) {
+                Text("Share this clip")
+            }
+        }
+    }
+
     Text(
         "Not medical advice. Talk to your own care team before you change anything.",
         style = MaterialTheme.typography.bodySmall
