@@ -1242,6 +1242,24 @@ export default function Home() {
             </p>
           )}
 
+          {meetings.length > 0 && (
+            <div className="meeting-picker-row">
+              <label htmlFor="meeting-picker">Meeting</label>
+              <select
+                id="meeting-picker"
+                value={meetingId ?? ""}
+                onChange={(e) => setMeetingId(e.target.value === "" ? null : e.target.value)}
+              >
+                <option value="">All meetings</option>
+                {meetings.map((m) => (
+                  <option key={m.meeting_id} value={m.meeting_id}>
+                    {m.condition}, {m.date.slice(0, 4)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           <form className="crt" onSubmit={handleSubmit}>
             <div className="question-row">
               <label htmlFor="question-input">Your question</label>
