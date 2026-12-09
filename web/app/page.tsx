@@ -1146,12 +1146,12 @@ export default function Home() {
                   <p key={link.url}>{link.text}: {link.url}</p>
                 ))}
                 <p>My notes for my doctor:</p>
-                <p aria-hidden="true">______</p>
-                <p aria-hidden="true">______</p>
-                <p aria-hidden="true">______</p>
-                <p aria-hidden="true">______</p>
-                <p aria-hidden="true">______</p>
-                <p aria-hidden="true">______</p>
+                <div className="note-line" aria-hidden="true" />
+                <div className="note-line" aria-hidden="true" />
+                <div className="note-line" aria-hidden="true" />
+                <div className="note-line" aria-hidden="true" />
+                <div className="note-line" aria-hidden="true" />
+                <div className="note-line" aria-hidden="true" />
                 <p>One person's experience, not medical advice. Heard is not affiliated with or endorsed by FDA.</p>
               </section>
             );

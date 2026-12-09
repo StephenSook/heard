@@ -1047,10 +1047,20 @@ html.safety .deck-wrapper::before {
     background: none;
   }
 
+  .print-card .note-line {
+    border-bottom: 1px solid #000000;
+    height: 2.2em;
+    width: 100%;
+  }
+
   * {
     background-color: transparent !important;
     background-image: none !important;
     color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+
+  @page {
+    margin: 0.75in;
   }
 }
