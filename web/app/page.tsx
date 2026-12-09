@@ -19,6 +19,15 @@ import { formatLength, reportLink } from "../lib/backlabel.mjs";
 import { shareUrl, isClipId } from "../lib/share.mjs";
 import { micSupported, dictationText } from "../lib/asr.mjs";
 import { EXAMPLES } from "../lib/examples.mjs";
+import {
+  ASK_DEADLINE_MS,
+  CLIP_DEADLINE_MS,
+  MEETINGS_DEADLINE_MS,
+  fetchWithDeadline,
+  retryAction,
+  meetingListFrom,
+  isAnswer,
+} from "../lib/deadline.mjs";
 import Loader from "./Loader";
 import Deck from "./Deck";
 
@@ -69,10 +78,24 @@ type AskResponse =
       notice: Notice | null;
     };
 
-type ClipApiResponse =
-  | AskResponse
-  | { status: "not_found" }
-  | { status: "invalid" };
+interface AskRequest {
+  question: string;
+  meeting_id: string | null;
+  not_now: boolean;
+  ack_label?: string;
+}
+
+// What "Try again" under the outage card redoes (see retryAction).
+type RetryTarget = { kind: "ask"; request: AskRequest } | { kind: "clip"; id: string };
+
+// A fresh object every time: focus and scroll effects compare results by identity,
+// so a second outage after a retry must still move focus to the card.
+function offlineResult(): AskResponse {
+  return {
+    status: "card",
+    card: UNAVAILABLE_CARD as { label: string; play: false; lines: string[]; links: string[] },
+  };
+}
 
 // ---------------------------------------------------------------------------
 // YT IFrame API global types
@@ -315,7 +338,11 @@ export default function Home() {
   const [currentTime, setCurrentTime] = useState<number | null>(null);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const wordsRef = useRef<HTMLParagraphElement>(null);
-  const lastRequestRef = useRef<{ question: string; meeting_id: string | null; not_now: boolean; ack_label?: string } | null>(null);
+  const lastRequestRef = useRef<AskRequest | null>(null);
+  const retryRef = useRef<RetryTarget | null>(null);
+  // Meeting list for the deck: a failed load shows a line with "Try again".
+  const [meetingsStatus, setMeetingsStatus] = useState<"loading" | "ok" | "failed" | "retrying">("loading");
+  const meetingsGenRef = useRef(0);
   const resultDivRef = useRef<HTMLDivElement>(null);
   const lastScrolledResultRef = useRef<AskResponse | null>(null);
   const safetyCardRef = useRef<HTMLDivElement>(null);
@@ -402,27 +429,46 @@ export default function Home() {
   // Prefill runs once after meetings load
   const prefillDoneRef = useRef(false);
 
-  // Fetch meetings on mount
-  useEffect(() => {
-    fetch("/api/meetings")
+  // Load the meeting list. A deadline, a network error or an empty list marks
+  // it failed, and the line under the deck offers "Try again".
+  function loadMeetings(retry: boolean) {
+    const gen = ++meetingsGenRef.current;
+    setMeetingsStatus(retry ? "retrying" : "loading");
+    fetchWithDeadline("/api/meetings", {}, MEETINGS_DEADLINE_MS)
       .then((r) => r.json())
       .then((data) => {
-        const loaded: Meeting[] = data.meetings ?? [];
+        if (meetingsGenRef.current !== gen) return;
+        const list = meetingListFrom(data);
+        if (!list) {
+          setMeetingsStatus("failed");
+          bumpLoader("meetings");
+          return;
+        }
+        const loaded: Meeting[] = list.meetings;
         setMeetings(loaded);
-        setArchive(data.archive ?? null);
+        setArchive(list.archive);
+        setMeetingsStatus("ok");
         if (!prefillDoneRef.current) {
           prefillDoneRef.current = true;
           const ids = loaded.map((m) => m.meeting_id);
           const { question: q, meetingId: mid } = prefillFrom(window.location.search, ids);
-          if (q) setQuestion(q);
-          if (mid) setMeetingId(mid);
+          // After a retry the person may have typed already; keep what they typed.
+          if (q) setQuestion((cur) => cur || q);
+          if (mid) setMeetingId((cur) => cur ?? mid);
         }
         bumpLoader("meetings");
       })
       .catch(() => {
-        setMeetings([]);
+        if (meetingsGenRef.current !== gen) return;
+        setMeetingsStatus("failed");
         bumpLoader("meetings");
       });
+  }
+
+  // Fetch meetings on mount
+  useEffect(() => {
+    loadMeetings(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // document.fonts.ready job
@@ -602,7 +648,7 @@ export default function Home() {
   );
 
   const sendRequest = useCallback(
-    async (req: { question: string; meeting_id: string | null; not_now: boolean; ack_label?: string }, cardNotice?: Notice | null) => {
+    async (req: AskRequest, cardNotice?: Notice | null) => {
       loadYTApi();
       // Cancel any in-progress tuning phase
       clearTuningTimers();
@@ -620,22 +666,29 @@ export default function Home() {
       if (tapTimerRef.current) { clearTimeout(tapTimerRef.current); tapTimerRef.current = null; }
       setWaiting(true);
       lastRequestRef.current = req;
+      retryRef.current = { kind: "ask", request: req };
       setLastQuestion(req.question.trim() || null);
       const n = latestRef.current.next();
       const answerId = ++latestAnswerRef.current;
       try {
-        const r = await fetch("/api/ask", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(req),
-        });
-        const data: AskResponse = await r.json();
+        const r = await fetchWithDeadline(
+          "/api/ask",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(req),
+          },
+          ASK_DEADLINE_MS
+        );
+        const data: unknown = await r.json();
         if (!latestRef.current.isLatest(n)) return;
-        applyResult(data, answerId, cardNotice);
+        if (!isAnswer(data)) throw new Error("Unexpected reply from /api/ask");
+        applyResult(data as AskResponse, answerId, cardNotice);
       } catch (_) {
+        // Deadline, network error or an unreadable reply: the outage card keeps
+        // 911 and 988 on screen, and its Try again sends the question again.
         if (!latestRef.current.isLatest(n)) return;
-        const offlineResult: AskResponse = { status: "card", card: UNAVAILABLE_CARD as { label: string; play: false; lines: string[]; links: string[] } };
-        applyResult(offlineResult, answerId);
+        applyResult(offlineResult(), answerId);
       } finally {
         if (!latestRef.current.isLatest(n)) return;
         setWaiting(false);
@@ -798,6 +851,59 @@ export default function Home() {
     setAsrNote("Listening. Tap Stop when you finish.");
   }
 
+  // Load one clip by id (a shared /m/<id> link arrives as ?clip=<id>).
+  // A deadline or network error shows the outage card; its Try again calls this again.
+  function loadSharedClip(id: string) {
+    clearTuningTimers();
+    setAnswerPhase(null);
+    setSpinTo(null);
+    destroyPlayer();
+    setFailedClipId(null);
+    setResult(null);
+    setPendingNotice(null);
+    setPlayerState(null);
+    playerStateRef.current = null;
+    setShowTapToPlay(false);
+    if (tapTimerRef.current) { clearTimeout(tapTimerRef.current); tapTimerRef.current = null; }
+    setLastQuestion(null);
+    setWaiting(true);
+    retryRef.current = { kind: "clip", id };
+    const n = latestRef.current.next();
+    const answerId = ++latestAnswerRef.current;
+    fetchWithDeadline("/api/clip/" + encodeURIComponent(id), {}, CLIP_DEADLINE_MS)
+      .then((r) => r.json())
+      .then((raw: unknown) => {
+        if (!latestRef.current.isLatest(n)) return;
+        const status = raw && typeof raw === "object" ? (raw as { status?: unknown }).status : undefined;
+        if (status === "not_found") {
+          setWaiting(false);
+          applyResult({ status: "invalid", reason: "not_found" }, answerId);
+        } else if (status === "invalid") {
+          setWaiting(false);
+          applyResult({ status: "invalid", reason: "clip_invalid" }, answerId);
+        } else if (isAnswer(raw)) {
+          setWaiting(false);
+          applyResult(raw as AskResponse, answerId);
+        } else {
+          throw new Error("Unexpected reply from /api/clip");
+        }
+      })
+      .catch(() => {
+        if (!latestRef.current.isLatest(n)) return;
+        setWaiting(false);
+        applyResult(offlineResult(), answerId);
+      });
+  }
+
+  // "Try again" under the outage card: redo whatever failed, the shared clip
+  // load or the question.
+  function retryFailed() {
+    const plan = retryAction(retryRef.current);
+    if (!plan) return;
+    if (plan.kind === "clip") loadSharedClip(plan.id);
+    else sendRequest(plan.request);
+  }
+
   // On first mount, check for a ?clip= parameter and load that clip directly.
   const clipLoadedRef = useRef(false);
   useEffect(() => {
@@ -806,36 +912,7 @@ export default function Home() {
     const params = new URLSearchParams(window.location.search);
     const clipParam = params.get("clip");
     if (!clipParam || !isClipId(clipParam)) return;
-    clearTuningTimers();
-    setAnswerPhase(null);
-    setSpinTo(null);
-    setFailedClipId(null);
-    setResult(null);
-    setPendingNotice(null);
-    setPlayerState(null);
-    playerStateRef.current = null;
-    setShowTapToPlay(false);
-    setLastQuestion(null);
-    setWaiting(true);
-    fetch("/api/clip/" + encodeURIComponent(clipParam))
-      .then((r) => r.json())
-      .then((raw: ClipApiResponse) => {
-        setWaiting(false);
-        if (raw.status === "not_found") {
-          const r: AskResponse = { status: "invalid", reason: "not_found" };
-          applyResult(r, 0);
-        } else if (raw.status === "invalid") {
-          const r: AskResponse = { status: "invalid", reason: "clip_invalid" };
-          applyResult(r, 0);
-        } else {
-          applyResult(raw as AskResponse, 0);
-        }
-      })
-      .catch(() => {
-        setWaiting(false);
-        const offlineResult: AskResponse = { status: "card", card: UNAVAILABLE_CARD as { label: string; play: false; lines: string[]; links: string[] } };
-        applyResult(offlineResult, 0);
-      });
+    loadSharedClip(clipParam);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -975,11 +1052,15 @@ export default function Home() {
           type="button"
           className={isEscape ? "card-escape" : undefined}
           onClick={() => {
+            if (!notNow) {
+              // UNAVAILABLE: redo what failed (the question, or a shared clip load).
+              retryFailed();
+              return;
+            }
             if (lastRequestRef.current) {
-              const extra = notNow ? { not_now: true, ack_label: card.label } : { not_now: false };
               sendRequest(
-                { ...lastRequestRef.current, ...extra },
-                notNow ? { lines: card.lines, links: card.links } : null
+                { ...lastRequestRef.current, not_now: true, ack_label: card.label },
+                { lines: card.lines, links: card.links }
               );
             }
           }}
@@ -1223,6 +1304,19 @@ export default function Home() {
             spinTo={spinTo}
             playingId={playingMeetingId}
           />
+
+          {(meetingsStatus === "failed" || meetingsStatus === "retrying") && (
+            <p className="scope crt">
+              {meetingsStatus === "failed" ? (
+                <>
+                  The meeting list did not load.{" "}
+                  <button type="button" onClick={() => loadMeetings(true)}>Try again</button>
+                </>
+              ) : (
+                <>Loading the meeting list...</>
+              )}
+            </p>
+          )}
 
           {meetings.length > 0 && (
             <p className="scope crt">

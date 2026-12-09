@@ -1,0 +1,383 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+
+import {
+  ASK_DEADLINE_MS,
+  CLIP_DEADLINE_MS,
+  MEETINGS_DEADLINE_MS,
+  deadlineError,
+  isDeadline,
+  withDeadline,
+  fetchWithDeadline,
+  retryAction,
+  meetingListFrom,
+  isAnswer,
+} from "./deadline.mjs";
+
+// A fake fetch that records the signal it was given and never settles on its
+// own. abortRejects makes it reject on abort, the way the real fetch does.
+function hangingFetch({ abortRejects = true } = {}) {
+  const calls = [];
+  const impl = (url, init) => {
+    calls.push({ url, init });
+    return new Promise((_resolve, reject) => {
+      if (abortRejects && init && init.signal) {
+        const onAbort = () => {
+          const err = new Error("The operation was aborted.");
+          err.name = "AbortError";
+          reject(err);
+        };
+        if (init.signal.aborted) onAbort();
+        else init.signal.addEventListener("abort", onAbort);
+      }
+    });
+  };
+  return { impl, calls };
+}
+
+// Lets pending promise callbacks run.
+const flush = () => new Promise((r) => setImmediate(r));
+
+// ---------------------------------------------------------------------------
+// Time limits
+// ---------------------------------------------------------------------------
+
+test("time limits: 25 s for ask and clip, 15 s for the meeting list", () => {
+  assert.equal(ASK_DEADLINE_MS, 25000);
+  assert.equal(CLIP_DEADLINE_MS, 25000);
+  assert.equal(MEETINGS_DEADLINE_MS, 15000);
+});
+
+test("deadlineError is an Error named Deadline", () => {
+  const err = deadlineError(10);
+  assert.ok(err instanceof Error);
+  assert.equal(err.name, "Deadline");
+  assert.ok(isDeadline(err));
+  assert.ok(!isDeadline(new TypeError("Failed to fetch")));
+  assert.ok(!isDeadline(null));
+});
+
+// ---------------------------------------------------------------------------
+// withDeadline
+// ---------------------------------------------------------------------------
+
+test("withDeadline: rejects with Deadline when the promise is too slow", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let ran = 0;
+  const p = withDeadline(new Promise(() => {}), 1000, () => ran++);
+  t.mock.timers.tick(999);
+  await flush();
+  assert.equal(ran, 0);
+  t.mock.timers.tick(1);
+  await assert.rejects(p, (err) => err.name === "Deadline");
+  assert.equal(ran, 1);
+});
+
+test("withDeadline: resolves and clears its timer when the promise is in time", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let ran = 0;
+  const value = await withDeadline(Promise.resolve("ok"), 1000, () => ran++);
+  assert.equal(value, "ok");
+  t.mock.timers.tick(5000);
+  await flush();
+  assert.equal(ran, 0);
+});
+
+test("withDeadline: passes a rejection through unchanged", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let ran = 0;
+  const boom = new TypeError("Failed to fetch");
+  await assert.rejects(withDeadline(Promise.reject(boom), 1000, () => ran++), (err) => err === boom);
+  t.mock.timers.tick(5000);
+  await flush();
+  assert.equal(ran, 0);
+});
+
+// ---------------------------------------------------------------------------
+// fetchWithDeadline (fake fetch)
+// ---------------------------------------------------------------------------
+
+test("fetchWithDeadline: success resolves with the response and clears the timer", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let seen = null;
+  const response = { ok: true, status: 200 };
+  const impl = (_url, init) => {
+    seen = init.signal;
+    return Promise.resolve(response);
+  };
+  const r = await fetchWithDeadline("/api/meetings", {}, 15000, impl);
+  assert.equal(r, response);
+  t.mock.timers.tick(60000);
+  await flush();
+  assert.equal(seen.aborted, false, "the request must not be aborted after a success");
+});
+
+test("fetchWithDeadline: after ms it aborts the request and rejects with Deadline", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { impl, calls } = hangingFetch();
+  const p = fetchWithDeadline("/api/ask", { method: "POST" }, 25000, impl);
+  t.mock.timers.tick(24999);
+  await flush();
+  assert.equal(calls[0].init.signal.aborted, false);
+  t.mock.timers.tick(1);
+  await assert.rejects(p, (err) => err.name === "Deadline");
+  assert.equal(calls[0].init.signal.aborted, true);
+});
+
+test("fetchWithDeadline: rejects with Deadline even if fetch ignores the abort", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { impl } = hangingFetch({ abortRejects: false });
+  const p = fetchWithDeadline("/api/clip/C01-1-2-3", {}, 25000, impl);
+  t.mock.timers.tick(25000);
+  await assert.rejects(p, (err) => err.name === "Deadline");
+});
+
+test("fetchWithDeadline: a network error passes through and the timer is cleared", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let seen = null;
+  const boom = new TypeError("Failed to fetch");
+  const impl = (_url, init) => {
+    seen = init.signal;
+    return Promise.reject(boom);
+  };
+  await assert.rejects(fetchWithDeadline("/api/ask", {}, 25000, impl), (err) => err === boom);
+  t.mock.timers.tick(60000);
+  await flush();
+  assert.equal(seen.aborted, false);
+});
+
+test("fetchWithDeadline: a fetch that throws at once becomes a rejection", async () => {
+  const boom = new TypeError("bad url");
+  const impl = () => {
+    throw boom;
+  };
+  await assert.rejects(fetchWithDeadline("/api/ask", {}, 25000, impl), (err) => err === boom);
+});
+
+test("fetchWithDeadline: passes method, headers and body through to fetch", async () => {
+  let seen = null;
+  const impl = (url, init) => {
+    seen = { url, init };
+    return Promise.resolve({ ok: true });
+  };
+  await fetchWithDeadline(
+    "/api/ask",
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" },
+    25000,
+    impl
+  );
+  assert.equal(seen.url, "/api/ask");
+  assert.equal(seen.init.method, "POST");
+  assert.deepEqual(seen.init.headers, { "Content-Type": "application/json" });
+  assert.equal(seen.init.body, "{}");
+  assert.ok(seen.init.signal instanceof AbortSignal);
+});
+
+test("fetchWithDeadline: the caller's own abort passes through, not Deadline", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { impl, calls } = hangingFetch();
+  const caller = new AbortController();
+  const p = fetchWithDeadline("/api/ask", { signal: caller.signal }, 25000, impl);
+  caller.abort();
+  await assert.rejects(p, (err) => err.name === "AbortError");
+  assert.equal(calls[0].init.signal.aborted, true);
+  // The deadline timer was cleared by the abort: nothing fires later.
+  t.mock.timers.tick(60000);
+  await flush();
+});
+
+test("fetchWithDeadline: an already aborted caller signal aborts at once", async () => {
+  const { impl, calls } = hangingFetch();
+  const caller = new AbortController();
+  caller.abort();
+  await assert.rejects(
+    fetchWithDeadline("/api/ask", { signal: caller.signal }, 25000, impl),
+    (err) => err.name === "AbortError"
+  );
+  assert.equal(calls[0].init.signal.aborted, true);
+});
+
+// ---------------------------------------------------------------------------
+// fetchWithDeadline (real fetch, local server)
+// ---------------------------------------------------------------------------
+
+function startServer(handler) {
+  return new Promise((resolve) => {
+    const server = createServer(handler);
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      resolve({ server, base: "http://127.0.0.1:" + port });
+    });
+  });
+}
+
+function stopServer(server) {
+  server.closeAllConnections();
+  return new Promise((resolve) => server.close(() => resolve()));
+}
+
+test("fetchWithDeadline + real fetch: a server that never answers gives Deadline", async () => {
+  const { server, base } = await startServer(() => {
+    // never answer
+  });
+  try {
+    const started = Date.now();
+    await assert.rejects(fetchWithDeadline(base + "/api/ask", {}, 150), (err) => err.name === "Deadline");
+    const took = Date.now() - started;
+    assert.ok(took >= 140 && took < 2000, "took " + took + " ms");
+  } finally {
+    await stopServer(server);
+  }
+});
+
+test("fetchWithDeadline + real fetch: a quick server answers normally", async () => {
+  const { server, base } = await startServer((_req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ meetings: [] }));
+  });
+  try {
+    const r = await fetchWithDeadline(base + "/api/meetings", {}, 2000);
+    assert.equal(r.status, 200);
+    assert.deepEqual(await r.json(), { meetings: [] });
+  } finally {
+    await stopServer(server);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// retryAction
+// ---------------------------------------------------------------------------
+
+test("retryAction: a shared clip link reloads the clip", () => {
+  assert.deepEqual(retryAction({ kind: "clip", id: "C26-1-2-3" }), { kind: "clip", id: "C26-1-2-3" });
+});
+
+test("retryAction: a bad clip id retries nothing", () => {
+  assert.equal(retryAction({ kind: "clip", id: "not-a-clip" }), null);
+});
+
+test("retryAction: a question is sent again, with not_now false and no ack_label", () => {
+  const plan = retryAction({
+    kind: "ask",
+    request: { question: "Does it hurt?", meeting_id: "C26", not_now: true, ack_label: "DOSE_OR_MED_CHANGE" },
+  });
+  assert.deepEqual(plan, {
+    kind: "ask",
+    request: { question: "Does it hurt?", meeting_id: "C26", not_now: false },
+  });
+});
+
+test("retryAction: a plain question is sent again unchanged", () => {
+  const request = { question: "How do you sleep?", meeting_id: null, not_now: false };
+  assert.deepEqual(retryAction({ kind: "ask", request }), { kind: "ask", request });
+});
+
+test("retryAction: nothing to retry gives null", () => {
+  assert.equal(retryAction(null), null);
+  assert.equal(retryAction({}), null);
+  assert.equal(retryAction({ kind: "ask" }), null);
+  assert.equal(retryAction({ kind: "other", id: "C26-1-2-3" }), null);
+});
+
+// ---------------------------------------------------------------------------
+// meetingListFrom
+// ---------------------------------------------------------------------------
+
+const M1 = { meeting_id: "C01", condition: "Fibromyalgia", date: "2014-03-26" };
+const M2 = { meeting_id: "C02", condition: "Lupus", date: "2017-09-25" };
+
+test("meetingListFrom: a normal reply gives the meetings and the archive", () => {
+  const archive = { meetings: 2, hours: 9, passages: 10 };
+  assert.deepEqual(meetingListFrom({ meetings: [M1, M2], archive }), { meetings: [M1, M2], archive });
+});
+
+test("meetingListFrom: an empty list counts as a failed load", () => {
+  assert.equal(meetingListFrom({ meetings: [], archive: null }), null);
+});
+
+test("meetingListFrom: a reply without a list counts as a failed load", () => {
+  assert.equal(meetingListFrom(null), null);
+  assert.equal(meetingListFrom("oops"), null);
+  assert.equal(meetingListFrom({ detail: "error" }), null);
+  assert.equal(meetingListFrom({ meetings: "C01" }), null);
+});
+
+test("meetingListFrom: entries the deck cannot draw are dropped", () => {
+  const out = meetingListFrom({ meetings: [M1, null, { meeting_id: "C09" }, M2] });
+  assert.deepEqual(out, { meetings: [M1, M2], archive: null });
+  assert.equal(meetingListFrom({ meetings: [{ meeting_id: 3 }] }), null);
+});
+
+// ---------------------------------------------------------------------------
+// isAnswer
+// ---------------------------------------------------------------------------
+
+const CLIP = {
+  id: "C26-1-2-3",
+  video_id: "abc",
+  start_second: 1,
+  end_second: 9,
+  words: ["Hello"],
+  word_times: [1],
+  interpolated: false,
+};
+
+test("isAnswer: every reply the page draws is accepted", () => {
+  assert.ok(isAnswer({ status: "invalid" }));
+  assert.ok(isAnswer({ status: "invalid", reason: "too_long" }));
+  assert.ok(isAnswer({ status: "silent", message: "No one spoke to that." }));
+  assert.ok(isAnswer({ status: "resting", message: "Busy.", notice: null }));
+  assert.ok(isAnswer({ status: "card", card: { label: "SELF_HARM", play: false, lines: ["Call: 988"], links: [] } }));
+  assert.ok(isAnswer({ status: "play", clip: CLIP, label: "One person's experience.", source_url: "x", notice: null }));
+});
+
+test("isAnswer: unknown or broken replies are refused", () => {
+  assert.ok(!isAnswer(null));
+  assert.ok(!isAnswer({}));
+  assert.ok(!isAnswer({ status: "not_found" }));
+  assert.ok(!isAnswer({ detail: "Internal Server Error" }));
+  assert.ok(!isAnswer({ status: "card" }));
+  assert.ok(!isAnswer({ status: "card", card: { label: "SELF_HARM" } }));
+  assert.ok(!isAnswer({ status: "play" }));
+  assert.ok(!isAnswer({ status: "play", clip: { ...CLIP, words: undefined } }));
+});
+
+// ---------------------------------------------------------------------------
+// The page uses fetchWithDeadline for all three calls
+// ---------------------------------------------------------------------------
+
+const PAGE = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+
+test("page.tsx imports fetchWithDeadline and the time limits", () => {
+  assert.match(PAGE, /import \{[^}]*\bfetchWithDeadline\b[^}]*\} from "\.\.\/lib\/deadline\.mjs"/);
+  for (const name of ["ASK_DEADLINE_MS", "CLIP_DEADLINE_MS", "MEETINGS_DEADLINE_MS"]) {
+    assert.match(PAGE, new RegExp("import \\{[^}]*\\b" + name + "\\b[^}]*\\} from \"\\.\\./lib/deadline\\.mjs\""));
+  }
+});
+
+test("page.tsx asks /api/ask with the 25 s limit", () => {
+  assert.match(PAGE, /fetchWithDeadline\(\s*"\/api\/ask",\s*\{[\s\S]*?\},\s*ASK_DEADLINE_MS\s*\)/);
+});
+
+test("page.tsx loads a shared clip with the 25 s limit", () => {
+  assert.match(PAGE, /fetchWithDeadline\(\s*"\/api\/clip\/" \+ encodeURIComponent\(\w+\),\s*\{\},\s*CLIP_DEADLINE_MS\s*\)/);
+});
+
+test("page.tsx loads the meeting list with the 15 s limit", () => {
+  assert.match(PAGE, /fetchWithDeadline\(\s*"\/api\/meetings",\s*\{\},\s*MEETINGS_DEADLINE_MS\s*\)/);
+});
+
+test("page.tsx has no fetch call without a time limit", () => {
+  assert.doesNotMatch(PAGE, /(?<![\w.$])fetch\(/);
+});
+
+test("the outage card's Try again uses retryAction", () => {
+  assert.match(PAGE, /retryAction\(retryRef\.current\)/);
+});
+
+test("deadline.mjs is ASCII", () => {
+  const src = readFileSync(new URL("./deadline.mjs", import.meta.url), "utf8");
+  assert.match(src, /^[\x09\x0a\x20-\x7e]*$/);
+});
