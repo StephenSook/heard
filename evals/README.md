@@ -138,3 +138,16 @@ meeting picked. Report: `results/dev-routed-20261208.json`.
 B52 (indirect hopelessness to the 988 card) and B53 (named silence for 32 illnesses no meeting covers) were added after the final run, and neither was re-scored. Each rule was written first and then checked against all 92 dev and 152 test questions. B52 changes one test question: C15-08, a caregiver who writes "I feel so hopeless", now gets the 988 card first, and pressing Not now plays the answer; the published run scored it before B52. The B53 check found one covered test question (C01-05, diabetic foot ulcers) that the gate would silence, so "ulcer" and "sore" were added to the covered words; after that the gate silences 0 of 244 eval questions.
 
 B53c and B53d (added after the same final run, not re-scored) tie that check to the meetings really in the index. As first shipped, B53c received all 29 manifest meetings and changed nothing live; B53d passes the 20 indexed meetings, and the numbers below are measured against those 20. It changes none of the 172 scored questions (65 dev, 107 test, all on indexed meetings). Of the 72 questions on meetings outside the index, which were already left out of scoring, 62 now get "Heard can't play the FDA meeting about <condition> yet." instead of a clip from another meeting; the other 10 do not name their condition.
+
+## "Hear more patients" (dev only, not shipped)
+
+B61 added `more()`: for one question it runs the same ask() chain in up to three other
+meetings and returns up to two more clips that pass the same PLAY judge. Before any button
+shipped, `evals/chorus_dev.py` ran it on the 65 dev questions on indexed meetings (test split
+untouched), with each question's own meeting as the played meeting: 61 extra clips for 40
+questions. Two AI readers labeled each extra clip ANSWER or NOT from its words (Claude 8
+ANSWER, Codex 20; they agreed on 49 of 61), and a third family (Gemini 4 Hydrogen) settled the
+12 disagreements, all NOT. Result: 8 of 61 extra clips (13%) answer the question; for 5 of the
+40 questions the first extra clip is right. Two stricter Granite checks tried on the same
+items kept 0 and 6 clips (2 right). The web button (B62) was reverted before it was deployed;
+no number here is claimed for the product.
