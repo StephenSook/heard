@@ -35,6 +35,7 @@ interface SplitData {
   recomputed_matches: boolean;
   problems: string[];
   changed_since_run: string[];
+  added_since_run: string[];
   files: Record<string, { path: string; sha256: string }>;
   check_offline: string;
 }
@@ -128,6 +129,13 @@ function SplitSection({ name, split }: { name: string; split: SplitData }) {
                   " was rebuilt to add patients the pipeline had missed." +
                   " No meeting's gate result changed." +
                   " These numbers were measured before that change."}
+              </p>
+            )}
+            {split.added_since_run && split.added_since_run.length > 0 && (
+              <p className="ev-index-change">
+                {"Added after this run: " +
+                  split.added_since_run.join(", ") +
+                  ". Their questions were not part of this score."}
               </p>
             )}
           </>
