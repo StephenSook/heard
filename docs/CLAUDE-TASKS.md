@@ -30,7 +30,7 @@ stay with Bob.
 | C62r | none (revert of B62 item 2, 3ab3643, after the dev chorus check; no Bob prompt) | Bob account 2 Pro month out of Bobcoins (50 of 50) and key revoked, 2026-12-09 | a2bab25 |
 | C76 | none (fixes B76, 6bbaba7, which multiplied multi-video meetings; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 8111abe |
 | C77 | none (B69, 41d371d, added OUTAGE_HEADING but did not render it; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 78584f9 |
-| C79 | none (audit gap 14: shared links previewed with the generic title; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | eecbd76 |
+| C79 | none (audit gap 14: shared links previewed with the generic title; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | eecbd76, e7e63af |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a
