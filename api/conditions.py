@@ -19,7 +19,7 @@ ARCHIVE: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("C09", "female sexual dysfunction",          (r"\bsexual dysfunction",)),
     ("C10", "fibromyalgia",                       (r"\bfibromyalgia",)),
     ("C11", "functional GI disorders",            (r"\bfunctional (gi|gastro)", r"\bibs\b", r"\birritable bowel", r"\bgastroparesis", r"\bdyspepsia")),
-    ("C12", "hemophilia",                         (r"\bhemophilia",)),
+    ("C12", "hemophilia",                         (r"\bhaem?ophilia",)),
     ("C13", "hereditary angioedema",              (r"\bangioedema", r"\bhae\b")),
     ("C14", "HIV",                                (r"\bhiv\b",)),
     ("C15", "Huntington's disease",               (r"\bhuntington",)),
@@ -94,8 +94,8 @@ UNINDEXED_MESSAGE = (
 
 
 def _normalise(question: str) -> str:
-    """Lowercase and replace curly apostrophes with straight ones."""
-    return question.lower().replace("\u2018", "'").replace("\u2019", "'")
+    """Lowercase, replace curly apostrophes with straight ones, and hyphens with spaces."""
+    return question.lower().replace("\u2018", "'").replace("\u2019", "'").replace("-", " ")
 
 
 def outside_condition(question: str, indexed: Collection[str]) -> str | None:

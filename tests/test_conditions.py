@@ -68,6 +68,13 @@ INDEXED = frozenset({
         ("I have HIV and chronic pain", None),
         # sickle cell (C26, indexed) wins over HIV (C14, not indexed) -> None.
         ("sickle cell and HIV", None),
+        # B58: haemophilia (British spelling) matches C12 (indexed) -> None.
+        ("What helps with fatigue if you have haemophilia and HIV?", None),
+        # B58: hyphenated "pulmonary-fibrosis" normalises to "pulmonary fibrosis",
+        # matching C16 (indexed) -> None, even though COPD is also named.
+        ("How do people with pulmonary-fibrosis stay active if they also have COPD?", None),
+        # B58: hyphenated "sickle-cell" normalises to "sickle cell" (C26, indexed) -> None.
+        ("sickle-cell and HIV", None),
     ],
 )
 def test_outside_condition(question: str, expected: str | None) -> None:
