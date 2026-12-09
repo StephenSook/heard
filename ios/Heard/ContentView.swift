@@ -39,6 +39,7 @@ struct ContentView: View {
     @State private var selectedMeetingID: String? = nil
     @State private var askState: AskState = .idle
     @FocusState private var questionFocused: Bool
+    @ObservedObject private var pending = PendingQuestion.shared
 
     // Last request -- used by "Try again"
     @State private var lastQuestion = ""
@@ -110,6 +111,14 @@ struct ContentView: View {
         }
         .task {
             meetings = await api.meetings()
+        }
+        .onChange(of: pending.text) { _, newText in
+            guard let q = newText, !q.isEmpty else { return }
+            question = q
+            pending.text = nil
+            if case .ok(let safety) = loaded {
+                runAsk(safety: safety)
+            }
         }
     }
 
