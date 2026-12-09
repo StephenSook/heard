@@ -33,3 +33,19 @@ finds no part of them.
   headless Bob Shell task from B35 to B47d, then was revoked.
 - The 30 receipts written with that key add up to 49.982 Bobcoins, which matches the
   dashboard total of 50.
+
+## Account 2, Pro plan month (organization bob-001, United States East)
+
+The second account's IBMid later took a Pro plan month (first month free) after its trial
+budget was spent. Captured 2026-12-09 about 00:15 EST from bob.ibm.com/admin (Subscription
+page, API keys page, and the API keys page again after the key was revoked). The signed-in
+user card and the "Created by" email are covered with gray boxes; an OCR check finds no part
+of them.
+
+- Monthly Bobcoin usage: 50 spent of a 50 Bobcoin budget. The budget renews on January 7,
+  2027.
+- One new API key, heard-build-5, scope Inference, created Dec 8, 2026, 8:03 PM. It ran every
+  headless Bob Shell task from B45 to B62, then was revoked; a probe after revoking gets
+  "Invalid or expired API key".
+- The 31 receipts written with that key add up to 49.904 Bobcoins, which matches the
+  dashboard total of 50.
