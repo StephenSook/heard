@@ -1395,7 +1395,7 @@ export default function Home() {
             });
             return (
               <section className="print-card" aria-hidden="true">
-                <h2>From Heard: one patient's own words</h2>
+                <h2>From Heard: one speaker's own words</h2>
                 {card.question && <p>My question: {card.question}</p>}
                 <blockquote>"{card.quote}"</blockquote>
                 <p>{card.label}</p>

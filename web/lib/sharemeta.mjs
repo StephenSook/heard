@@ -7,7 +7,7 @@ export const PREVIEW_BOT_RE =
   /facebookexternalhit|Facebot|Twitterbot|Slackbot|Discordbot|WhatsApp|LinkedInBot|SkypeUriPreview|TelegramBot|redditbot|Applebot|bitlybot|vkShare|quora link preview|Iframely|Embedly|Pinterest|Mastodon|Bluesky|Google-PageRenderer/i;
 
 export const SHARE_DESCRIPTION =
-  "Hear a patient's own words from a public FDA meeting, at the moment they said them.";
+  "Hear a speaker's own words from a public FDA patient meeting, at the moment they said them.";
 
 export function isPreviewBot(userAgent) {
   return typeof userAgent === "string" && PREVIEW_BOT_RE.test(userAgent);
