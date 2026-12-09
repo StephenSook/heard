@@ -19,6 +19,29 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val ksPath = System.getenv("HEARD_KS_PATH")
+    if (!ksPath.isNullOrEmpty()) {
+        signingConfigs {
+            create("release") {
+                storeFile = file(ksPath)
+                storePassword = System.getenv("HEARD_KS_PASSWORD")
+                keyPassword = System.getenv("HEARD_KS_PASSWORD")
+                keyAlias = System.getenv("HEARD_KS_ALIAS") ?: "heard"
+                storeType = "pkcs12"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            val releaseConfig = runCatching { signingConfigs.getByName("release") }.getOrNull()
+            if (releaseConfig != null) {
+                signingConfig = releaseConfig
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

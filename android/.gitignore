@@ -2,3 +2,6 @@ build/
 .gradle/
 local.properties
 *.keystore
+*.jks
+*.p12
+*.pem
