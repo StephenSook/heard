@@ -919,3 +919,53 @@ def test_without_indexed_the_manifest_is_the_fallback():
     out = _keep(ask("How do caregivers cope when a parent has Huntington's?", deps))
     assert "can't play" not in out.get("message", "")
     assert fake.search_calls != []
+
+
+# ---------------------------------------------------------------------------
+# B58: outside-condition check is skipped when a meeting is pinned
+# ---------------------------------------------------------------------------
+
+def test_pinned_meeting_bypasses_outside_condition_check():
+    """With meeting_id set, a question naming Parkinson's (not in the index)
+    must reach search and must not return the can't-play message."""
+    fake = Fake()
+    # C26 is in MEETINGS; C22 (Parkinson's) is absent -> would normally silence.
+    deps = Deps(
+        search=fake.search,
+        screen=fake.screen,
+        rerank=fake.rerank,
+        judge=fake.judge,
+        meetings=MEETINGS,
+        indexed=frozenset({"C26"}),
+    )
+    out = _keep(ask(
+        "How do people in this meeting keep active compared with people who have Parkinson's?",
+        deps,
+        meeting_id="C26",
+    ))
+    # Must reach search with the pinned meeting.
+    assert len(fake.search_calls) == 1
+    assert fake.search_calls[0][2] == "C26"
+    # Must not return the can't-play message for Parkinson's.
+    assert out.get("status") != "silent" or "Parkinson" not in out.get("message", "")
+
+
+def test_no_pinned_meeting_still_silences_outside_condition():
+    """With meeting_id=None, the same question naming Parkinson's must still
+    return the can't-play silence."""
+    fake = Fake()
+    deps = Deps(
+        search=fake.search,
+        screen=fake.screen,
+        rerank=fake.rerank,
+        judge=fake.judge,
+        meetings=MEETINGS,
+        indexed=frozenset({"C26"}),
+    )
+    out = _keep(ask(
+        "How do people in this meeting keep active compared with people who have Parkinson's?",
+        deps,
+    ))
+    assert out["status"] == "silent"
+    assert "Parkinson" in out["message"]
+    assert fake.search_calls == []

@@ -313,13 +313,14 @@ def ask(
             return {"status": "card", "card": card_for(label)}
         notice = notice_from(card_for(label))
 
-    # c2. Outside-archive condition check (no network call).
-    msg = outside_condition(q, deps.indexed if deps.indexed is not None else frozenset(deps.meetings))
-    if msg is not None:
-        out: dict = {"status": "silent", "message": msg}
-        if notice is not None:
-            out["notice"] = notice
-        return out
+    # c2. Outside-archive condition check (no network call, skipped when a meeting is pinned).
+    if meeting_id is None:
+        msg = outside_condition(q, deps.indexed if deps.indexed is not None else frozenset(deps.meetings))
+        if msg is not None:
+            out: dict = {"status": "silent", "message": msg}
+            if notice is not None:
+                out["notice"] = notice
+            return out
 
     # d. Route (when no meeting is pinned and routing is available).
     routed_id: str | None = None
