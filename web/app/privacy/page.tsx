@@ -84,14 +84,43 @@ export default function PrivacyPage() {
             <li>
               If you spoke at one of these meetings, or you are family or a
               caregiver of someone who did, use "Ask to remove this clip" under
-              the clip. It opens a short form on GitHub; a free GitHub account
-              is needed. Heard removes the clip within 7 days, and a removed
-              clip never plays again.
+              the clip, on this website or in the iPhone app. It opens a short
+              form on GitHub; a free GitHub account is needed. Heard removes
+              the clip within 7 days, and a removed clip never plays again.
+            </li>
+          </ul>
+
+          <h2>Your choices</h2>
+          <ul>
+            <li>
+              Heard keeps nothing about you, so there is nothing to delete or
+              download.
+            </li>
+            <li>
+              In the iPhone app, tap Withdraw consent at the bottom of the
+              screen. The first screen comes back, and the app sends nothing
+              until you agree again. On the website, stop asking questions;
+              nothing is stored.
+            </li>
+            <li>
+              Questions, problems or privacy requests: open an issue on GitHub
+              at{" "}
+              <a
+                href="https://github.com/StephenSook/heard/issues/new/choose"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                github.com/StephenSook/heard/issues
+              </a>{" "}
+              (a free GitHub account is needed).
             </li>
           </ul>
 
           <p>
             <a href="/">Back to Heard</a>
+          </p>
+          <p>
+            <a href="/support">Help</a>
           </p>
         </main>
       </div>
