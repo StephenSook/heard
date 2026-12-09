@@ -135,6 +135,7 @@ declare global {
           width: number;
           height: number;
           host?: string;
+          playerVars?: Record<string, number | string>;
           events?: {
             onReady?: (e: { target: YTPlayer }) => void;
             onError?: (e: { data: number }) => void;
@@ -272,6 +273,8 @@ function YouTubePlayer({ clip, onPlayerReady, onFail, onState }: PlayerProps) {
         width: 960,
         height: 540,
         host: "https://www.youtube-nocookie.com",
+        // rel: 0 keeps end-screen suggestions on FDA's own channel.
+        playerVars: { rel: 0, playsinline: 1, iv_load_policy: 3 },
         events: {
           onReady: (e) => {
             clearTimeout(readyTimer);

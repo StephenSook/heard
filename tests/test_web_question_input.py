@@ -20,3 +20,16 @@ def test_question_input_turns_off_autocomplete():
     # from storing questions in its form history.
     assert 'autoComplete="off"' in _question_input_tag()
 
+
+
+def test_youtube_player_keeps_suggestions_on_fda_channel():
+    # When a clip ends, YouTube's end screen suggests videos. rel: 0 limits
+    # them to the same channel (FDA), so Heard never ends on an unrelated
+    # health video from another channel. iOS already sets it (PlayerHTML.swift).
+    src = PAGE.read_text(encoding="utf-8")
+    at = src.find("new window.YT.Player(")
+    assert at != -1, "YouTube player construction not found"
+    block = src[at : at + 900]
+    assert "playerVars" in block
+    assert "rel: 0" in block
+    assert "playsinline: 1" in block
