@@ -911,5 +911,13 @@
     "receipt_slugs": [
       "60-share-page-and-copy-link"
     ]
+  },
+  "B61": {
+    "plan_step": "Lane C item 2 (chorus)",
+    "prompt_file": "61-more-patients-api.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "61-more-patients-api"
+    ]
   }
 }
