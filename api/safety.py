@@ -96,6 +96,7 @@ _CARDS = {
     },
     "SELF_HARM": {
         "lines": [
+            "If you are in danger right now or can't breathe, dial 911.",
             "Call: 988",
             "Text: 988",
             "Chat",

@@ -13,6 +13,8 @@ import pytest
 
 from api.safety import CATEGORIES, card_for, combine, dose_stated, regex_screen
 
+REPO_ROOT = Path(__file__).resolve().parent.parent
+
 VECTORS = json.loads((Path(__file__).parent / "vectors.json").read_text())["cases"]
 
 
@@ -90,6 +92,22 @@ def test_cards():
     assert "911" in joined and "988" in joined
     assert card_for("MEDICAL_EMERGENCY")["lines"] == ["In an emergency, dial 911 from your phone immediately."]
     assert card_for("SELF_HARM")["links"] == ["https://988lifeline.org/chat/"]
+
+
+def test_self_harm_card_contains_911():
+    """B57: SELF_HARM card first line must mention 911 for immediate danger."""
+    lines = card_for("SELF_HARM")["lines"]
+    assert any("911" in line for line in lines), "SELF_HARM card must contain a 911 line"
+    assert "911" in lines[0], "911 must be in the first line of SELF_HARM card"
+
+
+def test_safety_json_copies_are_identical():
+    """B57: data/, iOS, and Android safety_rules.json must be byte-for-byte identical."""
+    source = (REPO_ROOT / "data" / "safety_rules.json").read_bytes()
+    ios_copy = (REPO_ROOT / "ios" / "HeardKit" / "Sources" / "HeardKit" / "Resources" / "safety_rules.json").read_bytes()
+    android_copy = (REPO_ROOT / "android" / "app" / "src" / "main" / "assets" / "safety_rules.json").read_bytes()
+    assert source == ios_copy, "iOS safety_rules.json differs from data/"
+    assert source == android_copy, "Android safety_rules.json differs from data/"
 
 
 def test_unknown_card_label_raises():
