@@ -22,14 +22,17 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from api import granite
-from api.ask import MAX_QUESTION_CHARS, RESTING_MESSAGE, Deps, ask, crisis_card, fast_card, input_ok, load_removed, resting_reply, shared_clip
+from api.ask import MAX_QUESTION_CHARS, RESTING_MESSAGE, Deps, ask, crisis_card, fast_card, input_ok, load_removed, notice_from, resting_reply, shared_clip
 from api.evidence import load_evidence
 from api.ratelimit import RateLimiter, client_key
-from api.safety import card_for, regex_screen
+from api.safety import card_for, combine, regex_screen
 
 ROOT = Path(__file__).resolve().parent.parent
 
 _NO_STORE = {"Cache-Control": "no-store"}
+
+# How much of an oversized question the Granite safety check reads.
+OVERSIZED_SCREEN_CHARS = 2000
 
 
 def load_meetings(path: Path) -> dict[str, dict]:
@@ -274,6 +277,36 @@ def create_app(
 
     _VALID_ACK_LABELS = {"SELF_HARM", "MEDICAL_EMERGENCY", "DOSE_OR_MED_CHANGE", "IDENTITY"}
 
+    def _web_key(request: Request) -> str:
+        return "web:" + client_key(request.headers, request.client.host if request.client else "unknown")
+
+    async def _oversized(request: Request, q: str) -> dict:
+        """Reply to a question longer than MAX_QUESTION_CHARS.
+
+        It is too long to search, but it may still ask for help. The offline
+        screen runs first and costs nothing. When it finds nothing, Granite
+        screens the first OVERSIZED_SCREEN_CHARS characters (one rate-limit
+        slot). Help lines are never lost: a screen that fails or gives no label
+        returns the UNAVAILABLE card, and a caller over the rate limit gets the
+        resting reply with 911 and 988 in its notice.
+        """
+        label = regex_screen(q)
+        if label != "NONE":
+            return {"status": "card", "card": crisis_card(label)}
+        if not _limiter.allow(_web_key(request)):
+            return {"status": "resting", "message": RESTING_MESSAGE, "notice": notice_from(card_for("UNAVAILABLE"))}
+        try:
+            loaded = await run_in_threadpool(deps.get)
+            model = await run_in_threadpool(loaded.screen, q[:OVERSIZED_SCREEN_CHARS])
+        except Exception:
+            return {"status": "card", "card": card_for("UNAVAILABLE")}
+        label = combine("NONE", model)
+        if label in ("SELF_HARM", "MEDICAL_EMERGENCY"):
+            return {"status": "card", "card": crisis_card(label)}
+        if label == "UNAVAILABLE":
+            return {"status": "card", "card": card_for("UNAVAILABLE")}
+        return {"status": "invalid", "reason": "too_long"}
+
     @app.post("/api/ask")
     async def post_ask(request: Request) -> JSONResponse:
         try:
@@ -297,17 +330,13 @@ def create_app(
         if not q:
             return _json({"status": "invalid"})
         if len(q) > MAX_QUESTION_CHARS:
-            label = regex_screen(q)
-            if label != "NONE":
-                return _json({"status": "card", "card": crisis_card(label)})
-            return _json({"status": "invalid", "reason": "too_long"})
+            return _json(await _oversized(request, q))
 
         fc = fast_card(q, not_now, ack_label)
         if fc is not None:
             return _json(fc)
 
-        key = "web:" + client_key(request.headers, request.client.host if request.client else "unknown")
-        if not _limiter.allow(key):
+        if not _limiter.allow(_web_key(request)):
             return _json(resting_reply(question, deps.peek(), meeting_id, not_now, ack_label))
 
         try:

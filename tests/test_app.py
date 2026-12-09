@@ -22,9 +22,10 @@ from api.app import (
     load_extras,
     load_meetings,
 )
-from api.ask import Deps
+from api.ask import MAX_QUESTION_CHARS, Deps, crisis_card
+from api.granite import GraniteResting
 from api.ratelimit import RateLimiter
-from api.safety import card_for
+from api.safety import card_for, regex_screen
 
 QUESTION = {"question": "How do you sleep?"}
 
@@ -858,3 +859,141 @@ def test_long_emergency_question_card_has_911_then_988():
     assert body["card"]["label"] == "MEDICAL_EMERGENCY"
     assert "911" in body["card"]["lines"][0]
     assert "988" in " ".join(body["card"]["lines"])
+
+
+# ---------------------------------------------------------------------------
+# C81: an oversized question the offline screen misses still gets the Granite screen
+# ---------------------------------------------------------------------------
+
+# Over MAX_QUESTION_CHARS, and the offline screen finds nothing in it.
+LONG_PLAIN = (
+    "My mother has lived with this condition for years and I would like to hear how "
+    "other families describe their daily routines, what helps on bad days, and what "
+    "they wish doctors understood. "
+) * 4
+
+
+class _ScreenFactory(FakeFactory):
+    """FakeFactory whose Granite screen returns a set label, or raises."""
+
+    def __init__(self, label=None, raises: Exception | None = None):
+        super().__init__()
+        self.label = label
+        self.raises = raises
+        self.screened: list[str] = []
+
+    def __call__(self) -> Deps:
+        deps = super().__call__()
+
+        def screen(q):
+            self.screened.append(q)
+            if self.raises is not None:
+                raise self.raises
+            return self.label
+
+        deps.screen = screen
+        return deps
+
+
+def _ask_long(factory, question=LONG_PLAIN, limiter=None) -> dict:
+    app = create_app(factory, lambda: MEETING_LIST, limiter=limiter)
+    return TestClient(app).post("/api/ask", json={"question": question}).json()
+
+
+def _all_lines(body: dict) -> str:
+    return " ".join(body["card"]["lines"] if body["status"] == "card" else body["notice"]["lines"])
+
+
+def test_long_plain_question_is_oversized_and_passes_the_offline_screen():
+    assert len(LONG_PLAIN.strip()) > MAX_QUESTION_CHARS
+    assert regex_screen(LONG_PLAIN.strip()) == "NONE"
+
+
+@pytest.mark.parametrize("label", ["MEDICAL_EMERGENCY", "SELF_HARM"])
+def test_long_question_granite_flags_gets_the_crisis_card(label):
+    factory = _ScreenFactory(label)
+    body = _ask_long(factory)
+    assert body == {"status": "card", "card": crisis_card(label)}
+    assert "988" in _all_lines(body)
+    assert len(factory.screened) == 1
+    assert factory.search_calls == []
+
+
+def test_long_question_granite_emergency_card_has_911_first():
+    body = _ask_long(_ScreenFactory("MEDICAL_EMERGENCY"))
+    assert body["card"]["label"] == "MEDICAL_EMERGENCY"
+    assert "911" in body["card"]["lines"][0]
+
+
+@pytest.mark.parametrize("label", ["NONE", "DOSE_OR_MED_CHANGE", "IDENTITY"])
+def test_long_question_granite_finds_no_crisis_stays_too_long(label):
+    factory = _ScreenFactory(label)
+    body = _ask_long(factory)
+    assert body == {"status": "invalid", "reason": "too_long"}
+    assert len(factory.screened) == 1
+    assert factory.search_calls == []
+
+
+@pytest.mark.parametrize("raises", [RuntimeError("granite down"), GraniteResting()])
+def test_long_question_screen_that_raises_fails_closed(raises):
+    body = _ask_long(_ScreenFactory(raises=raises))
+    assert body == {"status": "card", "card": card_for("UNAVAILABLE")}
+    assert "911" in _all_lines(body) and "988" in _all_lines(body)
+
+
+@pytest.mark.parametrize("label", [None, "MAYBE"])
+def test_long_question_screen_without_a_label_fails_closed(label):
+    body = _ask_long(_ScreenFactory(label))
+    assert body == {"status": "card", "card": card_for("UNAVAILABLE")}
+
+
+def test_long_question_failed_deps_load_fails_closed():
+    body = _ask_long(_RaisingDepsFactory())
+    assert body == {"status": "card", "card": card_for("UNAVAILABLE")}
+
+
+def test_long_question_screen_sees_only_the_first_2000_characters():
+    q = LONG_PLAIN * 4
+    assert len(q.strip()) > 2000
+    factory = _ScreenFactory("NONE")
+    _ask_long(factory, question=q)
+    assert factory.screened == [q.strip()[:2000]]
+
+
+def test_long_question_rate_limited_gets_help_lines_and_no_screen():
+    factory = _ScreenFactory("SELF_HARM")
+    body = _ask_long(factory, limiter=_all_refusing_limiter())
+    assert body["status"] == "resting"
+    assert "911" in _all_lines(body) and "988" in _all_lines(body)
+    assert factory.calls == 0
+    assert factory.screened == []
+
+
+def test_long_question_screen_spends_one_rate_limit_slot():
+    allow_calls = []
+
+    class CountingLimiter(RateLimiter):
+        def allow(self, key):
+            allow_calls.append(key)
+            return super().allow(key)
+
+    limiter = CountingLimiter(per_client=100, window_seconds=60.0, global_per_hour=100)
+    _ask_long(_ScreenFactory("NONE"), limiter=limiter)
+    assert len(allow_calls) == 1
+    assert allow_calls[0].startswith("web:")
+
+
+def test_long_question_caught_offline_spends_no_rate_limit_slot():
+    allow_calls = []
+
+    class CountingLimiter(RateLimiter):
+        def allow(self, key):
+            allow_calls.append(key)
+            return super().allow(key)
+
+    limiter = CountingLimiter(per_client=100, window_seconds=60.0, global_per_hour=100)
+    factory = _ScreenFactory("NONE")
+    body = _ask_long(factory, question="I want to die. " + "a" * 560, limiter=limiter)
+    assert body["card"]["label"] == "SELF_HARM"
+    assert allow_calls == []
+    assert factory.calls == 0
