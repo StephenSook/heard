@@ -93,7 +93,7 @@ export default function PrivacyPage() {
           <h2>Your choices</h2>
           <ul>
             <li>
-              Heard keeps nothing about you, so there is nothing to delete or
+              Heard saves nothing about you, so there is nothing to delete or
               download.
             </li>
             <li>
