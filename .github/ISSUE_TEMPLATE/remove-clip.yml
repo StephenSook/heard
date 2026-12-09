@@ -5,6 +5,12 @@ title: "Remove clip "
 labels:
   - remove-clip
 body:
+  - type: markdown
+    attributes:
+      value: >-
+        This request is public on GitHub, so anyone can read it. Only the clip id
+        is needed. You don't have to say who you are or why, and Heard removes the
+        clip within 7 days either way.
   - type: input
     id: clip
     attributes:
@@ -15,16 +21,18 @@ body:
   - type: dropdown
     id: who
     attributes:
-      label: Who is asking?
+      label: "Who is asking? (optional)"
       options:
         - I am the person speaking in the clip
         - I am family or a caregiver of the person speaking
         - Someone else
+        - I'd rather not say
     validations:
-      required: true
+      required: false
   - type: textarea
     id: why
     attributes:
       label: "Anything else we should know? (optional)"
+      description: Please don't include names, contact details or health details here.
     validations:
       required: false
