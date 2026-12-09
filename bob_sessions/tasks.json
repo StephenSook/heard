@@ -863,5 +863,13 @@
     "receipt_slugs": [
       "56-android-consent-and-home"
     ]
+  },
+  "B57": {
+    "plan_step": "Step 10 (review fixes)",
+    "prompt_file": "57-safety-911-oversize-dose.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "57-safety-911-oversize-dose"
+    ]
   }
 }
