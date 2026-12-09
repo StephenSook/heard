@@ -5,7 +5,7 @@ the product folders (pipeline, api, web, heard_mcp) and of the iPhone and
 Android apps' Swift and Kotlin source counts for the commit that last changed
 it. A commit with a `Bob-Task:` trailer counts as Bob.
 
-**Bob-authored product lines: 9971 of 10812 (92.2%)**
+**Bob-authored product lines: 10126 of 10967 (92.3%)**
 
 | File | Bob lines | Lines |
 |---|---|---|
@@ -76,8 +76,9 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `web/app/evidence/page.tsx` | 216 | 216 |
 | `web/app/judge/page.tsx` | 133 | 135 |
 | `web/app/layout.tsx` | 50 | 50 |
+| `web/app/m/[id]/page.tsx` | 17 | 17 |
 | `web/app/opengraph-image.alt.txt` | 1 | 1 |
-| `web/app/page.tsx` | 805 | 865 |
+| `web/app/page.tsx` | 900 | 960 |
 | `web/app/privacy/page.tsx` | 121 | 121 |
 | `web/app/support/page.tsx` | 74 | 74 |
 | `web/app/tokens.css` | 853 | 880 |
@@ -110,6 +111,8 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `web/lib/progress.test.mjs` | 30 | 30 |
 | `web/lib/quote.mjs` | 21 | 21 |
 | `web/lib/quote.test.mjs` | 30 | 30 |
+| `web/lib/share.mjs` | 13 | 13 |
+| `web/lib/share.test.mjs` | 30 | 30 |
 | `web/lib/spring.mjs` | 17 | 17 |
 | `web/lib/spring.test.mjs` | 24 | 24 |
 | `web/lib/timecode.mjs` | 15 | 15 |
