@@ -1,4 +1,12 @@
 {
+  "B72b": {
+    "plan_step": "Lane D (UI audit fixes)",
+    "prompt_file": "72b-finish-scope-and-waiting.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "72b-finish-scope-and-waiting"
+    ]
+  },
   "B00": {
     "plan_step": "(smoke)",
     "prompt_file": "",
