@@ -112,7 +112,7 @@ struct ContentView: View {
         .task {
             meetings = await api.meetings()
         }
-        .onChange(of: pending.text) { _, newText in
+        .onChange(of: pending.text, initial: true) { _, newText in
             guard let q = newText, !q.isEmpty else { return }
             question = q
             pending.text = nil
