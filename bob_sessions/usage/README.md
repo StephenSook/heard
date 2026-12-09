@@ -52,3 +52,19 @@ of them.
 - Cancelled 2026-12-09 by 00:15 EST on myIBM after the coins were spent. The banner
   reads "Cancellation in progress: IBM Bob Pro plan. Your plan will be set to end on
   January 8, 2027." (bob-account2-pro-cancelled-20261209.png; no personal details on it).
+
+## Account 1, Pro plan month (organization bob-001, United States East)
+
+Screenshots: bob-account1-pro-subscription-20261209.png, bob-account1-pro-apikeys-20261209.png,
+bob-account1-pro-apikeys-revoked-20261209.png, bob-account1-pro-cancelled-20261209.png
+(account name, user card and "Created by" emails blacked out).
+
+- Monthly Bobcoin usage: 50 spent of a 50 Bobcoin budget.
+- API key heard-build-6, scope Inference, created Dec 9, 2026, 12:21 AM, ran every headless
+  Bob Shell task from that point to B76. The 20 receipts written from 20261209-0022 on add up
+  to 50.022 Bobcoins, which matches the dashboard total of 50.
+- heard-build-6 and heard-build-2 were revoked on 2026-12-09 after the coins were spent; the
+  API keys page then showed 3 keys, 0 active, 3 revoked.
+- Cancelled 2026-12-09 on myIBM. The banner reads "Cancellation in progress: IBM Bob Pro plan.
+  Your plan will be set to end on January 8, 2027."
+- Product fixes after this point are Claude fallback tasks, listed in docs/CLAUDE-TASKS.md.
