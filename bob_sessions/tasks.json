@@ -959,5 +959,13 @@
     "receipt_slugs": [
       "66b-remove-more-route"
     ]
+  },
+  "B64": {
+    "plan_step": "Lane C item 5 (appointment card)",
+    "prompt_file": "64-appointment-card-web.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "64-appointment-card-web"
+    ]
   }
 }
