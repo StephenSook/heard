@@ -1015,5 +1015,13 @@
     "receipt_slugs": [
       "68-android-0-2-0"
     ]
+  },
+  "B69": {
+    "plan_step": "Lane D (judging-week reliability)",
+    "prompt_file": "69-crisis-fast-path.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "69-crisis-fast-path"
+    ]
   }
 }
