@@ -15,7 +15,6 @@ import { hrefForLine } from "../lib/cardlinks.mjs";
 import { UNAVAILABLE_CARD } from "../lib/offline_card.mjs";
 import { formatLength, reportLink, archiveLine } from "../lib/backlabel.mjs";
 import { shareUrl, isClipId } from "../lib/share.mjs";
-import { nextLabel, meetingOf } from "../lib/more.mjs";
 import Loader from "./Loader";
 import Deck from "./Deck";
 
@@ -325,19 +324,6 @@ export default function Home() {
   const [copyFallbackUrl, setCopyFallbackUrl] = useState<string | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // "Hear more patients" state
-  type PlayResult = Extract<AskResponse, { status: "play" }>;
-  const [fromAsk, setFromAsk] = useState(false);
-  const playedQuestionRef = useRef("");
-  const playedMeetingRef = useRef("");
-  const playedNotNowRef = useRef(false);
-  const playedAckLabelRef = useRef<string | undefined>(undefined);
-  // moreQueue[0] = original play, moreQueue[1..] = clips from /api/more
-  const [moreQueue, setMoreQueue] = useState<PlayResult[]>([]);
-  const [moreIndex, setMoreIndex] = useState(0);
-  const [moreEmpty, setMoreEmpty] = useState(false);
-  const [moreWaiting, setMoreWaiting] = useState(false);
-
   // Reduced motion / reduce-effects state
   const reducedMotionRef = useRef(false);
   useEffect(() => {
@@ -578,12 +564,6 @@ export default function Home() {
       playerStateRef.current = null;
       setShowTapToPlay(false);
       if (tapTimerRef.current) { clearTimeout(tapTimerRef.current); tapTimerRef.current = null; }
-      // Clear chorus state on a new question
-      setFromAsk(false);
-      setMoreQueue([]);
-      setMoreIndex(0);
-      setMoreEmpty(false);
-      setMoreWaiting(false);
       setWaiting(true);
       lastRequestRef.current = req;
       const n = latestRef.current.next();
@@ -596,20 +576,10 @@ export default function Home() {
         });
         const data: AskResponse = await r.json();
         if (!latestRef.current.isLatest(n)) return;
-        if (data.status === "play") {
-          setFromAsk(true);
-          playedQuestionRef.current = req.question;
-          playedMeetingRef.current = meetingOf(data.clip.id);
-          playedNotNowRef.current = req.not_now;
-          playedAckLabelRef.current = req.ack_label;
-        } else {
-          setFromAsk(false);
-        }
         applyResult(data, answerId, cardNotice);
       } catch (_) {
         if (!latestRef.current.isLatest(n)) return;
         const offlineResult: AskResponse = { status: "card", card: UNAVAILABLE_CARD as { label: string; play: false; lines: string[]; links: string[] } };
-        setFromAsk(false);
         applyResult(offlineResult, answerId);
       } finally {
         if (!latestRef.current.isLatest(n)) return;
@@ -624,58 +594,6 @@ export default function Home() {
     e.preventDefault();
     sendRequest({ question, meeting_id: meetingId, not_now: false });
   };
-
-  // POST /api/more and display the first result from the chorus queue.
-  const sendMore = useCallback(
-    async (currentPlay: PlayResult) => {
-      setMoreWaiting(true);
-      const body = {
-        question: playedQuestionRef.current,
-        played_meeting: playedMeetingRef.current,
-        not_now: playedNotNowRef.current,
-        ack_label: playedAckLabelRef.current,
-      };
-      try {
-        const r = await fetch("/api/more", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        const data: unknown = await r.json();
-        const d = data as { status: string; clips?: AskResponse[]; message?: string; notice?: Notice | null; card?: { label: string; play: false; lines: string[]; links: string[] } };
-        if (d.status === "more") {
-          const clips = (d.clips ?? []) as PlayResult[];
-          if (clips.length === 0) {
-            setMoreEmpty(true);
-          } else {
-            const queue: PlayResult[] = [currentPlay, ...clips];
-            setMoreQueue(queue);
-            setMoreIndex(1);
-            setFromAsk(false);
-            setMoreEmpty(false);
-            destroyPlayer();
-            setFailedClipId(null);
-            setPlayerState(null);
-            playerStateRef.current = null;
-            setShowTapToPlay(false);
-            const answerId = ++latestAnswerRef.current;
-            applyResult(queue[1] as AskResponse, answerId);
-          }
-        } else {
-          // card or resting: show through normal path
-          setFromAsk(false);
-          const answerId = ++latestAnswerRef.current;
-          applyResult(data as AskResponse, answerId);
-        }
-      } catch (_) {
-        setMoreEmpty(true);
-      } finally {
-        setMoreWaiting(false);
-      }
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [applyResult, destroyPlayer]
-  );
 
   // On first mount, check for a ?clip= parameter and load that clip directly.
   const clipLoadedRef = useRef(false);
@@ -931,9 +849,6 @@ export default function Home() {
             })}
           </p>
           <div className="chrome-bottom crt">
-            {moreQueue.length > 0 && (
-              <span className="more-index">{nextLabel(moreIndex, moreQueue.length)}</span>
-            )}
             <span>{label}</span>
             <span>
               <a href={source_url}>Read the FDA transcript</a>
@@ -998,42 +913,6 @@ export default function Home() {
               </a>
             </span>
           </div>
-          {moreEmpty && (
-            <p className="more-empty crt">
-              No other meeting had a clear answer to this question.
-            </p>
-          )}
-          {!moreEmpty && moreQueue.length > 0 && moreIndex < moreQueue.length - 1 && (
-            <button
-              type="button"
-              className="more-btn"
-              onClick={() => {
-                const next = moreIndex + 1;
-                destroyPlayer();
-                setFailedClipId(null);
-                setPlayerState(null);
-                playerStateRef.current = null;
-                setShowTapToPlay(false);
-                setMoreIndex(next);
-                const answerId = ++latestAnswerRef.current;
-                applyResult(moreQueue[next] as AskResponse, answerId);
-              }}
-            >
-              Next patient
-            </button>
-          )}
-          {!moreEmpty && !moreQueue.length && fromAsk && !waiting && !moreWaiting && (
-            <button
-              type="button"
-              className="more-btn"
-              onClick={() => sendMore(result as PlayResult)}
-            >
-              Hear more patients
-            </button>
-          )}
-          {moreWaiting && (
-            <p className="more-waiting crt">Looking in other meetings...</p>
-          )}
           <p className="care crt">
             Not medical advice. Talk to your own care team before you change anything.
           </p>
