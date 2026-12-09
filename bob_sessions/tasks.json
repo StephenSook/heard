@@ -823,5 +823,13 @@
     "receipt_slugs": [
       "53b-ulcer-alias"
     ]
+  },
+  "B53c": {
+    "plan_step": "Step 10 (review fixes)",
+    "prompt_file": "53c-unindexed-meetings.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "53c-unindexed-meetings"
+    ]
   }
 }
