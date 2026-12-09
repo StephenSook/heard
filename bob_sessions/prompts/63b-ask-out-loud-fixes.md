@@ -1,0 +1,13 @@
+Agent mode. Fix three defects Claude found reviewing B63 (Ask out loud). IBM's engine (granite-engine.js at commit c3f5996, StreamingCoordinator) calls onTranscript({ committed, tentative }) where committed is ONE STRING whose finished segments are separated by "\n\n", and calls init's onProgress with an OBJECT { loaded, total, pct, cached }. Touch only web/lib/asr.mjs, web/lib/asr.test.mjs, web/app/page.tsx and bob_sessions/tasks.json. Be brief: read web/lib/asr.mjs, and in page.tsx grep for "GraniteEngine", "onProgress", "asrInitDoneRef" and "Ask out loud" and read only those regions.
+
+This task is B63b. Its prompt is already at bob_sessions/prompts/63b-ask-out-loud-fixes.md. Add B63b to bob_sessions/tasks.json (receipt slug 63b-ask-out-loud-fixes, plan step "Lane C item 4 (ask out loud)", prompt 63b-ask-out-loud-fixes.md, mode "Agent") in its own commit, first. Never create, edit or delete files in bob_sessions/receipts/. Commit each item as soon as its checks pass; never end the session with uncommitted work. Stage named paths only. Subject "<type>: <what changed>", at most 72 characters; the body ends with "Bob-Task: B63b". No Co-authored-by line. No push. ASCII only, no em or en dashes, straight quotes.
+
+1. dictationText({ committed, tentative }): committed is a string (segments separated by "\n\n"); also accept an array of strings. Result: committed segments and the tentative text joined with single spaces, whitespace collapsed, trimmed. Replace the array-only tests with string ones and keep one array case: committed "I get pain.\n\nIt is bad." plus tentative "every day" gives "I get pain. It is bad. every day"; committed only; tentative only; "" and undefined give "". Check: cd web && npm test (exit 0). Commit.
+
+2. web/app/page.tsx:
+   - Window.GraniteEngine type: init(opts: { onProgress?: (p: { loaded: number; total: number; pct: number; cached?: boolean }) => void }): Promise<unknown>; onTranscript's argument is { committed: string; tentative: string }.
+   - The progress note uses Math.round(p.pct || 0); a cached load (p.cached true) shows "Getting IBM Granite Speech ready: 100%".
+   - Add an asrLoading state: true from the first click until dictation starts or fails. While it is true the Ask out loud button is disabled and has aria-busy="true", so a second click cannot start a second load or a second init.
+   Checks: cd web && npm test && npx tsc --noEmit && npm run build (all exit 0). Commit.
+
+Before the last commit run .venv/bin/python -m pytest -q at the repo root. Everything must pass except test_guarded_commits_have_bob_task_receipt and test_bob_ledger_is_current; never edit docs/ yourself. Reply with the commit list and the check results.
