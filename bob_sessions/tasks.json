@@ -743,5 +743,13 @@
     "receipt_slugs": [
       "40-ios-first-run-and-siri"
     ]
+  },
+  "B47c": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "47c-android-clip-check.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "47c-android-clip-check"
+    ]
   }
 }
