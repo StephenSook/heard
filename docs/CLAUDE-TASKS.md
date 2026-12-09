@@ -43,6 +43,7 @@ stay with Bob.
 | C89 | none (film take: YouTube end screen could suggest other channels; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | 50b59ab |
 | C90 | none (audit item: the Dec 9 addendum was not on the evidence page; no Bob prompt) | Bob account 1 Pro month out of Bobcoins (50 of 50), 2026-12-09 | b086f79, d6c8e15 |
 | C91 | none (film and page QR codes needed stable /get/android and /get/ios routes; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | aa8c335 |
+| C91b | none (live check: /get/ios answered 404 because .vercelignore dropped web/app/get/ios; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 0273dd7 |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a
