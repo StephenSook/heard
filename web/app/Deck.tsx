@@ -228,7 +228,7 @@ export default function Deck({ meetings, selectedId, onSelect, spinTo, playingId
           const liftPx = isPlaying ? `calc(${pose.drop}px - calc(24 * var(--u)))` : `${pose.drop}px`;
           const ariaLabel = tape.id === null
             ? `All meetings, ${tape.count} meetings`
-            : tape.year ? `${tape.label}, ${tape.year}` : tape.label;
+            : tape.year ? `${tape.condition}, ${tape.year}` : tape.condition;
           return (
             <div
               key={tape.id ?? "all"}
@@ -256,7 +256,6 @@ export default function Deck({ meetings, selectedId, onSelect, spinTo, playingId
                       : tape.label}
                   </span>
                   {tape.year && <span className="deck-tape-year">{tape.year}</span>}
-                  <span className="deck-tape-pm">PATIENT MEETING</span>
                   {isPlaying && <span className="deck-tape-playing-badge">PLAYING</span>}
                   {!isPlaying && isSelected && <span className="deck-tape-selected-badge">SELECTED</span>}
                 </div>

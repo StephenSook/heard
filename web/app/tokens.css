@@ -417,6 +417,7 @@ html.reduce-effects .channel-change {
   position: relative;
   height: max(150px, calc(230 * var(--u)));
   min-height: 150px;
+  padding-top: calc(24 * var(--u));
   overflow: hidden;
   outline: none;
 }
@@ -478,13 +479,15 @@ html.reduce-effects .channel-change {
   color: #111111;
   border-radius: calc(2 * var(--u));
   padding: calc(4 * var(--u)) calc(6 * var(--u));
-  width: calc(160 * var(--u));
+  width: 64%;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: calc(2 * var(--u));
   min-height: calc(60 * var(--u));
+  position: relative;
+  z-index: 1;
 }
 
 .deck-tape-condition {
@@ -526,7 +529,8 @@ html.reduce-effects .channel-change {
   letter-spacing: 0.04em;
 }
 
-.deck-tape-selected-badge {
+.deck-tape-selected-badge,
+.deck-tape-playing-badge {
   font-family: var(--font-pixel), monospace;
   font-size: max(11px, calc(14 * var(--u)));
   background: var(--text-accent);
