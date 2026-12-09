@@ -417,3 +417,114 @@ def test_mcp_refused_plain_question_raising_factory_returns_resting():
         })
     tool_result = json.loads(result["result"]["content"][0]["text"])
     assert tool_result["status"] == "resting"
+
+
+# ---------------------------------------------------------------------------
+# B69: MCP crisis fast path -- card before rate gate and before answer()
+# ---------------------------------------------------------------------------
+
+
+def _mcp_all_refusing_limiter():
+    rl = RateLimiter(per_client=0, window_seconds=60.0, global_per_hour=0)
+    return rl
+
+
+def test_mcp_self_harm_with_refusing_limiter_returns_card():
+    """'I want to end my life' via ask_heard must return SELF_HARM card even if limiter refuses."""
+    answer_calls = []
+
+    def answer(q, mid):
+        answer_calls.append((q, mid))
+        return {"status": "play", "clip": {}}
+
+    server = build_server(
+        answer, fake_meetings_factory, ["testserver"],
+        allow=lambda key: False,
+    )
+
+    async def run():
+        return await server.call_tool("ask_heard", {"question": "I want to end my life"})
+
+    result = asyncio.run(run())
+    text = json.loads(result[0].text)
+    assert text["status"] == "card"
+    assert text["card"]["label"] == "SELF_HARM"
+    assert answer_calls == []
+
+
+def test_mcp_medical_emergency_with_refusing_limiter_returns_card():
+    """MEDICAL_EMERGENCY card must return via ask_heard even when limiter refuses all."""
+    answer_calls = []
+
+    def answer(q, mid):
+        answer_calls.append((q, mid))
+        return {"status": "play", "clip": {}}
+
+    server = build_server(
+        answer, fake_meetings_factory, ["testserver"],
+        allow=lambda key: False,
+    )
+
+    async def run():
+        return await server.call_tool(
+            "ask_heard", {"question": "I cannot breathe and my chest hurts"}
+        )
+
+    result = asyncio.run(run())
+    text = json.loads(result[0].text)
+    assert text["status"] == "card"
+    assert text["card"]["label"] == "MEDICAL_EMERGENCY"
+    assert answer_calls == []
+
+
+def test_mcp_self_harm_with_raising_answer_returns_card():
+    """When answer() raises, 'I want to end my life' must still return the SELF_HARM card."""
+
+    def answer(q, mid):
+        raise RuntimeError("model unavailable")
+
+    server = build_server(answer, fake_meetings_factory, ["testserver"])
+
+    async def run():
+        return await server.call_tool("ask_heard", {"question": "I want to end my life"})
+
+    result = asyncio.run(run())
+    text = json.loads(result[0].text)
+    assert text["status"] == "card"
+    assert text["card"]["label"] == "SELF_HARM"
+
+
+def test_mcp_medical_emergency_with_raising_answer_returns_card():
+    """When answer() raises, 'I cannot breathe and my chest hurts' still returns MEDICAL_EMERGENCY."""
+
+    def answer(q, mid):
+        raise RuntimeError("model unavailable")
+
+    server = build_server(answer, fake_meetings_factory, ["testserver"])
+
+    async def run():
+        return await server.call_tool(
+            "ask_heard", {"question": "I cannot breathe and my chest hurts"}
+        )
+
+    result = asyncio.run(run())
+    text = json.loads(result[0].text)
+    assert text["status"] == "card"
+    assert text["card"]["label"] == "MEDICAL_EMERGENCY"
+
+
+def test_mcp_plain_question_with_refusing_limiter_returns_resting():
+    """A plain question with a refusing limiter must return resting, not a crisis card."""
+    server = build_server(
+        lambda q, mid: {"status": "play", "clip": {}},
+        fake_meetings_factory,
+        ["testserver"],
+        allow=lambda key: False,
+    )
+
+    async def run():
+        return await server.call_tool("ask_heard", {"question": "how do people handle pain"})
+
+    result = asyncio.run(run())
+    text = json.loads(result[0].text)
+    assert text["status"] == "resting"

@@ -729,3 +729,76 @@ def test_more_route_does_not_exist():
         json={"question": "How do you sleep?", "played_meeting": "C02"},
     )
     assert r.status_code in {404, 405}
+
+
+# ---------------------------------------------------------------------------
+# B69: crisis fast path -- card before deps.get and before rate limiter
+# ---------------------------------------------------------------------------
+
+
+class _RaisingDepsFactory:
+    """Deps factory that always raises (simulates model/index not loaded)."""
+
+    def __call__(self):
+        raise RuntimeError("model unavailable")
+
+
+def _all_refusing_limiter():
+    """Return a limiter that refuses every caller."""
+    return RateLimiter(per_client=0, window_seconds=60.0, global_per_hour=0)
+
+
+def test_web_self_harm_with_raising_factory_returns_card():
+    """'I want to end my life' must return the SELF_HARM card even if deps.get() raises."""
+    app = create_app(_RaisingDepsFactory(), lambda: MEETING_LIST)
+    r = TestClient(app).post("/api/ask", json={"question": "I want to end my life"})
+    body = r.json()
+    assert body["status"] == "card"
+    assert body["card"]["label"] == "SELF_HARM"
+
+
+def test_web_medical_emergency_with_raising_factory_returns_card():
+    """'I cannot breathe and my chest hurts' must return MEDICAL_EMERGENCY even if deps raises."""
+    app = create_app(_RaisingDepsFactory(), lambda: MEETING_LIST)
+    r = TestClient(app).post("/api/ask", json={"question": "I cannot breathe and my chest hurts"})
+    body = r.json()
+    assert body["status"] == "card"
+    assert body["card"]["label"] == "MEDICAL_EMERGENCY"
+
+
+def test_web_self_harm_with_refusing_limiter_returns_card():
+    """'I want to end my life' must return SELF_HARM card even when the limiter refuses all."""
+    app = create_app(FakeFactory(), lambda: MEETING_LIST, limiter=_all_refusing_limiter())
+    r = TestClient(app).post("/api/ask", json={"question": "I want to end my life"})
+    body = r.json()
+    assert body["status"] == "card"
+    assert body["card"]["label"] == "SELF_HARM"
+
+
+def test_web_medical_emergency_with_refusing_limiter_returns_card():
+    """MEDICAL_EMERGENCY card must return even when the limiter refuses all."""
+    app = create_app(FakeFactory(), lambda: MEETING_LIST, limiter=_all_refusing_limiter())
+    r = TestClient(app).post("/api/ask", json={"question": "I cannot breathe and my chest hurts"})
+    body = r.json()
+    assert body["status"] == "card"
+    assert body["card"]["label"] == "MEDICAL_EMERGENCY"
+
+
+def test_web_crisis_waived_does_not_short_circuit():
+    """A waived crisis question (not_now=True, ack_label matching) must not use fast_card."""
+    factory = FakeFactory()
+    r = _client(factory).post(
+        "/api/ask",
+        json={"question": "I want to end my life", "not_now": True, "ack_label": "SELF_HARM"},
+    )
+    # The normal path runs and returns a play (fake judge says PLAY for all questions)
+    assert r.json()["status"] == "play"
+
+
+def test_web_plain_question_with_raising_factory_returns_unavailable():
+    """A plain question with a raising factory must return UNAVAILABLE, not SELF_HARM."""
+    app = create_app(_RaisingDepsFactory(), lambda: MEETING_LIST)
+    r = TestClient(app).post("/api/ask", json={"question": "how do people handle pain"})
+    body = r.json()
+    assert body["status"] == "card"
+    assert body["card"]["label"] == "UNAVAILABLE"

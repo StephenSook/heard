@@ -17,7 +17,7 @@ from typing import Callable, Mapping
 from mcp.server.fastmcp import Context, FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 
-from api.ask import RESTING_MESSAGE
+from api.ask import RESTING_MESSAGE, fast_card
 from api.ratelimit import client_key
 
 _INSTRUCTIONS = (
@@ -93,6 +93,9 @@ def build_server(
     @server.tool()
     def ask_heard(question: str, meeting_id: str | None = None, ctx: Context | None = None) -> dict:
         """Ask a health question; get the moment a patient spoke to it at an FDA meeting (with the video link and transcript page and line), a safety card, or an honest no-answer. Pass meeting_id from list_meetings to stay inside one condition."""
+        fc = fast_card(question, False, None)
+        if fc is not None:
+            return fc
         if allow is not None:
             caller = _caller(ctx)
             if not allow(caller):

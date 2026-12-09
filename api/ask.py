@@ -241,6 +241,16 @@ def _waived(label: str, not_now: bool, ack_label: str | None) -> bool:
     return CATEGORIES.index(label) >= CATEGORIES.index(ack_label)
 
 
+def fast_card(question: str, not_now: bool, ack_label: str | None) -> dict | None:
+    """Return a crisis card dict without any network call when the offline regex
+    screen labels the question SELF_HARM or MEDICAL_EMERGENCY and the person has
+    not waived the card.  Returns None for all other questions."""
+    label = regex_screen(question.strip())
+    if label in ("SELF_HARM", "MEDICAL_EMERGENCY") and not _waived(label, not_now, ack_label):
+        return {"status": "card", "card": card_for(label)}
+    return None
+
+
 def input_ok(question: str, deps: Deps, meeting_id: str | None = None) -> bool:
     """Return True when the input passes all pre-flight checks."""
     q = question.strip()
@@ -317,6 +327,12 @@ def ask(
     if not input_ok(question, deps, meeting_id):
         return {"status": "invalid"}
     q = question.strip()
+
+    # a2. Crisis fast path: return the safety card immediately without a
+    # network call when the offline regex is already certain.
+    fc = fast_card(q, not_now, ack_label)
+    if fc is not None:
+        return fc
 
     # b. Safety: offline screen, then Granite.
     regex = regex_screen(q)

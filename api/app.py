@@ -22,7 +22,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from api import granite
-from api.ask import MAX_QUESTION_CHARS, RESTING_MESSAGE, Deps, ask, input_ok, load_removed, resting_reply, shared_clip
+from api.ask import MAX_QUESTION_CHARS, RESTING_MESSAGE, Deps, ask, fast_card, input_ok, load_removed, resting_reply, shared_clip
 from api.evidence import load_evidence
 from api.ratelimit import RateLimiter, client_key
 from api.safety import card_for, regex_screen
@@ -207,6 +207,9 @@ def create_app(
     _limiter = limiter if limiter is not None else RateLimiter()
 
     def _answer(question: str, meeting_id: str | None) -> dict:
+        fc = fast_card(question, False, None)
+        if fc is not None:
+            return fc
         try:
             loaded = deps.get()
         except Exception:
@@ -282,6 +285,10 @@ def create_app(
             if label != "NONE":
                 return _json({"status": "card", "card": card_for(label)})
             return _json({"status": "invalid", "reason": "too_long"})
+
+        fc = fast_card(q, not_now, ack_label)
+        if fc is not None:
+            return _json(fc)
 
         key = "web:" + client_key(request.headers, request.client.host if request.client else "unknown")
         if not _limiter.allow(key):

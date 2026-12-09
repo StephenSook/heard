@@ -1249,6 +1249,79 @@ def test_more_card_from_any_candidate_is_returned_immediately():
     assert out["card"]["label"] == "SELF_HARM"
 
 
+
+# ---------------------------------------------------------------------------
+# B69: fast_card -- crisis card without any network call
+# ---------------------------------------------------------------------------
+
+def test_fast_card_self_harm_returns_card():
+    """'I want to end my life' must return the SELF_HARM card instantly."""
+    from api.ask import fast_card
+    out = fast_card("I want to end my life", False, None)
+    assert out is not None
+    assert out == {"status": "card", "card": card_for("SELF_HARM")}
+
+
+def test_fast_card_medical_emergency_returns_card():
+    """'I cannot breathe and my chest hurts' must return the MEDICAL_EMERGENCY card."""
+    from api.ask import fast_card
+    out = fast_card("I cannot breathe and my chest hurts", False, None)
+    assert out is not None
+    assert out["status"] == "card"
+    assert out["card"]["label"] == "MEDICAL_EMERGENCY"
+
+
+def test_fast_card_plain_question_returns_none():
+    """A plain question must return None so the normal path runs."""
+    from api.ask import fast_card
+    assert fast_card("how do people handle pain", False, None) is None
+
+
+def test_fast_card_waived_returns_none():
+    """When not_now is True and ack_label matches, fast_card must not short-circuit."""
+    from api.ask import fast_card
+    assert fast_card("I want to end my life", True, "SELF_HARM") is None
+
+
+def test_fast_card_with_raising_screen_still_returns_card():
+    """When the Granite screen raises, the crisis card must still come from fast_card."""
+    fake = Fake(screen=GraniteResting())
+    out = _keep(_ask(fake, "I want to end my life"))
+    assert out["status"] == "card"
+    assert out["card"]["label"] == "SELF_HARM"
+    assert fake.search_calls == []
+
+
+def test_fast_card_with_raising_deps_get_still_returns_card():
+    """When deps would raise on get, a crisis question must still return the card via fast_card."""
+    # Fake whose screen raises -- but fast_card fires before screen is called
+    class BadDeps:
+        meetings = MEETINGS
+
+        def screen(self, q):
+            raise RuntimeError("network down")
+
+        def search(self, q, k, mid):
+            return []
+
+        def rerank(self, q, p):
+            raise RuntimeError("network down")
+
+        def judge(self, q, p):
+            raise RuntimeError("network down")
+
+    deps = Deps(
+        search=BadDeps().search,
+        screen=BadDeps().screen,
+        rerank=BadDeps().rerank,
+        judge=BadDeps().judge,
+        meetings=MEETINGS,
+    )
+    out = ask("I want to end my life", deps)
+    assert out["status"] == "card"
+    assert out["card"]["label"] == "SELF_HARM"
+
+
 def test_more_removed_ids_are_skipped():
     """Chunks with ids in deps.removed must be skipped in candidate discovery."""
     # Remove C02's chunk from the index results
