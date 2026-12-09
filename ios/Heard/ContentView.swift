@@ -65,6 +65,12 @@ struct ContentView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
 
+                // App header
+                Text("Heard")
+                    .font(.largeTitle.bold())
+                Text("Ask a health question. Hear a patient who answered it at an FDA meeting.")
+                    .foregroundStyle(.secondary)
+
                 // Meeting picker
                 Picker("Meeting", selection: $selectedMeetingID) {
                     Text("All meetings").tag(String?.none)
@@ -79,6 +85,11 @@ struct ContentView: View {
                     .textFieldStyle(.roundedBorder)
                     .submitLabel(.done)
                     .focused($questionFocused)
+                    .onSubmit {
+                        guard !question.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+                        questionFocused = false
+                        runAsk(safety: safety)
+                    }
 
                 // Ask button
                 Button("Ask") {
@@ -90,6 +101,23 @@ struct ContentView: View {
                 // crisis question typed while a request is pending is never
                 // blocked. Each tap cancels the previous in-flight reply.
                 .disabled(question.trimmingCharacters(in: .whitespaces).isEmpty)
+
+                // Example questions -- shown only while no result is displaying
+                if case .idle = askState {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Try one:")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        ForEach(Examples.questions, id: \.self) { example in
+                            Button(example) {
+                                question = example
+                                questionFocused = false
+                                runAsk(safety: safety)
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                    }
+                }
 
                 // Result area
                 resultView(safety: safety)
@@ -291,6 +319,7 @@ struct ContentView: View {
     // MARK: - Play view
 
     @State private var playerError = false
+    @State private var playerAppeared = false
 
     @ViewBuilder
     private func playView(clip: ClipData, label: String, sourceURL: String) -> some View {
@@ -316,6 +345,10 @@ struct ContentView: View {
                 }
                 .padding(.bottom, 4)
             } else {
+                // Loading indicator -- hidden once the player view appears on screen
+                if !playerAppeared {
+                    ProgressView("Loading the clip...")
+                }
                 // 16:9 player, at least 200 pt tall
                 GeometryReader { geo in
                     YouTubePlayerView(
@@ -328,6 +361,7 @@ struct ContentView: View {
                 }
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .frame(minHeight: 200)
+                .onAppear { playerAppeared = true }
             }
 
             // Words
@@ -342,6 +376,12 @@ struct ContentView: View {
             // Transcript link
             if let url = URL(string: sourceURL) {
                 Link("Read the FDA transcript", destination: url)
+                    .font(.caption)
+            }
+
+            // Remove clip link
+            if let removeURL = Examples.removeClipURL(clipID: clip.id) {
+                Link("Ask to remove this clip", destination: removeURL)
                     .font(.caption)
             }
 
@@ -392,6 +432,7 @@ struct ContentView: View {
         let ticket = latestOnly.next()
         askState = .loading
         playerError = false
+        playerAppeared = false
 
         Task {
             let result = await api.ask(question: q, meetingID: selectedMeetingID)
@@ -409,6 +450,7 @@ struct ContentView: View {
         let ticket = latestOnly.next()
         askState = .loading
         playerError = false
+        playerAppeared = false
 
         Task {
             let result = await api.ask(question: q, meetingID: meetingID, notNow: notNow, ackLabel: ackLabel)
