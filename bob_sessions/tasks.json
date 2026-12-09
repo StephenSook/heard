@@ -751,5 +751,13 @@
     "receipt_slugs": [
       "47c-android-clip-check"
     ]
+  },
+  "B47d": {
+    "plan_step": "Step 9 (native apps)",
+    "prompt_file": "47d-android-safe-links.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "47d-android-safe-links"
+    ]
   }
 }
