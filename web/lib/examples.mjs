@@ -12,7 +12,7 @@ export const EXAMPLES = Object.freeze([
     meeting_id: "C02",
     question:
       "What do I do when my doctors do not believe that my brain fog and severe fatigue are real?",
-    label: "ME/CFS",
+    label: "Long COVID",
   },
   {
     meeting_id: "C05",

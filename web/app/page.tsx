@@ -1053,76 +1053,83 @@ export default function Home() {
           </p>
           <div className="chrome-bottom crt">
             <span>{label}</span>
-            <span>
-              <a href={source_url}>Read the FDA transcript</a>
-            </span>
-            <span>
-              <a
-                href={
-                  "https://github.com/StephenSook/heard/issues/new?template=remove-clip.yml&title=" +
-                  encodeURIComponent("Remove clip " + clip.id) +
-                  "&clip=" +
-                  encodeURIComponent(clip.id)
-                }
-              >
-                Ask to remove this clip
-              </a>
-            </span>
-            <span>
-              {copyState === "fallback" && copyFallbackUrl ? (
-                <>
-                  Share link:{" "}
-                  <input
-                    type="text"
-                    readOnly
-                    value={copyFallbackUrl}
-                    onFocus={(e) => e.currentTarget.select()}
-                    style={{ width: "100%" }}
-                  />
-                </>
-              ) : (
+            <div className="chrome-actions">
+              <span>
+                <a href={source_url}>Read the FDA transcript</a>
+              </span>
+              <span>
+                {copyState === "fallback" && copyFallbackUrl ? (
+                  <>
+                    Share link:{" "}
+                    <input
+                      type="text"
+                      readOnly
+                      value={copyFallbackUrl}
+                      onFocus={(e) => e.currentTarget.select()}
+                      style={{ width: "100%" }}
+                    />
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const url = shareUrl(clip.id, window.location.origin);
+                      navigator.clipboard.writeText(url).then(
+                        () => {
+                          setCopyState("copied");
+                          setCopyFallbackUrl(null);
+                          if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+                          copyTimerRef.current = setTimeout(() => setCopyState("idle"), 2000);
+                        },
+                        () => {
+                          setCopyState("fallback");
+                          setCopyFallbackUrl(url);
+                        }
+                      );
+                    }}
+                  >
+                    {copyState === "copied" ? "Link copied" : "Copy link to this clip"}
+                  </button>
+                )}
+              </span>
+              <span>
                 <button
                   type="button"
-                  onClick={() => {
-                    const url = shareUrl(clip.id, window.location.origin);
-                    navigator.clipboard.writeText(url).then(
-                      () => {
-                        setCopyState("copied");
-                        setCopyFallbackUrl(null);
-                        if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-                        copyTimerRef.current = setTimeout(() => setCopyState("idle"), 2000);
-                      },
-                      () => {
-                        setCopyState("fallback");
-                        setCopyFallbackUrl(url);
-                      }
-                    );
-                  }}
+                  onClick={() => window.print()}
                 >
-                  {copyState === "copied" ? "Link copied" : "Copy link to this clip"}
+                  Print for my appointment
                 </button>
+              </span>
+            </div>
+            <details className="chrome-more">
+              <summary>More</summary>
+              <span>
+                <a
+                  href={
+                    "https://github.com/StephenSook/heard/issues/new?template=remove-clip.yml&title=" +
+                    encodeURIComponent("Remove clip " + clip.id) +
+                    "&clip=" +
+                    encodeURIComponent(clip.id)
+                  }
+                >
+                  Ask to remove this clip
+                </a>
+              </span>
+              <span>
+                {"Plays " + formatTimecode(clip.start_second) + " to " + formatTimecode(clip.end_second)}
+              </span>
+              {failedClipId !== clip.id && (
+                <span>
+                  <a
+                    href={watchUrlAt(clip.video_id, clip.start_second)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open on YouTube at this second
+                  </a>
+                </span>
               )}
-            </span>
-            <span>
-              <button
-                type="button"
-                onClick={() => window.print()}
-              >
-                Print for my appointment
-              </button>
-            </span>
-            <span>
-              {"Plays " + formatTimecode(clip.start_second) + " to " + formatTimecode(clip.end_second)}
-            </span>
-            <span>
-              <a
-                href={watchUrlAt(clip.video_id, clip.start_second)}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Open on YouTube at this second
-              </a>
-            </span>
+            </details>
           </div>
           <p className="care crt">
             Not medical advice. Talk to your own care team before you change anything.
