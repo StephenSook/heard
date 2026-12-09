@@ -15,7 +15,7 @@ export default function SupportPage() {
           <p>
             Heard plays the exact moment a real patient or caregiver answered a
             health question at a public FDA patient meeting, or tells you
-            honestly that no one did.
+            honestly when it can't find one.
           </p>
 
           <h2>How to use it</h2>
@@ -29,8 +29,8 @@ export default function SupportPage() {
               transcript page and line.
             </li>
             <li>
-              If no one at the meetings answered it, Heard says so instead of
-              guessing.
+              If Heard can't find a clear answer at the meetings, it says so
+              instead of guessing.
             </li>
           </ul>
 
