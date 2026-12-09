@@ -514,6 +514,29 @@ def test_archive_summary_counts(tmp_path):
     assert summary["passages"] == 3
 
 
+def test_archive_summary_shared_video_id_counted_once(tmp_path):
+    # M01 and M02 share video id "shared_vid"; the 5400 seconds must appear once.
+    meetings_csv = (
+        "meeting_id,condition,date,video_ids,transcript_pdf_url,transcript_pages\n"
+        "M01,Condition A,Jan 1 2023,shared_vid,https://a.pdf,10\n"
+        "M02,Condition B,Jan 1 2023,shared_vid,https://b.pdf,10\n"
+    )
+    extras_csv = (
+        "meeting_id,video_seconds,report_url,report_source\n"
+        "M01,5400,,\n"
+        "M02,5400,,\n"
+    )
+    chunks = (
+        json.dumps({"meeting_id": "M01"}) + "\n"
+        + json.dumps({"meeting_id": "M02"}) + "\n"
+    )
+    root = _make_root(tmp_path, meetings_csv, chunks, extras_csv)
+    summary = archive_summary(root)
+    assert summary["meetings"] == 2
+    # 5400 seconds = 1.5 hours, counted once not twice
+    assert summary["hours"] == 1.5
+
+
 def test_meetings_route_has_archive_key(tmp_path):
     app = create_app(
         FakeFactory(),
