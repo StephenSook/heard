@@ -101,7 +101,7 @@ No em dashes, no en dashes, no curly quotes, no ellipsis character.
   911/988 card and play nothing.
   Safety categories: DOSE_OR_MED_CHANGE, IDENTITY, MEDICAL_EMERGENCY, NONE,
   SELF_HARM. See tests/vectors.json (180 synthetic cases).
-- **Custom mode**: verbatim-only mode may edit only api/answer.py and tests/.
+- **Custom mode**: verbatim-only mode may edit only api/ask.py and tests/ (defined; no Bob run used it).
 - **Hook**: the pre-commit hook blocks any double-quoted passage longer than 25 words
   that appears in the source transcript, because transcript text must not enter git;
   it ships with a fixture test and is wired to real transcripts in step 3.
@@ -127,8 +127,8 @@ Granite Embedding English R2 int8 ONNX, about 161 MB unpacked. Not committed:
   tool calls, duration, files changed, commit SHA)
 - docs/bob-usage.md: under 500 words; what Bob built per task, which Bob features
   were used, and a "What Bob did not do" section
-- tests/test_bob_evidence.py: every commit that changes pipeline/, api/, web/ or
-  mcp/ maps to a receipt in bob_sessions/, or is a Claude-built task listed in
+- tests/test_bob_evidence.py: every commit that changes pipeline/, api/, web/,
+  heard_mcp/ or the iPhone and Android app source maps to a receipt in bob_sessions/, or is a Claude-built task listed in
   docs/CLAUDE-TASKS.md (only while Bob is unavailable; such commits carry
   "Claude-Task: <id>" and "Built-by: Claude (Bob unavailable)")
 - docs/BOB-LEDGER.md (scripts/bob_ledger.py): the Bob share of product lines,

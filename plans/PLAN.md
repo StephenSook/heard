@@ -1,5 +1,9 @@
 # PLAN.md -- Heard
 
+> Historical: the build plan as first committed on December 8, 2026 (15a6340). The code has moved on
+> (for example, api/answer.py became api/ask.py). The build record is docs/BOB-TASKS.md,
+> docs/CLAUDE-TASKS.md and the commit log.
+
 ## Goal
 Build Heard: a web app and API that accepts a plain-language health question and plays
 the exact moment in an FDA Patient-Focused Drug Development meeting video where a real
