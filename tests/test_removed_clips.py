@@ -86,11 +86,18 @@ class Fake:
 # load_removed
 # ---------------------------------------------------------------------------
 
-def test_committed_file_loads_empty(tmp_path):
-    """The committed data/removed_clips.txt has no ids -- loads to empty set."""
+def test_committed_file_loads_with_unique_ids(tmp_path):
+    """The committed data/removed_clips.txt loads, and no id is listed twice.
+
+    It started empty; since 2026-12-09 it also holds clips the maintainers removed
+    because a speaker names themselves or a family member (see the comment in the file).
+    """
     repo_root = Path(__file__).resolve().parent.parent
-    result = load_removed(repo_root / "data/removed_clips.txt")
-    assert result == frozenset()
+    path = repo_root / "data/removed_clips.txt"
+    result = load_removed(path)
+    lines = [l.strip() for l in path.read_text().splitlines() if l.strip() and not l.strip().startswith("#")]
+    assert len(lines) == len(result)
+    assert "C23-94-18-0" in result
 
 
 def test_valid_id_and_comments(tmp_path):
