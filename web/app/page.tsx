@@ -78,10 +78,10 @@ type ClipApiResponse =
 declare global {
   interface Window {
     GraniteEngine: {
-      init(opts: { onProgress: (pct: number) => void }): Promise<void>;
+      init(opts: { onProgress?: (p: { loaded: number; total: number; pct: number; cached?: boolean }) => void }): Promise<unknown>;
       startDictation(opts: {
         stream: MediaStream;
-        onTranscript: (s: { committed: string[]; tentative: string }) => void;
+        onTranscript: (s: { committed: string; tentative: string }) => void;
         onError: (err: unknown) => void;
       }): Promise<{ stop(): Promise<void> }>;
     };
@@ -331,6 +331,7 @@ export default function Home() {
   // ASR (Ask out loud) state
   const [micReady, setMicReady] = useState<boolean | null>(null);
   const [listening, setListening] = useState(false);
+  const [asrLoading, setAsrLoading] = useState(false);
   const [asrNote, setAsrNote] = useState<string | null>(null);
   const asrStreamRef = useRef<MediaStream | null>(null);
   const asrHandleRef = useRef<{ stop(): Promise<void> } | null>(null);
@@ -672,6 +673,7 @@ export default function Home() {
       return;
     }
 
+    setAsrLoading(true);
     const gen = ++asrGenRef.current;
 
     // Load engine scripts on first use
@@ -683,6 +685,7 @@ export default function Home() {
       } catch (_) {
         if (asrGenRef.current === gen) {
           setAsrNote("Speaking isn't working here. Type your question instead.");
+          setAsrLoading(false);
         }
         return;
       }
@@ -697,11 +700,12 @@ export default function Home() {
       );
       try {
         await window.GraniteEngine.init({
-          onProgress: (pct: number) => {
+          onProgress: (p) => {
             if (asrGenRef.current !== gen) return;
+            const pct = p.cached ? 100 : Math.round(p.pct || 0);
             setAsrNote(
               "Getting IBM Granite Speech ready: " +
-                Math.round(pct) +
+                pct +
                 "%\nIBM Granite Speech runs on this computer. Your voice is never sent anywhere."
             );
           },
@@ -710,12 +714,15 @@ export default function Home() {
       } catch (_) {
         if (asrGenRef.current === gen) {
           setAsrNote("Speaking isn't working here. Type your question instead.");
+          setAsrLoading(false);
         }
         return;
       }
     }
 
     if (asrGenRef.current !== gen) return;
+
+    setAsrLoading(false);
 
     // Get mic
     let stream: MediaStream;
@@ -1206,7 +1213,8 @@ export default function Home() {
                 <button
                   type="button"
                   aria-pressed={listening}
-                  disabled={waiting}
+                  aria-busy={asrLoading}
+                  disabled={waiting || asrLoading}
                   onClick={handleAsrClick}
                 >
                   {listening ? "Stop" : "Ask out loud"}
