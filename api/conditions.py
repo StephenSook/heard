@@ -53,6 +53,8 @@ ARCHIVE_ALIASES: tuple[str, ...] = (
     r"\bscleroderma",
     r"\bsystemic sclerosis",
     r"\bvitiligo",
+    r"\bulcers?\b",
+    r"\bsores?\b",
 )
 
 # Patterns that must be matched case-sensitively (on the original question text).

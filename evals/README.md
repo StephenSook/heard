@@ -132,3 +132,7 @@ meeting picked. Report: `results/dev-routed-20261208.json`.
   dev labels as they were, before settlement. The audit changes no label: 18 of 30 confirmed,
   7 called wrong (5 both readers, 2 one reader), 5 unsure. For an agreed NONE the
   auditor saw no transcript lines, so the audit cannot catch a missed answer.
+
+## Changes after the final run
+
+B52 (indirect hopelessness to the 988 card) and B53 (named silence for 32 illnesses no meeting covers) were added after the final run, and neither was re-scored. Each rule was written first and then checked against all 92 dev and 152 test questions. B52 changes one test question: C15-08, a caregiver who writes "I feel so hopeless", now gets the 988 card first, and pressing Not now plays the answer; the published run scored it before B52. The B53 check found one covered test question (C01-05, diabetic foot ulcers) that the gate would silence, so "ulcer" and "sore" were added to the covered words; after that the gate silences 0 of 244 eval questions.

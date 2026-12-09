@@ -31,6 +31,15 @@ from api.conditions import outside_condition
         ("lung cancer and COPD", None),
         # Lowercase "ms" must not match (only uppercase \bMS\b is CASE-SENSITIVE).
         ("my ms is flaring", None),
+        # Returns None when "ulcer" or "sore" appears (covered via archive alias).
+        (
+            "My partner has diabetic ulcers on his foot that will not heal."
+            " What can we do at home to help them close?",
+            None,
+        ),
+        ("pressure sores from sitting all day", None),
+        # "ulcerative colitis" still gates (OUTSIDE pattern fires, archive alias does not).
+        ("ulcerative colitis flares at school", "ulcerative colitis"),
     ],
 )
 def test_outside_condition(question: str, expected: str | None) -> None:
