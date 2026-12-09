@@ -33,6 +33,7 @@ interface SplitData {
   excluded: Record<string, number>;
   recomputed_matches: boolean;
   problems: string[];
+  changed_since_run: string[];
   files: Record<string, { path: string; sha256: string }>;
   check_offline: string;
 }
@@ -113,6 +114,15 @@ function SplitSection({ name, split }: { name: string; split: SplitData }) {
               MATCH
             </span>{" "}
             Re-scored from the published files on the server: same numbers.
+            {split.changed_since_run && split.changed_since_run.length > 0 && (
+              <p className="ev-index-change">
+                {"After this run, the index for " +
+                  split.changed_since_run.join(", ") +
+                  " was rebuilt to add patients the pipeline had missed." +
+                  " No meeting's gate result changed." +
+                  " These numbers were measured before that change."}
+              </p>
+            )}
           </>
         ) : (
           <>
