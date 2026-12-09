@@ -903,5 +903,13 @@
     "receipt_slugs": [
       "59-clip-by-id-api"
     ]
+  },
+  "B60": {
+    "plan_step": "Lane C item 3 (share links)",
+    "prompt_file": "60-share-page-and-copy-link.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "60-share-page-and-copy-link"
+    ]
   }
 }
