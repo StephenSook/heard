@@ -20,6 +20,9 @@ struct FirstRunView: View {
                 Text("Clips play in YouTube's own player. By playing a clip you agree to the YouTube Terms of Service.")
                     .font(.body)
 
+                Text("Heard uses YouTube API Services.")
+                    .font(.body)
+
                 VStack(alignment: .leading, spacing: 8) {
                     if let url = URL(string: "https://heard-voices.vercel.app/privacy") {
                         Link("Privacy and terms", destination: url)

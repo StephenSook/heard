@@ -105,6 +105,10 @@ struct ContentView: View {
                         Link("Privacy and terms", destination: url)
                             .font(.footnote)
                     }
+                    Button("Withdraw consent") {
+                        UserDefaults.standard.set(false, forKey: "heard.agreed.v1")
+                    }
+                    .font(.footnote)
                 }
             }
             .padding()
