@@ -26,6 +26,7 @@ import {
   askDisabled,
   cancellable,
   makeScriptLoader,
+  startupOverlayShown,
 } from "../lib/recover.mjs";
 import {
   ASK_DEADLINE_MS,
@@ -451,6 +452,14 @@ export default function Home() {
     loaderJobsRef.current[job] = true;
     setLoaderDone((n) => n + 1);
   }
+
+  // A shared clip (or its outage card) can arrive before the meeting list.
+  // The overlay is already hidden for that render (startupOverlayShown); end
+  // it for good, so a retry that clears the answer cannot bring it back over
+  // the player.
+  useEffect(() => {
+    if (result !== null && !loaderGone) setLoaderGone(true);
+  }, [result, loaderGone]);
 
   // Prefill runs once after meetings load
   const prefillDoneRef = useRef(false);
@@ -1360,7 +1369,7 @@ export default function Home() {
 
   return (
     <>
-      {!loaderGone && (
+      {startupOverlayShown({ loaderGone, result }) && (
         <Loader
           done={loaderDone}
           total={2}

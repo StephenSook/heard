@@ -10,6 +10,7 @@ import {
   cancellable,
   isCancelled,
   makeScriptLoader,
+  startupOverlayShown,
 } from "./recover.mjs";
 import { withDeadline } from "./deadline.mjs";
 
@@ -276,6 +277,23 @@ test("loader: without timeoutMs an attempt waits for load or error", async (t) =
 });
 
 // ---------------------------------------------------------------------------
+// The startup overlay never covers an answer (or the YouTube player)
+// ---------------------------------------------------------------------------
+
+test("startupOverlayShown: shown while starting up with no answer yet", () => {
+  assert.equal(startupOverlayShown({ loaderGone: false, result: null }), true);
+});
+
+test("startupOverlayShown: gone as soon as any answer exists", () => {
+  assert.equal(startupOverlayShown({ loaderGone: false, result: { status: "play" } }), false);
+  assert.equal(startupOverlayShown({ loaderGone: false, result: { status: "card" } }), false);
+});
+
+test("startupOverlayShown: gone once the loader finished", () => {
+  assert.equal(startupOverlayShown({ loaderGone: true, result: null }), false);
+});
+
+// ---------------------------------------------------------------------------
 // The page uses these
 // ---------------------------------------------------------------------------
 
@@ -315,6 +333,11 @@ test("page.tsx: a failed YouTube script shows the player fallback", () => {
 
 test("page.tsx: warming up the YouTube script never leaves a rejection unhandled", () => {
   assert.doesNotMatch(PAGE, /^\s*loadYTApi\(\);\s*$/m);
+});
+
+test("page.tsx: the startup overlay is drawn only while no answer exists, and ends for good", () => {
+  assert.match(PAGE, /\{startupOverlayShown\(\{ loaderGone, result \}\) && \(\s*<Loader/);
+  assert.match(PAGE, /if \(result !== null && !loaderGone\) setLoaderGone\(true\);/);
 });
 
 test("recover.mjs is ASCII", () => {

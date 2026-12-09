@@ -45,6 +45,18 @@ export function isCancelled(err) {
   return Boolean(err) && err.name === "Cancelled";
 }
 
+/**
+ * The full-screen startup overlay (Loader) is drawn only while the page is
+ * starting up AND no answer exists yet. A shared clip can arrive before the
+ * meeting list; the overlay must then go at once, because nothing may be
+ * drawn over the YouTube player (and a safety card must be seen).
+ * @param {{ loaderGone: boolean, result: unknown }} s
+ * @returns {boolean}
+ */
+export function startupOverlayShown({ loaderGone, result }) {
+  return !loaderGone && (result === null || result === undefined);
+}
+
 // How long one attempt at the YouTube IFrame API may take before the loader
 // gives up on it (the same as the player's own 10 s fallback timer).
 export const YT_SCRIPT_LIMIT_MS = 10000;
