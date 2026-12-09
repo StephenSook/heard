@@ -991,5 +991,13 @@
     "receipt_slugs": [
       "67-role-overrides-c26"
     ]
+  },
+  "B67b": {
+    "plan_step": "Lane C item 7 (role overrides)",
+    "prompt_file": "67b-evidence-index-change.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "67b-evidence-index-change"
+    ]
   }
 }
