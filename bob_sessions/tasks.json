@@ -1071,5 +1071,13 @@
     "receipt_slugs": [
       "73-text-honesty-a11y"
     ]
+  },
+  "B75": {
+    "plan_step": "Lane D (corpus 24 meetings)",
+    "prompt_file": "75-evidence-added-meetings.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "75-evidence-added-meetings"
+    ]
   }
 }
