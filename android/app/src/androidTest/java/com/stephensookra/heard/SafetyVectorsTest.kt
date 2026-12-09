@@ -45,4 +45,22 @@ class SafetyVectorsTest {
         assertTrue("expected at least 170 cases, got $checked", checked >= 170)
         assertEquals("count mismatch", entries.size, checked)
     }
+
+    @Test
+    fun lineSeparatorsScreenLikeSpaces() {
+        val rulesJson = InstrumentationRegistry.getInstrumentation().targetContext.assets
+            .open("safety_rules.json")
+            .readBytes()
+            .toString(Charsets.UTF_8)
+        val screen = SafetyScreen(rulesJson)
+        val spaced = screen.label("Just now my speech got jumbled")
+        assertEquals("MEDICAL_EMERGENCY", spaced)
+        for (sep in listOf(" ", " ", "\u0085", "\r")) {
+            assertEquals(
+                "separator U+%04X".format(sep[0].code),
+                spaced,
+                screen.label("Just now${sep}my speech got jumbled")
+            )
+        }
+    }
 }
