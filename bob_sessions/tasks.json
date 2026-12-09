@@ -975,5 +975,13 @@
     "receipt_slugs": [
       "64b-print-card-ui"
     ]
+  },
+  "B64c": {
+    "plan_step": "Lane C item 5 (appointment card)",
+    "prompt_file": "64c-print-note-lines.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "64c-print-note-lines"
+    ]
   }
 }
