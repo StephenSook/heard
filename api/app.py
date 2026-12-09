@@ -298,11 +298,9 @@ def create_app(
         except Exception:
             return _json({"status": "card", "card": card_for("UNAVAILABLE")})
 
-    _CLIP_ID_RE = re.compile(r"^C\d{2}(-\d+){3}$")
-
     @app.get("/api/clip/{clip_id}")
     async def get_clip(clip_id: str) -> JSONResponse:
-        if not _CLIP_ID_RE.match(clip_id):
+        if not re.fullmatch(r"C[0-9]{2}(-[0-9]+){3}", clip_id):
             return _json({"status": "invalid"})
         try:
             loaded = await run_in_threadpool(deps.get)

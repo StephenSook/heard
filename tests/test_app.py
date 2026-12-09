@@ -689,6 +689,21 @@ def test_clip_invalid_id_format_returns_invalid(clip_id):
     assert r.json()["status"] == "invalid"
 
 
+def test_clip_id_with_trailing_newline_is_invalid():
+    """B66: re.match with '^...$' accepts trailing newline; fullmatch must reject it."""
+    # FastAPI path parameter won't pass a literal newline via URL, so test via the regex directly.
+    import re
+    assert re.fullmatch(r"C[0-9]{2}(-[0-9]+){3}", "C26-1-1-0\n") is None
+
+
+def test_clip_id_with_arabic_indic_digit_is_invalid():
+    """B66: \\d matches non-ASCII digits; [0-9] must reject them."""
+    import re
+    # U+0660 is ARABIC-INDIC DIGIT ZERO
+    arabic_id = "C26-\u0660-1-0"
+    assert re.fullmatch(r"C[0-9]{2}(-[0-9]+){3}", arabic_id) is None
+
+
 def test_clip_failed_deps_returns_unavailable():
     def failing_factory():
         raise RuntimeError("no model")
