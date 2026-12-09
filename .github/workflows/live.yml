@@ -2,7 +2,7 @@ name: Live probe
 
 on:
   schedule:
-    - cron: "17 13 * * *"
+    - cron: "17 1,7,13,19 * * *"
   workflow_dispatch:
     inputs:
       base_url:
