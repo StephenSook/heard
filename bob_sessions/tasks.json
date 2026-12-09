@@ -871,5 +871,13 @@
     "receipt_slugs": [
       "57-safety-911-oversize-dose"
     ]
+  },
+  "B57b": {
+    "plan_step": "Step 10 (review fixes)",
+    "prompt_file": "57b-unavailable-card-no-duplicate-911.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "57b-unavailable-card-no-duplicate-911"
+    ]
   }
 }
