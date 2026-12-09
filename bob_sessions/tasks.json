@@ -791,5 +791,13 @@
     "receipt_slugs": [
       "50-tape-back-label-and-archive-counter"
     ]
+  },
+  "B51": {
+    "plan_step": "Step 8 (design pass)",
+    "prompt_file": "51-brand-icon-everywhere.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "51-brand-icon-everywhere"
+    ]
   }
 }
