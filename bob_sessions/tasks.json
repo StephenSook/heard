@@ -832,6 +832,14 @@
       "53c-unindexed-meetings"
     ]
   },
+  "B53d": {
+    "plan_step": "Step 10 (review fixes)",
+    "prompt_file": "53d-pass-indexed-meetings.md",
+    "mode": "Agent",
+    "receipt_slugs": [
+      "53d-pass-indexed-meetings"
+    ]
+  },
   "B54": {
     "plan_step": "Step 11 (App Store)",
     "prompt_file": "54-privacy-contact-and-support-page.md",
