@@ -125,3 +125,11 @@ jobs:
       - name: Run npm test
         working-directory: web
         run: npm test
+
+      - name: Typecheck the web app
+        working-directory: web
+        run: npx tsc --noEmit -p .
+
+      - name: Build the web app
+        working-directory: web
+        run: npm run build
