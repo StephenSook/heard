@@ -528,3 +528,35 @@ def test_mcp_plain_question_with_refusing_limiter_returns_resting():
     result = asyncio.run(run())
     text = json.loads(result[0].text)
     assert text["status"] == "resting"
+
+
+def _call(server, question):
+    async def run():
+        return await server.call_tool("ask_heard", {"question": question})
+
+    return json.loads(asyncio.run(run())[0].text)
+
+
+def test_mcp_oversized_question_keeps_help_lines_without_calling_answer():
+    """Over 500 characters, the regex misses: too_long, with 911 and 988 in the notice."""
+    calls = []
+
+    def answer(q, mid):
+        calls.append(q)
+        return {"status": "invalid"}
+
+    server = build_server(answer, fake_meetings_factory, ["testserver"])
+    out = _call(server, "How do other parents handle the school meetings? " * 12)
+    assert calls == []
+    assert out["status"] == "invalid" and out["reason"] == "too_long"
+    lines = " ".join(out["notice"]["lines"])
+    assert "911" in lines and "988" in lines
+
+
+def test_mcp_oversized_question_with_a_dose_label_gets_its_card():
+    """Over 500 characters, the regex finds a dose change: the same card the web gives."""
+    server = build_server(lambda q, mid: {"status": "invalid"}, fake_meetings_factory, ["testserver"])
+    q = "Should I stop taking my medication before the trip? " + "I keep thinking about it. " * 25
+    out = _call(server, q)
+    assert out["status"] == "card"
+    assert out["card"]["label"] == "DOSE_OR_MED_CHANGE"

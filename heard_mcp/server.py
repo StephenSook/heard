@@ -17,8 +17,9 @@ from typing import Callable, Mapping
 from mcp.server.fastmcp import Context, FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 
-from api.ask import RESTING_MESSAGE, fast_card
+from api.ask import MAX_QUESTION_CHARS, RESTING_MESSAGE, crisis_card, fast_card, notice_from
 from api.ratelimit import client_key
+from api.safety import card_for, regex_screen
 
 _INSTRUCTIONS = (
     "Heard plays what real patients said at FDA patient meetings, in their own voices. "
@@ -51,6 +52,19 @@ def _caller(ctx) -> str:
         return "mcp:stdio"
     host = req.client.host if getattr(req, "client", None) else "unknown"
     return "mcp:" + client_key(req.headers, host)
+
+
+def oversized_reply(question: str) -> dict:
+    """Reply to a question longer than MAX_QUESTION_CHARS without any network call.
+
+    It is too long to search, but it may still ask for help. As on the web route,
+    the offline screen runs first; MCP skips the web's extra model screen and keeps
+    the 911 and 988 lines in the notice instead, so help is never lost.
+    """
+    label = regex_screen(question.strip())
+    if label != "NONE":
+        return {"status": "card", "card": crisis_card(label)}
+    return {"status": "invalid", "reason": "too_long", "notice": notice_from(card_for("UNAVAILABLE"))}
 
 
 def build_server(
@@ -96,6 +110,8 @@ def build_server(
         fc = fast_card(question, False, None)
         if fc is not None:
             return fc
+        if len(question.strip()) > MAX_QUESTION_CHARS:
+            return oversized_reply(question)
         if allow is not None:
             caller = _caller(ctx)
             if not allow(caller):
