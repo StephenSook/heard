@@ -24,3 +24,14 @@ def test_regex_labels_copy():
     dst = ROOT / "android" / "app" / "src" / "androidTest" / "assets" / "regex_labels.json"
     assert dst.exists(), f"missing: {dst}"
     assert src.read_bytes() == dst.read_bytes(), "regex_labels.json copy differs from source"
+
+
+def test_outage_heading_matches_the_web():
+    """The phone shows the same sentence as the web above an UNAVAILABLE card."""
+    import re
+
+    web = (ROOT / "web" / "lib" / "outage.mjs").read_text()
+    kt = (ROOT / "android" / "app" / "src" / "main" / "java" / "com" / "stephensookra" / "heard" / "Outage.kt").read_text()
+    web_text = re.search(r'OUTAGE_HEADING =\s*"([^"]+)"', web).group(1)
+    kt_text = re.search(r'OUTAGE_HEADING =\s*"([^"]+)"', kt).group(1)
+    assert kt_text == web_text

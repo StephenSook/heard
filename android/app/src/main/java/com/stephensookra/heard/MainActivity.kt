@@ -588,6 +588,11 @@ private fun CardView(
         if (!openOrFail({ i: Intent -> context.startActivity(i) }, intent)) noApp = true
     }
 
+    cardHeading(state.card.label)?.let { heading ->
+        Text(heading, style = MaterialTheme.typography.bodyLarge)
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+
     NoticeView(state.mergedNotice)
 
     for (line in state.card.lines) {
