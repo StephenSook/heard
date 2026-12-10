@@ -36,3 +36,33 @@ jobs:
         env:
           BASE_URL: ${{ inputs.base_url || 'https://heard-voices.vercel.app' }}
         run: python scripts/live_probe.py "$BASE_URL"
+
+  e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check retirement date
+        id: retire
+        run: |
+          if python3 -c "import datetime; exit(0 if datetime.date.today() > datetime.date(2026, 12, 31) else 1)"; then
+            echo "retired=true" >> "$GITHUB_OUTPUT"
+            echo "retired: judging is over"
+          else
+            echo "retired=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install the browser test dependencies
+        if: steps.retire.outputs.retired != 'true'
+        run: pip install -r e2e/requirements.txt
+
+      - name: Run the browser smoke tests (system Chrome)
+        if: steps.retire.outputs.retired != 'true'
+        env:
+          BASE_URL: ${{ inputs.base_url || 'https://heard-voices.vercel.app' }}
+        run: pytest e2e -q -p no:cacheprovider

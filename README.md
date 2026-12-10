@@ -96,6 +96,14 @@ python scripts/prune_index.py data/index data/removed_clips.txt
 uvicorn main:app --port 8000                              # needs OPENROUTER_API_KEY (see .env.example)
 ```
 
+A browser smoke test walks the judge path on the live site (it needs Chrome and spends
+a few cents of model credit):
+
+```
+pip install -r e2e/requirements.txt
+pytest e2e
+```
+
 `AGENTS.md` lists the main build commands.
 
 ## Built with IBM Bob
