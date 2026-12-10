@@ -5,7 +5,7 @@ the product folders (pipeline, api, web, heard_mcp) and of the iPhone and
 Android apps' Swift and Kotlin source counts for the commit that last changed
 it. A commit with a `Bob-Task:` trailer counts as Bob.
 
-**Bob-authored product lines: 10962 of 14454 (75.8%)**
+**Bob-authored product lines: 10954 of 14659 (74.7%)**
 
 | File | Bob lines | Lines |
 |---|---|---|
@@ -42,18 +42,21 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `api/search.py` | 90 | 122 |
 | `heard_mcp/server.py` | 116 | 138 |
 | `ios/Heard/AskHeardIntent.swift` | 35 | 35 |
-| `ios/Heard/ContentView.swift` | 451 | 451 |
-| `ios/Heard/FirstRunView.swift` | 60 | 60 |
+| `ios/Heard/ContentView.swift` | 443 | 489 |
+| `ios/Heard/FirstRunView.swift` | 60 | 64 |
 | `ios/Heard/HeardApp.swift` | 19 | 19 |
+| `ios/Heard/SourcesView.swift` | 0 | 62 |
 | `ios/Heard/YouTubePlayerView.swift` | 72 | 72 |
 | `ios/HeardKit/Package.swift` | 27 | 27 |
 | `ios/HeardKit/Sources/HeardKit/API.swift` | 145 | 145 |
 | `ios/HeardKit/Sources/HeardKit/ClipValidation.swift` | 25 | 25 |
 | `ios/HeardKit/Sources/HeardKit/Examples.swift` | 38 | 38 |
 | `ios/HeardKit/Sources/HeardKit/LatestOnly.swift` | 22 | 22 |
+| `ios/HeardKit/Sources/HeardKit/MeetingSources.swift` | 0 | 35 |
 | `ios/HeardKit/Sources/HeardKit/Notice.swift` | 28 | 28 |
 | `ios/HeardKit/Sources/HeardKit/PlayerHTML.swift` | 48 | 48 |
 | `ios/HeardKit/Sources/HeardKit/Safety.swift` | 82 | 82 |
+| `ios/HeardKit/Sources/HeardKit/Sources.swift` | 0 | 40 |
 | `ios/HeardKit/Tests/HeardKitTests/APITests.swift` | 188 | 188 |
 | `ios/HeardKit/Tests/HeardKitTests/ClipValidationTests.swift` | 57 | 57 |
 | `ios/HeardKit/Tests/HeardKitTests/ExamplesTests.swift` | 91 | 91 |
@@ -61,6 +64,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `ios/HeardKit/Tests/HeardKitTests/NoticeTests.swift` | 45 | 45 |
 | `ios/HeardKit/Tests/HeardKitTests/PlayerHTMLTests.swift` | 12 | 12 |
 | `ios/HeardKit/Tests/HeardKitTests/SafetyTests.swift` | 61 | 84 |
+| `ios/HeardKit/Tests/HeardKitTests/SourcesTests.swift` | 0 | 26 |
 | `ios/HeardKit/Tests/HeardKitTests/WithCrisisNoticeTests.swift` | 50 | 50 |
 | `pipeline/align.py` | 353 | 353 |
 | `pipeline/build_offsets.py` | 290 | 320 |
