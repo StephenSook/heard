@@ -76,3 +76,24 @@ def test_partial_timing_keeps_outputs_and_exits_nonzero(data, tmp_path, monkeypa
     offsets, gates = _snapshot(data)
     assert offsets == before[0]
     assert json.loads(gates) == json.loads(before[1])
+
+
+def test_build_error_keeps_outputs_and_exits_nonzero(data, tmp_path, monkeypatch):
+    # Every input is present, but the build raises (e.g. a timing file removed mid-run).
+    timing = tmp_path / "timing"
+    timing.mkdir()
+    for vid in ("vidA1", "vidA2", "vidB1"):
+        (timing / f"{vid}.json").write_text("{}")
+    (data / "raw").mkdir()
+    for mid in ("CA", "CB"):
+        (data / "raw" / f"{mid}.pdf").write_bytes(b"%PDF-1.4\n")
+
+    def boom(*args, **kwargs):
+        raise FileNotFoundError("timing file vanished")
+
+    monkeypatch.setattr(bo, "build_meeting", boom)
+    before = _snapshot(data)
+    assert _run(monkeypatch, timing) == 1
+    offsets, gates = _snapshot(data)
+    assert offsets == before[0]
+    assert json.loads(gates) == json.loads(before[1])

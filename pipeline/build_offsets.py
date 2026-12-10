@@ -350,11 +350,8 @@ def main() -> None:
         try:
             records, gates, turns = build_meeting(meeting, _RAW_DIR, timing_dir, _CACHE_DIR)
         except Exception as exc:
-            print(f"ERROR: {exc}", file=sys.stderr)
-            all_gates[mid] = {"meeting_id": mid, "passed": False, "error": str(exc)}
-            stale = _OFFSETS_DIR / f"{mid}.jsonl"
-            if stale.exists():
-                stale.unlink()
+            # A crash is not a gate result: keep the committed offsets and gate entry.
+            print(f"ERROR: {mid}: {exc}; offsets and gate left unchanged", file=sys.stderr)
             any_failed = True
             continue
 
