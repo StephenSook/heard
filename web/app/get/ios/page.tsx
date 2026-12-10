@@ -1,11 +1,31 @@
 // Server component -- no "use client"
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { IOS_APP_STORE, IOS_LOOKUP, isLiveOnAppStore } from "../../../lib/getlinks.mjs";
 
 export const metadata: Metadata = {
   title: "Heard for iPhone - Heard",
 };
 
-export default function GetIosPage() {
+// True once Apple's public lookup lists the app (cached 15 minutes). Any
+// failure means "not yet", so this page keeps showing the review notice.
+async function appIsLive(): Promise<boolean> {
+  try {
+    const res = await fetch(IOS_LOOKUP, {
+      next: { revalidate: 900 },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return false;
+    return isLiveOnAppStore(await res.json());
+  } catch {
+    return false;
+  }
+}
+
+export default async function GetIosPage() {
+  await connection();
+  if (await appIsLive()) redirect(IOS_APP_STORE);
   return (
     <div className="stage">
       <div className="tv">

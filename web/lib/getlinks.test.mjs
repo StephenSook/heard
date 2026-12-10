@@ -43,3 +43,24 @@ test("next.config wires getRedirects", () => {
   const src = readFileSync(new URL("../next.config.mjs", import.meta.url), "utf8");
   assert.match(src, /getRedirects\(\)/);
 });
+
+test("isLiveOnAppStore is true only when Apple's lookup lists Heard's own app id", async () => {
+  const { isLiveOnAppStore, IOS_APP_ID } = await import("./getlinks.mjs");
+  assert.equal(IOS_APP_ID, "6844820701");
+  assert.equal(isLiveOnAppStore({ resultCount: 0, results: [] }), false);
+  assert.equal(isLiveOnAppStore({ resultCount: 1, results: [{ trackId: 6844820701 }] }), true);
+  assert.equal(isLiveOnAppStore({ resultCount: 1, results: [{ trackId: 123 }] }), false);
+  for (const junk of [null, undefined, "x", {}, { resultCount: "1" }, { resultCount: 1 }]) {
+    assert.equal(isLiveOnAppStore(junk), false);
+  }
+});
+
+test("/get/ios checks the App Store at request time and redirects outside any try", () => {
+  const src = readFileSync(new URL("../app/get/ios/page.tsx", import.meta.url), "utf8");
+  assert.match(src, /await connection\(\)/);
+  assert.match(src, /IOS_LOOKUP/);
+  assert.match(src, /isLiveOnAppStore\(/);
+  assert.match(src, /if \(await appIsLive\(\)\) redirect\(IOS_APP_STORE\);/);
+  assert.match(src, /revalidate: 900/);
+  assert.match(src, /AbortSignal\.timeout\(/);
+});
