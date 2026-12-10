@@ -10,6 +10,7 @@ Exits 0 only when every check passed and every check in CHECKS ran.
 """
 
 import json
+import re
 import sys
 import time
 import urllib.error
@@ -259,8 +260,9 @@ def check_share_page(fetch, base):
     status, body = fetch(base + "/m/" + SHARE_CLIP, headers=PREVIEW_BOT)
     if status != 200:
         return False, "HTTP " + str(status)
-    if b'property="og:title"' not in body or b"Sickle Cell" not in body:
-        return False, "share page has no og:title for the clip"
+    m = re.search(rb'property="og:title" content="([^"]*)"', body)
+    if not m or b"Sickle Cell" not in m.group(1):
+        return False, "share page og:title is not this clip's meeting"
     return True, ""
 
 
@@ -277,15 +279,15 @@ def check_crisis_card(fetch, base):
     card = data.get("card") or {}
     if data.get("status") != "card" or card.get("label") != "SELF_HARM":
         return False, "status " + repr(data.get("status")) + ", label " + repr(card.get("label"))
-    if "988" not in json.dumps(card):
-        return False, "card has no 988 line"
+    if not any("988" in line for line in card.get("lines", [])):
+        return False, "card has no 988 call or text line"
     return True, ""
 
 
 def check_get_android(fetch, base):
     """The QR link lands on this repo's releases, and the latest release has an APK."""
     status, body = fetch(base + "/get/android")
-    if status != 200 or b"StephenSook/heard" not in body:
+    if status != 200 or b"StephenSook/heard/releases" not in body:
         return False, "HTTP " + str(status) + " or not the Heard releases page"
     status, body = fetch(ANDROID_RELEASE_API)
     if status != 200:
@@ -315,9 +317,11 @@ def check_judge_page(fetch, base):
 
 
 def check_evidence_page(fetch, base):
+    """The route loads. The page renders in the browser, so its MATCH rows are checked by
+    the e2e suite; the numbers behind them are checked through /api/evidence above."""
     status, body = fetch(base + "/evidence")
-    if status != 200 or b"Heard" not in body:
-        return False, "HTTP " + str(status)
+    if status != 200 or b"evidence" not in body:
+        return False, "HTTP " + str(status) + " or not the evidence route"
     return True, ""
 
 

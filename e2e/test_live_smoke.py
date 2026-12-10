@@ -58,25 +58,29 @@ def test_judge_step1_plays_the_clip_or_links_to_its_second(page: Page):
     label = page.get_by_text(LABEL).first  # the print card repeats it, hidden on screen
     expect(label).to_be_visible(timeout=ANSWER_WAIT_MS)
     expect(label).to_contain_text("Sickle Cell Disease")
-    expect(page.locator("iframe[src*='youtube']")).to_have_count(1)
     expect(page.locator("a[href^='https://www.fda.gov/']").first).to_be_visible()
-    mark = page.locator("mark")
-    expect(mark).to_have_count(1, timeout=20_000)
     # Both outcomes are asserted. In a normal browser the video plays and the transcript
-    # highlight follows the YouTube player clock. YouTube refuses some automated browsers;
-    # then the page must say so and link to YouTube at this clip's second.
+    # highlight follows the YouTube player clock. YouTube refuses some automated browsers,
+    # and its script can fail to load; then the page must say so and link to YouTube at
+    # this clip's second (with or without a player or highlight on the page).
     fallback = page.get_by_role("link", name="Open on YouTube at this second")
-    first = mark.evaluate("e => [...e.parentElement.children].indexOf(e)")
-    for _ in range(30):
+    mark = page.locator("mark")
+    first = None
+    for _ in range(35):
         page.wait_for_timeout(1_000)
         if fallback.count():
             expect(page.get_by_text("The video did not load here.")).to_be_visible()
             href = fallback.get_attribute("href") or ""
             assert re.search(r"youtube\.com/watch\?v=[\w-]{11}&t=\d+s", href), href
             return
-        if mark.evaluate("e => [...e.parentElement.children].indexOf(e)") > first:
-            return
-    pytest.fail("after 30 s the highlight had not moved and no fallback was shown")
+        if mark.count() == 1:
+            pos = mark.evaluate("e => [...e.parentElement.children].indexOf(e)")
+            if first is None:
+                first = pos
+            elif pos > first:
+                expect(page.locator("iframe[src*='youtube']")).to_have_count(1)
+                return
+    pytest.fail("after 35 s the highlight had not moved and no fallback was shown")
 
 
 def test_judge_step3_stays_silent_instead_of_a_near_miss(page: Page):

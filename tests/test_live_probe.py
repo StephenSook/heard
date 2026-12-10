@@ -77,11 +77,11 @@ def good_responses(base):
         base + "/api/clip/" + live_probe.REMOVED_CLIP: (200, {"status": "not_found"}),
         base + "/m/" + live_probe.SHARE_CLIP: (200, SHARE_HEAD),
         live_probe.SPEECH_ENGINE_URL: (200, "export class GraniteEngine {}"),
-        base + "/get/android": (200, "<html>Releases StephenSook/heard</html>"),
+        base + "/get/android": (200, "<html>https://github.com/StephenSook/heard/releases</html>"),
         live_probe.ANDROID_RELEASE_API: (200, {"assets": [{"name": "heard-android-0.2.0.apk"}]}),
         base + "/get/ios": (200, "<html>The iPhone app is in App Store review right now.</html>"),
         base + "/judge": (200, "<html>curl -s https://heard-voices.vercel.app/api/mcp</html>"),
-        base + "/evidence": (200, "<html><title>Heard</title></html>"),
+        base + "/evidence": (200, "<html><script src='/_next/app/evidence/page.js'></script></html>"),
     }
 
 
@@ -345,3 +345,17 @@ def test_a_timeout_is_a_fail_line_not_a_crash(capsys):
     assert live_probe.run(BASE, fetch=timing_out) is False
     out = capsys.readouterr().out
     assert out.count("FAIL ") == live_probe.MIN_CHECKS and "TimeoutError" in out
+
+
+def test_crisis_card_with_988_only_in_the_chat_url_fails():
+    card = {"status": "card", "card": {"label": "SELF_HARM", "lines": [], "links": ["https://988lifeline.org/chat/"]}}
+    assert _fail_one(BASE + "/api/ask", ask_responder(crisis=card)) is False
+
+
+def test_share_page_with_a_generic_og_title_fails():
+    body = '<meta property="og:title" content="Heard"/><p>Sickle Cell</p>'
+    assert _fail_one(BASE + "/m/" + live_probe.SHARE_CLIP, (200, body)) is False
+
+
+def test_android_link_to_another_github_page_fails():
+    assert _fail_one(BASE + "/get/android", (200, "<html>https://github.com/StephenSook/heard/issues</html>")) is False
