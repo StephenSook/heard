@@ -22,9 +22,10 @@ from api.ratelimit import client_key
 from api.safety import card_for, regex_screen
 
 _INSTRUCTIONS = (
-    "Heard plays what real patients said at FDA patient meetings, in their own voices. "
+    "Heard plays the moment someone answered a health question at an FDA patient meeting, "
+    "in their own voice: mostly patients and caregivers. "
     "It never writes or summarizes patient words. "
-    "If no one spoke to a question it says so."
+    "If it finds no clear match it says so and plays nothing."
 )
 
 
@@ -106,7 +107,7 @@ def build_server(
 
     @server.tool()
     def ask_heard(question: str, meeting_id: str | None = None, ctx: Context | None = None) -> dict:
-        """Ask a health question; get the moment a patient spoke to it at an FDA meeting (with the video link and transcript page and line), a safety card, or an honest no-answer. Pass meeting_id from list_meetings to stay inside one condition."""
+        """Ask a health question; get the moment someone answered it at an FDA patient meeting (with the video link and transcript page and line), a safety card, or an honest no-answer. Pass meeting_id from list_meetings to stay inside one condition."""
         fc = fast_card(question, False, None)
         if fc is not None:
             return fc

@@ -560,3 +560,16 @@ def test_mcp_oversized_question_with_a_dose_label_gets_its_card():
     out = _call(server, q)
     assert out["status"] == "card"
     assert out["card"]["label"] == "DOSE_OR_MED_CHANGE"
+
+
+def test_mcp_wording_makes_no_claim_heard_cannot_prove():
+    """C92 replaced "no one spoke" with "no clear match"; MCP clients read these strings too."""
+    server = build_server(lambda q, mid: {"status": "invalid"}, fake_meetings_factory, ["testserver"])
+
+    async def run():
+        return await server.list_tools()
+
+    text = (server.instructions or "") + " ".join(t.description or "" for t in asyncio.run(run()))
+    for phrase in ("no one spoke", "real patients", "a patient spoke"):
+        assert phrase not in text
+    assert "no clear match" in text
