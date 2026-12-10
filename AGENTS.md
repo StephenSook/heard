@@ -1,8 +1,8 @@
 # AGENTS.md -- Heard build guide
 
 ## What this repo is
-Heard plays the exact moment in an FDA Patient-Focused Drug Development meeting video
-where a real patient or caregiver spoke to a health question. It never writes,
+Heard starts an FDA Patient-Focused Drug Development meeting video near the moment
+someone, mostly a patient or caregiver, spoke to a health question. It never writes,
 summarises or changes patient words.
 
 ## Stack
@@ -46,8 +46,11 @@ uvicorn main:app --port 8000
 # run web locally
 cd web && npm ci && npm run dev
 
-# run all tests
-pytest
+# run the tests CI runs on every push (add -m ingest, model or ios_build for those suites)
+pytest -m "not ingest and not model and not ios_build"
+
+# browser smoke tests against the live site (Chrome; spends a few cents of model credit)
+pip install -r e2e/requirements.txt && pytest e2e
 
 # dev evals (engine, keyword baseline, never-play)
 python -m evals.run
@@ -69,9 +72,9 @@ No em dashes, no en dashes, no curly quotes, no ellipsis character.
 
 ## Conventions
 - **Verbatim only**: patient words are never paraphrased, summarised or rewritten.
-- **Fail closed**: if the safety screen or the LLM safety check is uncertain, return
-  silence. Never play a clip.
-- **ASCII punctuation only**: no em dashes (--), no curly quotes, no ellipsis
+- **Fail closed**: if the safety screen or the LLM safety check is uncertain, show the
+  outage card (911 and 988) and play nothing.
+- **ASCII punctuation only**: no em dashes, en dashes, curly quotes or ellipsis
   character (...). This applies to every file and every user-facing string.
 - **Secrets**: .env.example only. The OpenRouter key is server-side; it must never
   appear in a browser bundle or git history.
@@ -104,7 +107,8 @@ No em dashes, no en dashes, no curly quotes, no ellipsis character.
 - **Custom mode**: verbatim-only mode may edit only api/ask.py and tests/ (defined; no Bob run used it).
 - **Hook**: the pre-commit hook blocks any double-quoted passage longer than 25 words
   that appears in the source transcript, because transcript text must not enter git;
-  it ships with a fixture test and is wired to real transcripts in step 3.
+  it ships with a fixture test, and a second guard checks the real transcripts when
+  data/raw/*.pdf is present.
 - **Transcript highlighting**: follows the YouTube IFrame Player API getCurrentTime(),
   not a timer.
 - **Hosting**: one Vercel project (heard-web) contains both web and API. The API is
