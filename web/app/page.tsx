@@ -956,10 +956,12 @@ export default function Home() {
         },
       });
     } catch (_) {
+      // Stop this attempt's own microphone even when a newer tap took over,
+      // and clear the shared ref only while it still holds this stream.
+      for (const track of stream.getTracks()) track.stop();
+      if (asrStreamRef.current === stream) asrStreamRef.current = null;
       if (asrGenRef.current === gen) {
         setAsrNote("Speaking isn't working here. Type your question instead.");
-        for (const track of stream.getTracks()) track.stop();
-        asrStreamRef.current = null;
       }
       return;
     }
@@ -967,7 +969,8 @@ export default function Home() {
     if (asrGenRef.current !== gen) {
       await handle.stop().catch(() => {});
       for (const track of stream.getTracks()) track.stop();
-      asrStreamRef.current = null;
+      // A newer tap may own the ref now; leave its stream alone.
+      if (asrStreamRef.current === stream) asrStreamRef.current = null;
       return;
     }
 

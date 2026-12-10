@@ -496,3 +496,10 @@ test("recover.mjs is ASCII", () => {
   const src = readFileSync(new URL("./recover.mjs", import.meta.url), "utf8");
   assert.match(src, /^[\x09\x0a\x20-\x7e]*$/);
 });
+
+test("page.tsx: a superseded speech start stops its own mic and leaves a newer stream alone", () => {
+  // Both late exits clear the shared ref only while it still holds their own stream.
+  const guarded = PAGE.match(/if \(asrStreamRef\.current === stream\) asrStreamRef\.current = null;/g) || [];
+  assert.equal(guarded.length, 2);
+  assert.match(PAGE, /\} catch \(_\) \{[\s\S]{0,300}?for \(const track of stream\.getTracks\(\)\) track\.stop\(\);\s*if \(asrStreamRef\.current === stream\)/);
+});
