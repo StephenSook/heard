@@ -362,9 +362,17 @@ def main() -> None:
 
         if gates["passed"]:
             out_path = _OFFSETS_DIR / f"{mid}.jsonl"
-            with out_path.open("w") as fh:
-                for rec in records:
-                    fh.write(json.dumps(rec) + "\n")
+            # Write beside the file, then swap it in, so a failed write (full disk,
+            # crash) never leaves a truncated offsets file behind the old gate.
+            tmp_path = out_path.with_name(out_path.name + ".tmp")
+            try:
+                with tmp_path.open("w") as fh:
+                    for rec in records:
+                        fh.write(json.dumps(rec) + "\n")
+                tmp_path.replace(out_path)
+            finally:
+                if tmp_path.exists():
+                    tmp_path.unlink()
             print(f"OK ({len(records)} records)")
         else:
             # Remove any stale offsets file from an earlier passing run.

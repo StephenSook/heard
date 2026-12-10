@@ -97,3 +97,22 @@ def test_build_error_keeps_outputs_and_exits_nonzero(data, tmp_path, monkeypatch
     offsets, gates = _snapshot(data)
     assert offsets == before[0]
     assert json.loads(gates) == json.loads(before[1])
+
+
+def test_a_failed_write_never_leaves_a_truncated_offsets_file(data, tmp_path, monkeypatch):
+    timing = tmp_path / "timing"
+    timing.mkdir()
+    for vid in ("vidA1", "vidA2", "vidB1"):
+        (timing / f"{vid}.json").write_text("{}")
+    (data / "raw").mkdir()
+    for mid in ("CA", "CB"):
+        (data / "raw" / f"{mid}.pdf").write_bytes(b"%PDF-1.4\n")
+    # The second record cannot be written (stands in for a full disk mid-write).
+    monkeypatch.setattr(bo, "build_meeting", lambda *a, **k: ([{"ok": 1}, object()], {"passed": True}, []))
+    monkeypatch.setattr(bo, "write_roles", lambda *a, **k: None)
+    before = _snapshot(data)[0]
+    monkeypatch.setattr(sys, "argv", ["build_offsets", "--timing-dir", str(timing), "--only", "CA"])
+    with pytest.raises(TypeError):
+        bo.main()
+    assert _snapshot(data)[0] == before
+    assert not list((data / "offsets").glob("*.tmp"))
