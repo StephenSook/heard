@@ -38,6 +38,7 @@ struct ContentView: View {
     @State private var meetings: [MeetingInfo] = []
     @State private var selectedMeetingID: String? = nil
     @State private var askState: AskState = .idle
+    @State private var showSources = false
     @FocusState private var questionFocused: Bool
     @ObservedObject private var pending = PendingQuestion.shared
 
@@ -70,6 +71,15 @@ struct ContentView: View {
                     .font(.largeTitle.bold())
                 Text("Ask a health question. Hear a patient who answered it at an FDA meeting.")
                     .foregroundStyle(.secondary)
+
+                // Citations (App Review 1.4.1): every clip's source is one tap away
+                Button {
+                    showSources = true
+                } label: {
+                    Label("Sources: every clip comes from a public FDA meeting", systemImage: "doc.text.magnifyingglass")
+                }
+                .font(.callout)
+                .accessibilityIdentifier("sourcesButton")
 
                 // Meeting picker
                 Picker("Meeting", selection: $selectedMeetingID) {
@@ -144,6 +154,9 @@ struct ContentView: View {
         .task {
             meetings = await api.meetings()
         }
+        .sheet(isPresented: $showSources) {
+            SourcesView()
+        }
         .onChange(of: pending.text, initial: true) { _, newText in
             guard let q = newText, !q.isEmpty else { return }
             question = q
@@ -191,6 +204,7 @@ struct ContentView: View {
                             .font(.body)
                     }
                 }
+                crisisSourceLine(card.lines)
                 cardButton(card: card, safety: safety)
             }
             .padding(.top, 8)
@@ -289,8 +303,19 @@ struct ContentView: View {
                             .font(.body)
                     }
                 }
+                crisisSourceLine(notice.lines)
             }
             .padding(.bottom, 4)
+        }
+    }
+
+    // MARK: - Crisis source line (App Review 1.4.1)
+
+    @ViewBuilder
+    private func crisisSourceLine(_ lines: [String]) -> some View {
+        if lines.contains(where: { $0.contains("988") }) {
+            Link("Source: 988 Suicide & Crisis Lifeline (988lifeline.org)", destination: MeetingSources.lifelineURL)
+                .font(.footnote)
         }
     }
 
@@ -368,16 +393,31 @@ struct ContentView: View {
             Text(clip.words.joined(separator: " "))
                 .font(.body)
 
-            // Label
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-
-            // Transcript link
-            if let url = URL(string: sourceURL) {
-                Link("Read the FDA transcript", destination: url)
-                    .font(.caption)
+            // Source (App Review 1.4.1): who said it, where, and FDA's own record
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Source")
+                    .font(.headline)
+                Text(label)
+                    .font(.callout)
+                Text("From a U.S. Food and Drug Administration (FDA) Patient-Focused Drug Development public meeting. FDA recorded the meeting and published the video.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                if let url = URL(string: sourceURL) {
+                    Link(sourceURL.hasPrefix("https://web.archive.org/") ? "Read FDA's transcript of this meeting (archived copy)" : "Read FDA's transcript of this meeting", destination: url)
+                        .font(.callout)
+                }
+                if let meeting = MeetingSources.source(forClipID: clip.id),
+                   let video = meeting.videoURLs.first {
+                    Link("Watch FDA's full video of this meeting", destination: video)
+                        .font(.callout)
+                }
+                Button("All sources") { showSources = true }
+                    .font(.callout)
             }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .accessibilityIdentifier("clipSource")
 
             // Remove clip link
             if let removeURL = Examples.removeClipURL(clipID: clip.id) {

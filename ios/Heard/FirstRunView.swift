@@ -55,6 +55,10 @@ struct FirstRunView: View {
                         Link("Text 988", destination: url)
                             .font(.title3)
                     }
+                    if let url = URL(string: "https://988lifeline.org") {
+                        Link("Source: 988 Suicide & Crisis Lifeline (988lifeline.org)", destination: url)
+                            .font(.footnote)
+                    }
                 }
 
                 Button("Agree and continue") {

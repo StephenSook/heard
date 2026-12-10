@@ -12,6 +12,7 @@
 		7964327E737E588F7AB1C3D7 /* YouTubePlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6FE8CBC74671E0B65851512 /* YouTubePlayerView.swift */; };
 		84DCF862587A11D7DC1BAB42 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 678D7AA684FAC1E07E80D048 /* Assets.xcassets */; };
 		8570910146A02BA84D77AFB8 /* FirstRunView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 573CF82B3E3492931BCCCAA3 /* FirstRunView.swift */; };
+		9C680605F2D1BCA9C046CDE7 /* SourcesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A0B5D7DF8ECFCE53E012860 /* SourcesView.swift */; };
 		B8AC3AEF3FB24743350EC68E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7A900F1FA995C82CD5E6B3F6 /* PrivacyInfo.xcprivacy */; };
 		BE56B4AF8EFDB58C6F528842 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 268939BD682A256BBDC316EE /* ContentView.swift */; };
 		FD294614DED107C205C2441E /* HeardKit in Frameworks */ = {isa = PBXBuildFile; productRef = 0176096374722CC3E31949AB /* HeardKit */; };
@@ -19,6 +20,7 @@
 
 /* Begin PBXFileReference section */
 		268939BD682A256BBDC316EE /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		2A0B5D7DF8ECFCE53E012860 /* SourcesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourcesView.swift; sourceTree = "<group>"; };
 		39560813913CAB3FBF9C1EB5 /* AskHeardIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskHeardIntent.swift; sourceTree = "<group>"; };
 		573CF82B3E3492931BCCCAA3 /* FirstRunView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunView.swift; sourceTree = "<group>"; };
 		65BAA936462819BB9657D04A /* HeardApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeardApp.swift; sourceTree = "<group>"; };
@@ -52,6 +54,7 @@
 				65BAA936462819BB9657D04A /* HeardApp.swift */,
 				8C4023164CC685C884722F7A /* Info.plist */,
 				7A900F1FA995C82CD5E6B3F6 /* PrivacyInfo.xcprivacy */,
+				2A0B5D7DF8ECFCE53E012860 /* SourcesView.swift */,
 				C6FE8CBC74671E0B65851512 /* YouTubePlayerView.swift */,
 			);
 			path = Heard;
@@ -163,6 +166,7 @@
 				BE56B4AF8EFDB58C6F528842 /* ContentView.swift in Sources */,
 				8570910146A02BA84D77AFB8 /* FirstRunView.swift in Sources */,
 				5F97EC116E1F6C1076F77743 /* HeardApp.swift in Sources */,
+				9C680605F2D1BCA9C046CDE7 /* SourcesView.swift in Sources */,
 				7964327E737E588F7AB1C3D7 /* YouTubePlayerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -234,7 +238,7 @@
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = Heard/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
@@ -320,7 +324,7 @@
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Manual;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = Heard/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
