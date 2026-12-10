@@ -48,6 +48,13 @@ stay with Bob.
 | C93 | none (claims audit round 2: print and share text said "patient" for every clip; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | bea8d5c |
 | C94 | none (claims audit round 2: a playable FDA presenter clip; phrase scan removed 48 work-role clips; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 972fbfd |
 | C95 | none (Stephen read all 107 test labels against their clips; the evidence page said no human checked them; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | c2bdac6 |
+| C96 | none (whole-repo review: build_offsets deleted the committed offsets when timing files were missing and exited 0; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | a7158a7 |
+| C97 | none (whole-repo review: MCP dropped the 911 and 988 lines for a question over 500 characters; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | af637cd |
+| C98 | none (whole-repo review: a superseded Ask out loud start could leave the microphone on; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | ebc6cc8 |
+| C99 | none (whole-repo review: the judge page stated the per-person limit as exact; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | a7058a1 |
+| C100 | none (whole-repo review: the evidence page said the addendum ran "with the same rules"; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 047e8be |
+| C101 | none (wiring review: the privacy page left out the Android removal link; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | f0f9144 |
+| C102 | none (code review: the MCP instructions still said "no one spoke" and "real patients"; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 38e94c3 |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a
