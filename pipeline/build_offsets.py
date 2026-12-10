@@ -299,6 +299,19 @@ def main() -> None:
     if only:
         meetings = [m for m in meetings if m["meeting_id"] in only]
 
+    # Refuse before touching any file when no selected meeting has its timing files:
+    # the usual cause is pointing --timing-dir at the empty data/timing placeholder.
+    def has_timing(m: dict) -> bool:
+        return all((timing_dir / f"{vid}.json").exists() for vid in m["video_ids"].split())
+
+    if not timing_dir.is_dir() or not any(has_timing(m) for m in meetings):
+        print(
+            f"No whisper.cpp timing files found in {timing_dir} for the selected meetings. "
+            "Build them first (see README); nothing was changed.",
+            file=sys.stderr,
+        )
+        sys.exit(2)
+
     _OFFSETS_DIR.mkdir(parents=True, exist_ok=True)
     _ROLES_DIR.mkdir(parents=True, exist_ok=True)
     _CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -317,24 +330,20 @@ def main() -> None:
         mid = meeting["meeting_id"]
         video_ids = meeting["video_ids"].split()
 
-        # Check whether timing files are present.
+        # A missing input is not a failed meeting: keep its committed offsets file and
+        # gate entry as they are, and make the run exit non-zero so the gap is seen.
         missing_timing = any(
             not (timing_dir / f"{vid}.json").exists() for vid in video_ids
         )
         if missing_timing:
-            all_gates[mid] = {"meeting_id": mid, "passed": False, "missing_timing": True}
-            stale = _OFFSETS_DIR / f"{mid}.jsonl"
-            if stale.exists():
-                stale.unlink()
-            print(f"[skip] {mid}: timing files missing", file=sys.stderr)
+            print(f"[skip] {mid}: timing files missing; offsets and gate left unchanged", file=sys.stderr)
+            any_failed = True
             continue
 
         pdf_path = _RAW_DIR / f"{mid}.pdf"
         if not pdf_path.exists():
-            stale = _OFFSETS_DIR / f"{mid}.jsonl"
-            if stale.exists():
-                stale.unlink()
-            print(f"[skip] {mid}: PDF not found at {pdf_path}", file=sys.stderr)
+            print(f"[skip] {mid}: PDF not found at {pdf_path}; offsets and gate left unchanged", file=sys.stderr)
+            any_failed = True
             continue
 
         print(f"[run]  {mid} ...", end=" ", flush=True)
