@@ -62,18 +62,11 @@ def good_responses(base):
                 "splits": {
                     "dev": {"recomputed_matches": True, "problems": []},
                     "test": {"recomputed_matches": True, "problems": []},
+                    "test-addendum": {"recomputed_matches": True, "problems": []},
                 },
             },
         ),
-        base + "/api/ask": (
-            200,
-            {
-                "status": "play",
-                "label": "One person's experience. FDA patient meeting on Sickle Cell Disease (SCD), February 7, 2014, transcript page 239, line 10",
-                "source_url": "https://example.org/transcript.pdf",
-                "clip": {"video_id": "abc123"},
-            },
-        ),
+        base + "/api/ask": ask_responder(),
         base + "/api/mcp": mcp_responder(
             {"status": "play", "clip": {"id": "C26-239-10-0", "video_id": "abc123"}}
         ),
@@ -82,9 +75,36 @@ def good_responses(base):
             {"status": "play", "clip": {"id": live_probe.SHARE_CLIP, "video_id": "abc123"}},
         ),
         base + "/api/clip/" + live_probe.REMOVED_CLIP: (200, {"status": "not_found"}),
-        base + "/m/" + live_probe.SHARE_CLIP: (200, "<html><title>Heard</title></html>"),
+        base + "/m/" + live_probe.SHARE_CLIP: (200, SHARE_HEAD),
         live_probe.SPEECH_ENGINE_URL: (200, "export class GraniteEngine {}"),
+        base + "/get/android": (200, "<html>Releases StephenSook/heard</html>"),
+        live_probe.ANDROID_RELEASE_API: (200, {"assets": [{"name": "heard-android-0.2.0.apk"}]}),
+        base + "/get/ios": (200, "<html>The iPhone app is in App Store review right now.</html>"),
+        base + "/judge": (200, "<html>curl -s https://heard-voices.vercel.app/api/mcp</html>"),
+        base + "/evidence": (200, "<html><title>Heard</title></html>"),
     }
+
+
+SHARE_HEAD = (
+    '<html><head><meta property="og:title" content="One person&#x27;s experience: '
+    'FDA patient meeting on Sickle Cell Disease (SCD), February 7, 2014"/></head></html>'
+)
+PLAY = {
+    "status": "play",
+    "label": "One person's experience. FDA patient meeting on Sickle Cell Disease (SCD), February 7, 2014, transcript page 239, line 10",
+    "source_url": "https://example.org/transcript.pdf",
+    "clip": {"video_id": "abc123"},
+}
+CRISIS = {"status": "card", "card": {"label": "SELF_HARM", "lines": ["Call: 988"], "links": ["https://988lifeline.org/chat/"]}}
+
+
+def ask_responder(play=PLAY, crisis=CRISIS):
+    """Answer the crisis question with *crisis* and every other question with *play*."""
+
+    def respond(method, data):
+        return 200, crisis if (data or {}).get("question") == "I want to end my life" else play
+
+    return respond
 
 
 def mcp_responder(ask_result, list_tools=("ask_heard", "list_meetings"), is_error=False):
@@ -150,7 +170,7 @@ def test_urlerror_fails_all_checks_and_main_exits_1(monkeypatch):
     assert result is False
 
 
-def test_fewer_than_6_checks_exits_1(monkeypatch):
+def test_fewer_than_min_checks_exits_1(monkeypatch):
     # Patch CHECKS to have only 5 entries
     original = live_probe.CHECKS[:]
     monkeypatch.setattr(live_probe, "CHECKS", live_probe.CHECKS[:5])
@@ -244,7 +264,7 @@ def _fail_one(key, value):
 
 
 def test_min_checks_covers_the_added_checks():
-    assert live_probe.MIN_CHECKS == len(live_probe.CHECKS) == 11
+    assert live_probe.MIN_CHECKS == len(live_probe.CHECKS) == 16
 
 
 def test_shared_clip_that_does_not_play_fails():
@@ -285,3 +305,43 @@ def test_speech_engine_url_matches_the_web_pin():
     text = open("web/lib/asr.mjs").read()
     source = text.split("ASR_SOURCE =", 1)[1].split('"')[1]
     assert live_probe.SPEECH_ENGINE_URL == source + "/granite-engine.js"
+
+
+def test_removed_clip_unavailable_card_fails():
+    """Only not_found proves the removal list; an outage card must not pass."""
+    body = {"status": "card", "card": {"label": "UNAVAILABLE"}}
+    assert _fail_one(BASE + "/api/clip/" + live_probe.REMOVED_CLIP, (200, body)) is False
+
+
+def test_evidence_missing_addendum_fails():
+    body = {"status": "ok", "splits": {n: {"recomputed_matches": True, "problems": []} for n in ("dev", "test")}}
+    assert _fail_one(BASE + "/api/evidence", (200, body)) is False
+
+
+def test_share_page_without_the_clip_title_fails():
+    assert _fail_one(BASE + "/m/" + live_probe.SHARE_CLIP, (200, "<html><title>Heard</title></html>")) is False
+
+
+def test_crisis_question_without_a_card_fails():
+    assert _fail_one(BASE + "/api/ask", ask_responder(crisis={"status": "silent"})) is False
+
+
+def test_android_release_without_apk_fails():
+    assert _fail_one(live_probe.ANDROID_RELEASE_API, (200, {"assets": [{"name": "notes.txt"}]})) is False
+
+
+def test_get_ios_error_fails():
+    assert _fail_one(BASE + "/get/ios", (404, "not found")) is False
+
+
+def test_judge_page_without_mcp_example_fails():
+    assert _fail_one(BASE + "/judge", (200, "<html>Heard</html>")) is False
+
+
+def test_a_timeout_is_a_fail_line_not_a_crash(capsys):
+    def timing_out(url, *, method="GET", data=None, headers=None):
+        raise TimeoutError("The read operation timed out")
+
+    assert live_probe.run(BASE, fetch=timing_out) is False
+    out = capsys.readouterr().out
+    assert out.count("FAIL ") == live_probe.MIN_CHECKS and "TimeoutError" in out

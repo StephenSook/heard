@@ -18,7 +18,7 @@ import urllib.request
 DEFAULT_BASE = "https://heard-voices.vercel.app"
 TIMEOUT = 120
 RETRY_WAIT = 10
-MIN_CHECKS = 11
+MIN_CHECKS = 16
 
 # A clip that plays on the hero meeting, and one on data/removed_clips.txt.
 SHARE_CLIP = "C26-239-10-0"
@@ -28,6 +28,9 @@ SPEECH_ENGINE_URL = (
     "https://huggingface.co/spaces/ibm-granite/granite-speech-streaming-webgpu/resolve/"
     "c3f59960a21ecac56964cf3e01dd01945c3bf173/granite-engine.js"
 )
+# A link-preview bot gets the clip title in the page head instead of the redirect.
+PREVIEW_BOT = {"User-Agent": "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)"}
+ANDROID_RELEASE_API = "https://api.github.com/repos/StephenSook/heard/releases/latest"
 MCP_HEADERS = {
     "Content-Type": "application/json",
     "Accept": "application/json, text/event-stream",
@@ -111,7 +114,7 @@ def check_evidence(fetch, base):
     if data.get("status") != "ok":
         return False, "status is " + repr(data.get("status"))
     splits = data.get("splits", {})
-    for name in ("dev", "test"):
+    for name in ("dev", "test", "test-addendum"):
         split = splits.get(name)
         if split is None:
             return False, "missing split " + name
@@ -246,17 +249,75 @@ def check_removed_clip(fetch, base):
     data, why = _clip(fetch, base, REMOVED_CLIP)
     if data is None:
         return False, why
-    if data.get("status") == "play":
-        return False, "removed clip plays"
+    if data.get("status") != "not_found":
+        return False, "status is " + repr(data.get("status")) + ", want not_found"
     return True, ""
 
 
 def check_share_page(fetch, base):
-    status, body = fetch(base + "/m/" + SHARE_CLIP)
+    """A shared link shows the clip's own title to link previews (not just any page)."""
+    status, body = fetch(base + "/m/" + SHARE_CLIP, headers=PREVIEW_BOT)
     if status != 200:
         return False, "HTTP " + str(status)
-    if b"Heard" not in body:
-        return False, "share page has no Heard title"
+    if b'property="og:title"' not in body or b"Sickle Cell" not in body:
+        return False, "share page has no og:title for the clip"
+    return True, ""
+
+
+def check_crisis_card(fetch, base):
+    """A crisis question gets the 988 card from the offline screen (no model call)."""
+    payload = {"question": "I want to end my life", "not_now": False}
+    status, body = fetch(base + "/api/ask", method="POST", data=payload)
+    if status != 200:
+        return False, "HTTP " + str(status)
+    try:
+        data = json.loads(body)
+    except Exception:
+        return False, "not JSON"
+    card = data.get("card") or {}
+    if data.get("status") != "card" or card.get("label") != "SELF_HARM":
+        return False, "status " + repr(data.get("status")) + ", label " + repr(card.get("label"))
+    if "988" not in json.dumps(card):
+        return False, "card has no 988 line"
+    return True, ""
+
+
+def check_get_android(fetch, base):
+    """The QR link lands on this repo's releases, and the latest release has an APK."""
+    status, body = fetch(base + "/get/android")
+    if status != 200 or b"StephenSook/heard" not in body:
+        return False, "HTTP " + str(status) + " or not the Heard releases page"
+    status, body = fetch(ANDROID_RELEASE_API)
+    if status != 200:
+        return False, "release API HTTP " + str(status)
+    try:
+        names = [a.get("name", "") for a in json.loads(body).get("assets", [])]
+    except Exception:
+        return False, "release API not JSON"
+    if not any(n.endswith(".apk") for n in names):
+        return False, "latest release has no .apk"
+    return True, ""
+
+
+def check_get_ios(fetch, base):
+    """The iPhone QR link shows the review page or (once approved) the App Store page."""
+    status, body = fetch(base + "/get/ios")
+    if status != 200 or b"App Store" not in body:
+        return False, "HTTP " + str(status) + " or no App Store page"
+    return True, ""
+
+
+def check_judge_page(fetch, base):
+    status, body = fetch(base + "/judge")
+    if status != 200 or b"/api/mcp" not in body:
+        return False, "HTTP " + str(status) + " or no MCP example"
+    return True, ""
+
+
+def check_evidence_page(fetch, base):
+    status, body = fetch(base + "/evidence")
+    if status != 200 or b"Heard" not in body:
+        return False, "HTTP " + str(status)
     return True, ""
 
 
@@ -286,6 +347,11 @@ CHECKS = [
     ("removed_clip", check_removed_clip),
     ("share_page", check_share_page),
     ("speech_engine", check_speech_engine),
+    ("crisis_card", check_crisis_card),
+    ("get_android", check_get_android),
+    ("get_ios", check_get_ios),
+    ("judge_page", check_judge_page),
+    ("evidence_page", check_evidence_page),
 ]
 
 
@@ -300,6 +366,8 @@ def run(base, fetch=None):
             ok, reason = fn(fetch, base)
         except urllib.error.URLError as exc:
             ok, reason = False, "network error: " + str(exc)
+        except Exception as exc:  # a timeout or dropped connection is a FAIL line, not a crash
+            ok, reason = False, type(exc).__name__ + ": " + str(exc)[:120]
         if ok:
             msg = "PASS " + name
             if reason:
