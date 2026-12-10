@@ -5,7 +5,7 @@ the product folders (pipeline, api, web, heard_mcp) and of the iPhone and
 Android apps' Swift and Kotlin source counts for the commit that last changed
 it. A commit with a `Bob-Task:` trailer counts as Bob.
 
-**Bob-authored product lines: 10962 of 14403 (76.1%)**
+**Bob-authored product lines: 10962 of 14454 (75.8%)**
 
 | File | Bob lines | Lines |
 |---|---|---|
@@ -76,7 +76,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `web/app/Deck.tsx` | 252 | 252 |
 | `web/app/Loader.tsx` | 169 | 169 |
 | `web/app/evidence/page.tsx` | 255 | 270 |
-| `web/app/get/ios/page.tsx` | 0 | 30 |
+| `web/app/get/ios/page.tsx` | 0 | 49 |
 | `web/app/judge/page.tsx` | 133 | 138 |
 | `web/app/layout.tsx` | 50 | 50 |
 | `web/app/m/[id]/page.tsx` | 16 | 77 |
@@ -106,8 +106,8 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `web/lib/evidence.test.mjs` | 67 | 70 |
 | `web/lib/examples.mjs` | 21 | 22 |
 | `web/lib/examples.test.mjs` | 69 | 70 |
-| `web/lib/getlinks.mjs` | 0 | 17 |
-| `web/lib/getlinks.test.mjs` | 0 | 40 |
+| `web/lib/getlinks.mjs` | 0 | 30 |
+| `web/lib/getlinks.test.mjs` | 0 | 59 |
 | `web/lib/highlight.mjs` | 47 | 47 |
 | `web/lib/highlight.test.mjs` | 24 | 24 |
 | `web/lib/latest.mjs` | 13 | 13 |
