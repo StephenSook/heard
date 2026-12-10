@@ -856,14 +856,14 @@ export default function Home() {
       const gen = asrGenRef.current;
       setListening(false);
       setAsrNote("Check the words, then tap Ask.");
-      if (asrHandleRef.current) {
-        await asrHandleRef.current.stop().catch(() => {});
-        asrHandleRef.current = null;
-      }
-      if (asrStreamRef.current) {
-        for (const track of asrStreamRef.current.getTracks()) track.stop();
-        asrStreamRef.current = null;
-      }
+      // Take this session's handle and stream before awaiting: the button is usable
+      // again at once, and a new tap must not have its own stream stopped here.
+      const handle = asrHandleRef.current;
+      const stream = asrStreamRef.current;
+      asrHandleRef.current = null;
+      asrStreamRef.current = null;
+      if (handle) await handle.stop().catch(() => {});
+      if (stream) for (const track of stream.getTracks()) track.stop();
       if (asrGenRef.current === gen) {
         questionInputRef.current?.focus();
       }

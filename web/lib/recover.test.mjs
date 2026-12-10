@@ -502,4 +502,11 @@ test("page.tsx: a superseded speech start stops its own mic and leaves a newer s
   const guarded = PAGE.match(/if \(asrStreamRef\.current === stream\) asrStreamRef\.current = null;/g) || [];
   assert.equal(guarded.length, 2);
   assert.match(PAGE, /\} catch \(_\) \{[\s\S]{0,300}?for \(const track of stream\.getTracks\(\)\) track\.stop\(\);\s*if \(asrStreamRef\.current === stream\)/);
+  // The late-success exit stops its own handle and tracks before touching the ref.
+  assert.match(PAGE, /await handle\.stop\(\)\.catch\(\(\) => \{\}\);\s*for \(const track of stream\.getTracks\(\)\) track\.stop\(\);\s*\/\/ A newer tap may own the ref now/);
+});
+
+test("page.tsx: Stop takes its own handle and stream before awaiting, so a new tap keeps its mic", () => {
+  assert.match(PAGE, /const handle = asrHandleRef\.current;\s*const stream = asrStreamRef\.current;\s*asrHandleRef\.current = null;\s*asrStreamRef\.current = null;\s*if \(handle\) await handle\.stop\(\)/);
+  assert.doesNotMatch(PAGE, /await asrHandleRef\.current\.stop\(\)/);
 });
