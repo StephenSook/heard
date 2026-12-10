@@ -47,6 +47,7 @@ stay with Bob.
 | C92 | none (claims audit round 2: the silent message claimed "no one spoke"; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 9d545be |
 | C93 | none (claims audit round 2: print and share text said "patient" for every clip; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | bea8d5c |
 | C94 | none (claims audit round 2: a playable FDA presenter clip; phrase scan removed 48 work-role clips; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 972fbfd |
+| C95 | none (Stephen read all 107 test labels against their clips; the evidence page said no human checked them; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | c2bdac6 |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a
