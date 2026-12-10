@@ -5,19 +5,20 @@ the product folders (pipeline, api, web, heard_mcp) and of the iPhone and
 Android apps' Swift and Kotlin source counts for the commit that last changed
 it. A commit with a `Bob-Task:` trailer counts as Bob.
 
-**Bob-authored product lines: 10964 of 14372 (76.3%)**
+**Bob-authored product lines: 10962 of 14403 (76.1%)**
 
 | File | Bob lines | Lines |
 |---|---|---|
-| `android/app/build.gradle.kts` | 64 | 64 |
+| `android/app/build.gradle.kts` | 62 | 64 |
 | `android/app/src/androidTest/java/com/stephensookra/heard/SafetyVectorsTest.kt` | 40 | 57 |
 | `android/app/src/main/java/com/stephensookra/heard/Api.kt` | 209 | 209 |
 | `android/app/src/main/java/com/stephensookra/heard/ClipWindow.kt` | 11 | 11 |
 | `android/app/src/main/java/com/stephensookra/heard/Consent.kt` | 24 | 24 |
 | `android/app/src/main/java/com/stephensookra/heard/Examples.kt` | 24 | 24 |
 | `android/app/src/main/java/com/stephensookra/heard/LatestOnly.kt` | 11 | 11 |
-| `android/app/src/main/java/com/stephensookra/heard/MainActivity.kt` | 627 | 654 |
+| `android/app/src/main/java/com/stephensookra/heard/MainActivity.kt` | 627 | 658 |
 | `android/app/src/main/java/com/stephensookra/heard/OpenLink.kt` | 16 | 16 |
+| `android/app/src/main/java/com/stephensookra/heard/Outage.kt` | 0 | 7 |
 | `android/app/src/main/java/com/stephensookra/heard/Safety.kt` | 57 | 57 |
 | `android/app/src/test/java/com/stephensookra/heard/ApiTest.kt` | 160 | 160 |
 | `android/app/src/test/java/com/stephensookra/heard/ClipWindowTest.kt` | 65 | 65 |
@@ -26,6 +27,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `android/app/src/test/java/com/stephensookra/heard/ExamplesTest.kt` | 94 | 94 |
 | `android/app/src/test/java/com/stephensookra/heard/LatestOnlyTest.kt` | 20 | 20 |
 | `android/app/src/test/java/com/stephensookra/heard/OpenLinkTest.kt` | 18 | 18 |
+| `android/app/src/test/java/com/stephensookra/heard/OutageTest.kt` | 0 | 20 |
 | `android/app/src/test/java/com/stephensookra/heard/SafetyTest.kt` | 65 | 65 |
 | `android/build.gradle.kts` | 6 | 6 |
 | `android/settings.gradle.kts` | 18 | 18 |

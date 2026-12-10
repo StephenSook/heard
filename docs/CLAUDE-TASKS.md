@@ -59,6 +59,7 @@ stay with Bob.
 | C104 | none (Codex review of the C96 diff: a build_offsets crash still deleted committed offsets; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 874039a |
 | C105 | none (Codex review of the C97 diff: an over-long MCP dose question lost the 911 and 988 lines; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 8873649 |
 | C106 | none (Codex review round 2: a failed offsets write could leave a truncated file; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 34f6892 |
+| C107 | none (silent-failure review: the Android app showed the outage card with no explanation; Stephen approved a new APK; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 6234a08 |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a
