@@ -5,7 +5,7 @@ the product folders (pipeline, api, web, heard_mcp) and of the iPhone and
 Android apps' Swift and Kotlin source counts for the commit that last changed
 it. A commit with a `Bob-Task:` trailer counts as Bob.
 
-**Bob-authored product lines: 10967 of 14364 (76.4%)**
+**Bob-authored product lines: 10964 of 14372 (76.3%)**
 
 | File | Bob lines | Lines |
 |---|---|---|
@@ -61,7 +61,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `ios/HeardKit/Tests/HeardKitTests/SafetyTests.swift` | 61 | 84 |
 | `ios/HeardKit/Tests/HeardKitTests/WithCrisisNoticeTests.swift` | 50 | 50 |
 | `pipeline/align.py` | 353 | 353 |
-| `pipeline/build_offsets.py` | 293 | 312 |
+| `pipeline/build_offsets.py` | 290 | 320 |
 | `pipeline/chunks.py` | 273 | 389 |
 | `pipeline/fetch.py` | 134 | 134 |
 | `pipeline/fuse.py` | 39 | 39 |
