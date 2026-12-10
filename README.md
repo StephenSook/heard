@@ -72,7 +72,8 @@ what the check can and cannot prove are in `evals/README.md`.
 
 The fastest way to try Heard is the live site above; no account or key is needed.
 
-To run the tests and the checks above on your own machine:
+To run the tests and the checks above on your own machine (Python 3.12; use a full
+clone, because two tests read the git history):
 
 ```
 pip install -r requirements.txt
@@ -88,7 +89,7 @@ placeholder). Then:
 ```
 pip install -r requirements-ingest.txt
 python -m pipeline.fetch                                  # FDA transcript PDFs into data/raw/
-python -m pipeline.build_offsets --timing-dir PATH        # needs whisper.cpp word-timing files
+python -m pipeline.build_offsets --timing-dir PATH        # needs whisper.cpp word-timing files; stops without them
 python -m pipeline.get_model                              # embedding model, sha256 checked
 python -m pipeline.index                                  # data/index/
 python scripts/prune_index.py data/index data/removed_clips.txt
