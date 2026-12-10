@@ -55,6 +55,9 @@ stay with Bob.
 | C100 | none (whole-repo review: the evidence page said the addendum ran "with the same rules"; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 047e8be |
 | C101 | none (wiring review: the privacy page left out the Android removal link; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | f0f9144 |
 | C102 | none (code review: the MCP instructions still said "no one spoke" and "real patients"; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 38e94c3 |
+| C103 | none (Codex review of the C98 diff: Stop on Ask out loud could stop a new session's microphone; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | d478b9f |
+| C104 | none (Codex review of the C96 diff: a build_offsets crash still deleted committed offsets; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 874039a |
+| C105 | none (Codex review of the C97 diff: an over-long MCP dose question lost the 911 and 988 lines; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 8873649 |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a

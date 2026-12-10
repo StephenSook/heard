@@ -5,7 +5,7 @@ the product folders (pipeline, api, web, heard_mcp) and of the iPhone and
 Android apps' Swift and Kotlin source counts for the commit that last changed
 it. A commit with a `Bob-Task:` trailer counts as Bob.
 
-**Bob-authored product lines: 10980 of 14357 (76.5%)**
+**Bob-authored product lines: 10967 of 14364 (76.4%)**
 
 | File | Bob lines | Lines |
 |---|---|---|
@@ -38,7 +38,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `api/ratelimit.py` | 81 | 81 |
 | `api/safety.py` | 126 | 181 |
 | `api/search.py` | 90 | 122 |
-| `heard_mcp/server.py` | 116 | 134 |
+| `heard_mcp/server.py` | 116 | 138 |
 | `ios/Heard/AskHeardIntent.swift` | 35 | 35 |
 | `ios/Heard/ContentView.swift` | 451 | 451 |
 | `ios/Heard/FirstRunView.swift` | 60 | 60 |
@@ -61,7 +61,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `ios/HeardKit/Tests/HeardKitTests/SafetyTests.swift` | 61 | 84 |
 | `ios/HeardKit/Tests/HeardKitTests/WithCrisisNoticeTests.swift` | 50 | 50 |
 | `pipeline/align.py` | 353 | 353 |
-| `pipeline/build_offsets.py` | 298 | 315 |
+| `pipeline/build_offsets.py` | 293 | 312 |
 | `pipeline/chunks.py` | 273 | 389 |
 | `pipeline/fetch.py` | 134 | 134 |
 | `pipeline/fuse.py` | 39 | 39 |
@@ -79,7 +79,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `web/app/layout.tsx` | 50 | 50 |
 | `web/app/m/[id]/page.tsx` | 16 | 77 |
 | `web/app/opengraph-image.alt.txt` | 1 | 1 |
-| `web/app/page.tsx` | 1062 | 1494 |
+| `web/app/page.tsx` | 1054 | 1494 |
 | `web/app/privacy/page.tsx` | 130 | 131 |
 | `web/app/support/page.tsx` | 76 | 76 |
 | `web/app/tokens.css` | 987 | 1031 |
@@ -130,7 +130,7 @@ it. A commit with a `Bob-Task:` trailer counts as Bob.
 | `web/lib/quote.mjs` | 21 | 21 |
 | `web/lib/quote.test.mjs` | 30 | 30 |
 | `web/lib/recover.mjs` | 0 | 204 |
-| `web/lib/recover.test.mjs` | 0 | 441 |
+| `web/lib/recover.test.mjs` | 0 | 447 |
 | `web/lib/share.mjs` | 13 | 13 |
 | `web/lib/share.test.mjs` | 30 | 30 |
 | `web/lib/sharemeta.mjs` | 0 | 40 |
