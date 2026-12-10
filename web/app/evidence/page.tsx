@@ -75,7 +75,7 @@ function SplitSection({ name, split }: { name: string; split: SplitData }) {
         )}
         {name === "test-addendum" && (
           <>
-            {" "}These 4 meetings joined Heard after the December 8 run. Their sealed test questions were run once, on December 9, with the same rules.
+            {" "}These 4 meetings joined Heard after the December 8 run. Their sealed test questions were run once, on December 9, scored the same way, on Heard as it stood that day.
           </>
         )}
       </p>
