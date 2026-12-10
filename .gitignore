@@ -49,3 +49,6 @@ evals/results/dev-2*.json
 .env*
 !.env.example
 data/roles/
+
+# Editor plugin artifact
+undefined.wakatime
