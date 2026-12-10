@@ -60,7 +60,7 @@ const steps: Array<{
       "curl -s https://heard-voices.vercel.app/api/ask \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"question\":\"What can I do when the hospital doctor treats me like a drug seeker while I am in a crisis?\",\"meeting_id\":\"C26\",\"not_now\":false}'",
       "curl -s https://heard-voices.vercel.app/api/mcp \\\n  -H 'Content-Type: application/json' \\\n  -H 'Accept: application/json, text/event-stream' \\\n  -d '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}'",
     ],
-    note: "Each person can ask 8 questions a minute.",
+    note: "Heard limits each person to about 8 questions a minute.",
   },
   {
     heading: "See how IBM Bob built it.",
