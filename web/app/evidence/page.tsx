@@ -286,7 +286,8 @@ export default function EvidencePage() {
               and was unsure on 5. That check changed no label.
             </p>
             <p>
-              No human checked these labels. The raw labels from both readers are in the source code.
+              Heard&apos;s builder then read all 107 scored labels against their clips and changed none. The raw
+              labels from both readers are in the source code.
             </p>
           </section>
 
