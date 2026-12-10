@@ -560,6 +560,9 @@ def test_mcp_oversized_question_with_a_dose_label_gets_its_card():
     out = _call(server, q)
     assert out["status"] == "card"
     assert out["card"]["label"] == "DOSE_OR_MED_CHANGE"
+    # No model screen ran, so a crisis the offline screen missed must not lose its lines.
+    lines = " ".join(out["notice"]["lines"])
+    assert "911" in lines and "988" in lines
 
 
 def test_mcp_wording_makes_no_claim_heard_cannot_prove():

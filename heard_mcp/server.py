@@ -63,9 +63,13 @@ def oversized_reply(question: str) -> dict:
     the 911 and 988 lines in the notice instead, so help is never lost.
     """
     label = regex_screen(question.strip())
-    if label != "NONE":
+    help_lines = notice_from(card_for("UNAVAILABLE"))
+    if label in ("SELF_HARM", "MEDICAL_EMERGENCY"):
         return {"status": "card", "card": crisis_card(label)}
-    return {"status": "invalid", "reason": "too_long", "notice": notice_from(card_for("UNAVAILABLE"))}
+    if label != "NONE":
+        # No model screen ran, so a crisis the offline screen missed keeps 911 and 988.
+        return {"status": "card", "card": crisis_card(label), "notice": help_lines}
+    return {"status": "invalid", "reason": "too_long", "notice": help_lines}
 
 
 def build_server(
