@@ -93,7 +93,7 @@ export default function PrivacyPage() {
             <li>
               If you spoke at one of these meetings, or you are family or a
               caregiver of someone who did, use "Ask to remove this clip" under
-              the clip, on this website or in the iPhone app. It opens a public
+              the clip, on this website or in the iPhone or Android app. It opens a public
               GitHub issue; you do not need to say who you are on it. A free
               GitHub account is needed. Heard
               removes the clip within 7 days, and a removed clip never plays again.

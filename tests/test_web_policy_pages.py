@@ -57,8 +57,8 @@ def test_privacy_contains_href_support():
     assert 'href="/support"' in _read(PRIVACY)
 
 
-def test_privacy_contains_in_the_iphone_app():
-    assert "in the iPhone app" in _read(PRIVACY)
+def test_privacy_names_both_apps_for_removal():
+    assert "in the iPhone or Android app" in _read(PRIVACY)
 
 
 def test_support_ascii_only():
