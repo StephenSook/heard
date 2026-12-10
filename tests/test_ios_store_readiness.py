@@ -183,10 +183,17 @@ def test_built_info_plist_bundle_version():
         ["plutil", "-p", str(plist)],
         capture_output=True, text=True, check=True,
     )
+    # The built app carries the build number project.yml sets (3 since the
+    # App Review resubmission of 2026-12-10; uploads 1 and 2 were earlier builds).
+    import re
+    m = re.search(r'CURRENT_PROJECT_VERSION:\s*"(\d+)"', PROJECT_YML.read_text())
+    assert m, "CURRENT_PROJECT_VERSION not found in project.yml"
+    expected = m.group(1)
+    assert int(expected) >= 3, f"project.yml build number went backwards: {expected}"
     lines = result.stdout.splitlines()
     for line in lines:
         if "CFBundleVersion" in line:
-            assert '"1"' in line, f"Expected CFBundleVersion 1, got: {line}"
+            assert f'"{expected}"' in line, f"Expected CFBundleVersion {expected}, got: {line}"
             break
     else:
         raise AssertionError("CFBundleVersion not found in Info.plist")
