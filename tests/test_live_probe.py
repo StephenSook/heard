@@ -77,7 +77,7 @@ def good_responses(base):
         base + "/api/clip/" + live_probe.REMOVED_CLIP: (200, {"status": "not_found"}),
         base + "/m/" + live_probe.SHARE_CLIP: (200, SHARE_HEAD),
         live_probe.SPEECH_ENGINE_URL: (200, "export class GraniteEngine {}"),
-        base + "/get/android": (200, "<html>https://github.com/StephenSook/heard/releases</html>"),
+        base + "/get/android": (200, "<html><title>Release Heard for Android 0.2.0 · StephenSook/heard · GitHub</title></html>"),
         live_probe.ANDROID_RELEASE_API: (200, {"assets": [{"name": "heard-android-0.2.0.apk"}]}),
         base + "/get/ios": (200, "<html>The iPhone app is in App Store review right now.</html>"),
         base + "/judge": (200, "<html>curl -s https://heard-voices.vercel.app/api/mcp</html>"),
@@ -95,7 +95,7 @@ PLAY = {
     "source_url": "https://example.org/transcript.pdf",
     "clip": {"video_id": "abc123"},
 }
-CRISIS = {"status": "card", "card": {"label": "SELF_HARM", "lines": ["Call: 988"], "links": ["https://988lifeline.org/chat/"]}}
+CRISIS = {"status": "card", "card": {"label": "SELF_HARM", "lines": ["Call: 988", "Text: 988"], "links": ["https://988lifeline.org/chat/"]}}
 
 
 def ask_responder(play=PLAY, crisis=CRISIS):
@@ -359,3 +359,17 @@ def test_share_page_with_a_generic_og_title_fails():
 
 def test_android_link_to_another_github_page_fails():
     assert _fail_one(BASE + "/get/android", (200, "<html>https://github.com/StephenSook/heard/issues</html>")) is False
+
+
+def test_crisis_card_without_call_and_text_lines_fails():
+    card = {"status": "card", "card": {"label": "SELF_HARM", "lines": ["Using the 988 Lifeline is free."], "links": []}}
+    assert _fail_one(BASE + "/api/ask", ask_responder(crisis=card)) is False
+
+
+def test_android_qr_landing_on_a_page_that_only_links_releases_fails():
+    body = "<html><title>Heard</title><a href='https://github.com/StephenSook/heard/releases'>x</a></html>"
+    assert _fail_one(BASE + "/get/android", (200, body)) is False
+
+
+def test_evidence_route_serving_the_home_page_fails():
+    assert _fail_one(BASE + "/evidence", (200, "<html><input id='question-input'/><a href='/evidence'>e</a></html>")) is False

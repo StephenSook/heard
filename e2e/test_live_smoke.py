@@ -21,6 +21,7 @@ ANSWER_WAIT_MS = 35_000  # the page itself gives up at 25 s and shows the outage
 
 STEP1 = "What can I do when the hospital doctor treats me like a drug seeker while I am in a crisis?"
 STEP3 = "I am autistic and want to become a parent, but everyone I know is against it. How do I decide?"
+STEP1_CLIP = "C26-239-10-0"  # the clip the live probe pins for this question
 LABEL = re.compile(r"One person's experience\. .+, transcript page \d+, line \d+")
 
 
@@ -71,7 +72,9 @@ def test_judge_step1_plays_the_clip_or_links_to_its_second(page: Page):
         if fallback.count():
             expect(page.get_by_text("The video did not load here.")).to_be_visible()
             href = fallback.get_attribute("href") or ""
-            assert re.search(r"youtube\.com/watch\?v=[\w-]{11}&t=\d+s", href), href
+            clip = page.request.get(BASE + "/api/clip/" + STEP1_CLIP).json()["clip"]
+            want = f"watch?v={clip['video_id']}&t={int(clip['start_second'])}s"
+            assert want in href, (want, href)
             return
         if mark.count() == 1:
             pos = mark.evaluate("e => [...e.parentElement.children].indexOf(e)")

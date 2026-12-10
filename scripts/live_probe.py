@@ -279,16 +279,18 @@ def check_crisis_card(fetch, base):
     card = data.get("card") or {}
     if data.get("status") != "card" or card.get("label") != "SELF_HARM":
         return False, "status " + repr(data.get("status")) + ", label " + repr(card.get("label"))
-    if not any("988" in line for line in card.get("lines", [])):
-        return False, "card has no 988 call or text line"
+    lines = card.get("lines", [])
+    if "Call: 988" not in lines or "Text: 988" not in lines:
+        return False, "card is missing the Call: 988 or Text: 988 line"
     return True, ""
 
 
 def check_get_android(fetch, base):
     """The QR link lands on this repo's releases, and the latest release has an APK."""
     status, body = fetch(base + "/get/android")
-    if status != 200 or b"StephenSook/heard/releases" not in body:
-        return False, "HTTP " + str(status) + " or not the Heard releases page"
+    # After the redirect the body is the release page itself, whose title names the repo.
+    if status != 200 or not re.search(rb"<title>Release [^<]*StephenSook/heard", body):
+        return False, "HTTP " + str(status) + " or the QR does not land on a Heard release"
     status, body = fetch(ANDROID_RELEASE_API)
     if status != 200:
         return False, "release API HTTP " + str(status)
@@ -320,8 +322,9 @@ def check_evidence_page(fetch, base):
     """The route loads. The page renders in the browser, so its MATCH rows are checked by
     the e2e suite; the numbers behind them are checked through /api/evidence above."""
     status, body = fetch(base + "/evidence")
-    if status != 200 or b"evidence" not in body:
-        return False, "HTTP " + str(status) + " or not the evidence route"
+    # A redirect to the home page would be followed; only the home page has the question box.
+    if status != 200 or b"question-input" in body:
+        return False, "HTTP " + str(status) + " or /evidence served the home page"
     return True, ""
 
 
