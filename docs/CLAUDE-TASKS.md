@@ -62,6 +62,7 @@ stay with Bob.
 | C107 | none (silent-failure review: the Android app showed the outage card with no explanation; Stephen approved a new APK; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 6234a08 |
 | C108 | none (the /get/ios switch needed a commit after Apple approves, which the submission freeze rules out; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | abff4be |
 | C109 | none (App Review rejected iPhone 1.0 (2) on Dec 10 under 1.4.1, citations, and 5.2.3, rights to the FDA videos; Stephen asked for a fix and resubmission; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 5e1b034 |
+| C110 | none (the scheduled live probe failed one check, a 403 from the unauthenticated GitHub release API on a shared runner, while the site was fine; no Bob prompt) | All Bob accounts out of Bobcoins, 2026-12-09 | 692946c |
 
 a113a67 is not in the prompt: it fixes a name leak in 8e3f8d7 that the
 automated commit security review found (a clip's lead or end pad could reach a
