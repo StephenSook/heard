@@ -34,7 +34,7 @@ trailer and said so in the commit.
 - Plans and review: Claude (Anthropic) wrote the prompts and checked Bob's work before it landed (tests,
   builds, and the real app in a browser and on a phone).
 - When Bob was unavailable (IBM restricted Bob on December 7; our key was rejected December 8) or its
-  budgets ran out (December 8 and 9), Claude made the 48 changes listed in docs/CLAUDE-TASKS.md (B47d was
+  budgets ran out (December 8 and 9), Claude made the 49 changes listed in docs/CLAUDE-TASKS.md (B47d was
   shared: Bob wrote item 1, Claude item 2), among them the Granite client
   (api/granite.py), safety follow-ups from reviews, and the three fixes after the second claims audit. Each commit says "Built-by: Claude (Bob unavailable)" and counts as not Bob.
 - Bob built the evidence page. The eval scripts, the labels, the December 8 evaluation and the December 9
