@@ -373,3 +373,31 @@ def test_android_qr_landing_on_a_page_that_only_links_releases_fails():
 
 def test_evidence_route_serving_the_home_page_fails():
     assert _fail_one(BASE + "/evidence", (200, "<html><input id='question-input'/><a href='/evidence'>e</a></html>")) is False
+
+
+def test_release_api_call_sends_the_token_when_set(monkeypatch):
+    seen = {}
+    def fetch(url, *, method="GET", data=None, headers=None):
+        if url == live_probe.ANDROID_RELEASE_API:
+            seen["headers"] = dict(headers or {})
+            return 200, json.dumps({"assets": [{"name": "heard.apk"}]}).encode()
+        return 200, b"<html><title>Release Heard for Android 0.2.1 \xc2\xb7 StephenSook/heard \xc2\xb7 GitHub</title></html>"
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    ok, reason = live_probe.check_get_android(fetch, BASE)
+    assert ok, reason
+    assert seen["headers"].get("Authorization") == "Bearer test-token"
+
+
+def test_release_api_call_has_no_auth_without_a_token(monkeypatch):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    assert "Authorization" not in live_probe.github_api_headers()
+
+
+def test_release_api_403_still_fails(monkeypatch):
+    # Positive control: a refused API call is still reported, never passed.
+    def fetch(url, *, method="GET", data=None, headers=None):
+        if url == live_probe.ANDROID_RELEASE_API:
+            return 403, b"{}"
+        return 200, b"<html><title>Release Heard for Android 0.2.1 \xc2\xb7 StephenSook/heard \xc2\xb7 GitHub</title></html>"
+    ok, reason = live_probe.check_get_android(fetch, BASE)
+    assert not ok and "403" in reason

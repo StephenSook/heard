@@ -35,6 +35,8 @@ jobs:
         if: steps.retire.outputs.retired != 'true'
         env:
           BASE_URL: ${{ inputs.base_url || 'https://heard-voices.vercel.app' }}
+          # Read-only token for the one api.github.com call (the latest release's APK).
+          GITHUB_TOKEN: ${{ github.token }}
         run: python scripts/live_probe.py "$BASE_URL"
 
   e2e:
