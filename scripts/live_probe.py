@@ -10,6 +10,7 @@ Exits 0 only when every check passed and every check in CHECKS ran.
 """
 
 import json
+import os
 import re
 import sys
 import time
@@ -32,6 +33,17 @@ SPEECH_ENGINE_URL = (
 # A link-preview bot gets the clip title in the page head instead of the redirect.
 PREVIEW_BOT = {"User-Agent": "Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)"}
 ANDROID_RELEASE_API = "https://api.github.com/repos/StephenSook/heard/releases/latest"
+
+
+def github_api_headers():
+    """Headers for api.github.com. In GitHub Actions the workflow's own read-only
+    token is passed in GITHUB_TOKEN: unauthenticated calls from shared runners hit
+    the 60-an-hour limit and come back 403 (live probe run 48678624070, Dec 11)."""
+    headers = {"Accept": "application/vnd.github+json"}
+    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    if token:
+        headers["Authorization"] = "Bearer " + token
+    return headers
 MCP_HEADERS = {
     "Content-Type": "application/json",
     "Accept": "application/json, text/event-stream",
@@ -291,7 +303,7 @@ def check_get_android(fetch, base):
     # After the redirect the body is the release page itself, whose title names the repo.
     if status != 200 or not re.search(rb"<title>Release [^<]*StephenSook/heard", body):
         return False, "HTTP " + str(status) + " or the QR does not land on a Heard release"
-    status, body = fetch(ANDROID_RELEASE_API)
+    status, body = fetch(ANDROID_RELEASE_API, headers=github_api_headers())
     if status != 200:
         return False, "release API HTTP " + str(status)
     try:
