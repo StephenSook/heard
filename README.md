@@ -6,6 +6,8 @@ nothing.
 
 Live: https://heard-voices.vercel.app
 
+Watch the demo: https://youtu.be/wbGceMnHCcc
+
 ## What it does
 
 - You ask a question, for example how a hospital treated someone with sickle cell
@@ -51,6 +53,10 @@ Live: https://heard-voices.vercel.app
 The offline safety rules are tested against 180 synthetic cases in `tests/vectors.json`.
 
 ## Check the numbers yourself
+
+On 107 held-out questions, scored once on December 8, Heard matched the labels
+41 times and keyword search 17. Heard played a wrong clip 31 times, keyword
+search 85. Heard has not been tested with patients yet.
 
 The three published search evaluations can be re-scored from saved responses,
 with no key and no model:
